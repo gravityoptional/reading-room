@@ -337,7 +337,10 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 .b-covers{display:flex;gap:6px;align-items:flex-end;overflow-x:auto}
 .b-covers .cover{width:48px;padding:4px;flex:none}.b-covers .cover .ct{font-size:6.5px}.b-covers .cover .ca,.b-covers .cover .fmt{display:none}
 .more-n{font-size:12px;color:var(--text-2);padding:0 6px}
-.b-row{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}.b-row+.b-row{border-top:1px solid var(--border)}
+.b-row{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+.bq-books,.bq-list{list-style:none;margin:0;padding:0}.bq-book{padding:10px 0}.bq-book+.bq-book{border-top:1px solid var(--border)}.bq-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bq-head .cp-main{flex:1;min-width:120px}
+.bq-list{margin:8px 0 0 44px;display:grid;gap:6px}.bq-q{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.bq-q .small{overflow-wrap:anywhere}.bq-done{color:var(--primary)}.bq-by{display:block}.bq-form{margin-top:10px}
+.bf-qmore{display:grid;gap:10px;margin-top:8px}@media(max-width:480px){.bq-list{margin-left:0}}.b-row+.b-row{border-top:1px solid var(--border)}
 .d-stat .d-how{display:block;font:500 11px/1.3 Inter,system-ui,sans-serif;color:var(--text-2);margin-top:2px}
 main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid var(--primary);border-radius:16px;background:color-mix(in srgb,var(--primary-light) 40%,var(--card))}.fl-in{display:flex;gap:18px;align-items:flex-start}.fl-cover{flex:none}.fl-txt{min-width:0}.fl-h{margin:2px 0 0;font-size:24px}.fl-p{margin:4px 0 12px}.fl-b{margin:0 0 12px}.fl-acts{display:flex;flex-wrap:wrap;gap:8px}.fl-other{padding:8px 0 0}
 @media(max-width:480px){main section.card.fl-card{padding:14px}.fl-in{gap:12px}.fl-cover .cover{width:64px!important}.fl-h{font-size:20px}.fl-acts .btn{flex:1 1 auto}}
@@ -5009,6 +5012,27 @@ const BST={upcoming:'Upcoming',active:'Active',completed:'Completed'};
 const bIsList=b=>b.mode==='list';
 const bList=b=>bIsList(b)?(b.setList||[]).map(id=>({w:bCreator(b),id})):Object.entries(b.readers).flatMap(([w,ids])=>ids.map(id=>({w,id})));
 const bCanList=b=>bIsList(b)&&(bCreator(b)==='me'||b.moderator==='me');
+/* Battle of the Books questions (Phase 7, step 1; James, Nov 29). The test site only until the live layer can store
+   questions (it will set window.RR_QUIZ). Questions live in S.bq[battleId]: {id,titleId,text,ref,by,ts}. Readers see only
+   their own; the moderator sees them all. b.quiz: {write (readers write), perBook, scope ('all' | 'picked'), due}. */
+const QUIZ=()=>BETA||!!window.RR_QUIZ;
+const bq=b=>((S.bq=S.bq||{})[b.id]=S.bq[b.id]||[]);
+const bQuiz=b=>b.quiz||{};
+const bWriters=b=>{const w=b.moderator?[b.moderator]:[];if(bQuiz(b).write)Object.keys(b.readers).forEach(r=>{if(!w.includes(r))w.push(r)});return w};
+const bWriteBooks=(b,w)=>{const l=bList(b);return w===b.moderator||bQuiz(b).scope!=='picked'||bIsList(b)?[...new Set(l.map(x=>x.id))]:l.filter(x=>x.w===w).map(x=>x.id)};
+const bQTab=b=>QUIZ()&&(b.moderator==='me'||(bQuiz(b).write&&!!b.readers.me));
+const qText=t=>{t=t.trim().replace(/\s+/g,' ');return t&&!/[?.!]$/.test(t)?t+'?':t};
+function quizDemo(){if(!BETA||S.quizSeeded||!S.members?.josh)return;S.quizSeeded=true;   // test site only: something to try
+  const T=n=>S.titles.find(t=>t.title===n)?.id,w=S.battles.find(b=>b.id==='bb1');if(w&&!w.quiz)w.quiz={write:true,perBook:5,scope:'all',due:'2027-01-09'};
+  const ids=['The Phantom Tollbooth','Hatchet','Charlotte’s Web'].map(T);if(ids.some(x=>!x))return;
+  const b={id:'bbq',name:'Quiz Practice Battle',desc:'Try writing questions: you moderate, and three readers write questions too (test site).',readStart:addDays(today(),-20),event:addDays(today(),25),moderator:'me',
+    readers:{riley:[],keng:[],josh:[]},progress:{riley:[ids[0]],keng:ids.slice(0,2),josh:[]},creator:'me',mode:'list',setList:ids,quiz:{write:true,perBook:3,scope:'all',due:addDays(today(),18)}};
+  S.battles.push(b);const q=(by,i,text,ref)=>({id:'q'+uid(),titleId:ids[i],text,ref:ref||'',by,ts:Date.now()});
+  (S.bq=S.bq||{}).bbq=[q('riley',0,'In which book does a boy drive through a tollbooth into a land where words and numbers are at war?','Chapter 1'),
+    q('riley',1,'In which book does a boy carry a gift from his mother on a small plane?'),q('keng',1,'In which book does a boy learn to make fire by striking a tool against rock?','Chapter 7'),
+    q('keng',2,'In which book does a girl beg her father not to kill a runt piglet?','Chapter 1'),q('keng',0,'In which book does a watchdog have a clock in his body?'),
+    q('josh',2,'In which book does a rat collect words from the town dump?')];save()}
+try{quizDemo()}catch(e){}
 function readerDone(b,w){const ids=bList(b).map(x=>x.id);if(w==='me')return ids.filter(id=>S.books.some(x=>x.titleId===id&&x.status==='finished')).length;return (b.progress?.[w]||[]).filter(id=>ids.includes(id)).length}
 function battleCard(b){
   const st=bStatus(b),list=bList(b),role=b.moderator==='me'?'Moderator':b.readers.me?'Reader':'',nr=Object.keys(b.readers).length;
@@ -5580,18 +5604,47 @@ function renderBattle(){
   const others=[...new Set([...Object.keys(b.readers),b.moderator].filter(w=>w&&w!=='me'))].map(nameOf);
   const confirmBox=bv.del?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(b.name)}?</b> ${others.length?`${esc(others.length>1?others.slice(0,-1).join(', ')+' and '+others.at(-1):others[0])} ${others.length>1?'have':'has'} joined. Everyone’s picks and the shared book list will be lost.`:'No one else has joined yet. The book list will be lost.'} Reading already logged on these books stays in everyone’s History.</div><div class="acts"><button class="btn btn-del" data-act="bDelGo">Delete Battle</button><button class="btn btn-ghost" data-act="bDel">Keep It</button></div></div>`:'';
   const adder=bv.adding?`<div class="recf"><div class="small" style="font-weight:600">${bIsList(b)?'Add a Book to the List':'Add a Book to the Shared List'}</div><label class="search">${ic('search')}<input id="bQ" type="search" placeholder="Search by title or author" value="${esc(bv.q)}" autocomplete="off" aria-label="Search for a book"></label><div id="bRes" class="pick-list">${bResults(b)}</div><div class="xs muted">${bIsList(b)?'Add as many as you like; the search stays open. Books already on the list don’t appear.':'Each book can be picked only once. Books already on the list don’t appear.'}</div>${bIsList(b)?'<button type="button" class="btn btn-ghost sm" data-act="bAdd" style="justify-self:start">Done Adding</button>':''}</div>`:'';
-  const tabs=[['books',`Book List (${list.length})`],['readers',`Readers (${Object.keys(b.readers).length})`],['details','Details']];
+  const tabs=[['books',`Book List (${list.length})`],['readers',`Readers (${Object.keys(b.readers).length})`],...(bQTab(b)?[['questions',mod?`Questions (${bq(b).length})`:`My Questions (${bq(b).filter(x=>x.by==='me').length})`]]:[]),['details','Details']];
+  if(bv.tab==='questions'&&!bQTab(b))bv.tab='books';
   let body='';
   if(bv.tab==='books')body=list.length?list.map((x,i)=>{const t=titleById(x.id);return `<div class="b-row"><span class="b-n">${i+1}</span>${libCover(t)}<div class="cp-main"><div class="small"><b>${esc(t.title)}</b></div><div class="xs muted">${esc(t.author)}${bIsList(b)?'':` · Picked by ${esc(nameOf(x.w))}`}</div></div>${bookAct(x.id)}${open&&(bIsList(b)?bCanList(b):x.w==='me')?`<button class="link-btn sm" data-act="bRemove" data-id="${x.id}">Remove</button>`:''}</div>`}).join(''):`<p class="small muted">${bIsList(b)?(bCanList(b)?'No books yet. Use Add Books to build the list.':`No books yet. ${esc(nameOf(bCreator(b)))} is setting the list.`):'No books yet. Readers add their picks here.'}</p>`;
   else if(bv.tab==='readers'){const n=list.length;
     body=Object.keys(b.readers).map(w=>{const priv=w!=='me'&&S.members[w]?.share===false,d=readerDone(b,w),picks=b.readers[w].length;return `<div class="contrib"><span class="avatar" style="background:${avBg(w)}">${avInit(w)}</span><span class="small"><b>${esc(nameOf(w))}</b>${bIsList(b)?'':` <span class="xs muted">· ${picks} pick${picks===1?'':'s'}</span>`}</span><span class="small muted">${priv?'Progress private':`${d} of ${n} books`}</span><div class="bar"><span style="width:${priv||!n?0:d/n*100}%"></span></div></div>`}).join('')+
       `<div class="contrib"><span class="avatar" style="background:${b.moderator?colorOf(b.moderator):'var(--secondary)'}">${b.moderator?initOf(b.moderator):'?'}</span><span class="small"><b>${b.moderator?esc(nameOf(b.moderator)):'No moderator yet'}</b> <span class="xs muted">· Moderator</span></span><span></span></div>`}
+  else if(bv.tab==='questions')body=bQuestions(b);
   else body=`<p class="small" style="margin-top:0">${esc(b.desc||'')}</p><div class="small muted">Reading starts ${fmtDateY(b.readStart)} · Battle on ${fmtDateY(b.event)}</div><ul class="small muted" style="padding-left:18px">${bIsList(b)?`<li>${esc(bCreator(b)==='me'?'You set':nameOf(bCreator(b))+' sets')} the book list; readers don’t add their own.</li>`:'<li>Each reader adds one or more books; no book can be picked twice.</li>'}<li>Everyone reads every book on the list.</li><li>The moderator runs the in-person battle and doesn’t pick books.</li><li>Reading progress comes from your normal reading logs.</li></ul>`;
   if(bv.tab==='books'&&bIsList(b)&&list.length)body=`<p class="xs muted" style="margin:0 0 6px">List set by ${esc(bCreator(b)==='me'?'you':nameOf(bCreator(b)))}</p>`+body;
   chBody.innerHTML=`<div class="dlg-h"><span class="chc-ic">${ic('library')}</span><div style="flex:1;min-width:0"><h2 id="chTitle">${esc(b.name)}</h2><div class="xs muted">Reading from ${fmtDateY(b.readStart)} · Battle on ${fmtDateY(b.event)}</div><div style="margin-top:6px"><span class="st ${st==='active'?'st-reading':st==='completed'?'st-finished':''}">${BST[st]}</span> <span class="xs muted">Started by ${esc(bCreator(b)==='me'?'You':nameOf(bCreator(b)))} · Moderator: ${b.moderator?esc(nameOf(b.moderator)):'none yet'}</span></div></div><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   ${acts?`<div class="bd-acts">${acts}</div>`:''}${confirmBox}${bv.inv&&open?invitePicker('b',[...Object.keys(b.readers),b.moderator].filter(Boolean),b.invited||[],[]):''}${adder}
   <div class="bd-tabs" role="tablist" aria-label="Battle sections">${tabs.map(([k,l])=>`<button class="bd-tab" role="tab" id="tab-bt-${k}" aria-controls="btPanel" tabindex="${bv.tab===k?0:-1}" aria-selected="${bv.tab===k}" data-act="bTab" data-v="${k}">${l}</button>`).join('')}</div><div class="bd-body" role="tabpanel" id="btPanel" aria-labelledby="tab-bt-${bv.tab}">${body}</div>`;
 }
+/* The Questions tab: a writer's checklist (and their own questions), the moderator's coverage and every question. */
+{const _rb=renderBattle;renderBattle=function(...a){const r=_rb(...a);try{if(bv.qEdit)chBody.querySelectorAll('.btn-primary').forEach(x=>{if(x.dataset.act!=='bqSave'){x.classList.remove('btn-primary');x.classList.add('btn-ghost')}})}catch(e){}return r}}
+chBody.addEventListener('input',e=>{if(e.target.closest('#bqForm')){const er=document.getElementById('bqErr');if(er)er.textContent=''}});   // errors clear as you fix them
+function bQuestions(b){const q=bQuiz(b),mod=b.moderator==='me',all=bq(b),mine=all.filter(x=>x.by==='me'),per=q.perBook||0,ed=bv.qEdit;
+  const books=bWriteBooks(b,'me'),list=[...new Set(bList(b).map(x=>x.id))];
+  if(!list.length)return `<p class="small muted" style="margin:0">Questions are written about the books on the list. Add books first.</p>`;
+  const form=x=>{const t=x.id?all.find(y=>y.id===x.id):null,v=t||{text:'In which book ',titleId:x.titleId,ref:''};
+    return `<div class="recf bq-form" id="bqForm"><div class="small" style="font-weight:600">${t?'Edit Question':'Write a Question'}</div>
+      <label class="f"><span>Question</span><textarea class="inp" id="bqText" rows="3" maxlength="300" aria-describedby="bqHint">${esc(v.text)}</textarea></label>
+      <span class="xs muted" id="bqHint">Battle of the Books questions start with “In which book…”. The answer is the book you pick below.</span>
+      <label class="f">Answer<select class="inp" id="bqBook">${(mod?list:books).map(id=>`<option value="${id}" ${id===v.titleId?'selected':''}>${esc(titleById(id)?.title||'Book')}</option>`).join('')}</select></label>
+      <label class="f"><span>Page or Chapter <span class="sub">(optional, for settling questions on the day)</span></span><input class="inp" id="bqRef" maxlength="40" autocomplete="off" value="${esc(v.ref||'')}" placeholder="For example: Chapter 7 or page 112"></label>
+      <div class="err" id="bqErr" role="alert"></div>
+      <div class="acts"><button class="btn btn-primary sm" data-act="bqSave">${t?'Save Changes':'Save Question'}</button><button class="btn btn-ghost sm" data-act="bqCancel">Cancel</button>${t?`<button class="link-btn sm" data-act="bqDel" data-id="${t.id}">Delete Question</button>`:''}</div></div>`};
+  const qRow=x=>ed&&ed.id===x.id?form(ed):`<li class="bq-q"><span class="small">${esc(x.text)}${x.ref?` <span class="xs muted">· ${esc(x.ref)}</span>`:''}${mod&&x.by!=='me'?` <span class="xs muted">· ${esc(nameOf(x.by))}</span>`:''}</span>${x.by==='me'||mod?`<button class="link-btn sm" data-act="bqEdit" data-id="${x.id}">Edit</button>`:''}</li>`;
+  let out=`<p class="xs muted" style="margin:0 0 8px">${mod?(q.write?'You and the readers write the questions. Readers see only their own; you see them all.':'You write the questions. Readers don’t see them.'):`Write ${per} question${per===1?'':'s'} for ${books.length===list.length?'each book':'each book you picked'}${q.due?`, by ${fmtDateY(q.due)}`:''}. Only you and the moderator see your questions.`}</p>`;
+  // checklist: my books, my count (readers: "2 of 5"; the moderator just counts)
+  out+=`<ul class="bq-books">${(mod?list:books).map(id=>{const t=titleById(id)||{title:'Book'},n=mine.filter(x=>x.titleId===id),own=n.length,done=!mod&&per&&own>=per;
+    const shown=mod?all.filter(x=>x.titleId===id):n;
+    return `<li class="bq-book"><div class="bq-head">${libCover(t,34)}<div class="cp-main"><div class="small"><b>${esc(t.title)}</b></div><div class="xs ${done?'bq-done':'muted'}">${mod?`${shown.length} question${shown.length===1?'':'s'}${q.write?` · ${own} by you`:''}`:`${own} of ${per}${done?' · done':''}`}</div></div>
+      <button class="btn btn-ghost sm" data-act="bqNew" data-id="${id}">${ic('plus')}Write a Question</button></div>
+      ${ed&&!ed.id&&ed.titleId===id?form(ed):''}${shown.length?`<ul class="bq-list">${shown.map(qRow).join('')}</ul>`:''}</li>`}).join('')}</ul>`;
+  // the moderator's coverage by writer, in neutral words
+  if(mod&&q.write){const ws=bWriters(b).filter(w=>w!=='me');
+    out+=`<h3 class="sec-h" style="margin-top:16px">By Writer</h3><p class="xs muted" style="margin:0 0 6px">${per} per book${q.due?`, due ${fmtDateY(q.due)}`:''}.</p>`+(ws.length?ws.map(w=>{const bs=bWriteBooks(b,w),n=bs.reduce((a,id)=>a+Math.min(per,all.filter(x=>x.by===w&&x.titleId===id).length),0),goal=bs.length*per;
+      return `<div class="contrib"><span class="avatar" style="background:${avBg(w)}">${avInit(w)}</span><span class="small"><b>${esc(nameOf(w))}</b> <span class="xs muted">· ${n} of ${goal}</span><span class="xs muted bq-by">${bs.map(id=>`${esc(titleById(id)?.title||'Book')}: ${all.filter(x=>x.by===w&&x.titleId===id).length}`).join(' · ')}</span></span><span></span></div>`}).join(''):`<p class="small muted" style="margin:0">No readers have joined yet.</p>`)}
+  return out}
 /* Invite People, in a challenge or battle: group members not already in it. Those already invited (or who declined)
    show but can't be picked again. */
 function invitePicker(kind,inIt,invited,declined){
@@ -5631,9 +5684,21 @@ function openBForm(b,dup){chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.na
     <span class="xs muted" id="bfModeHint" style="display:block;margin-top:4px">${md==='list'?'You choose the books. Readers join and read your list.':'Readers join and add their own books, as many as they like.'}${locked?' Locked because other readers have joined.':''}</span><input type="hidden" id="bfMode" value="${md}"></div>`})()}
   <label class="f"><span>Description <span class="sub">(optional)</span></span><textarea class="inp" id="bfDesc" rows="2" maxlength="200" placeholder="${(ed?b.mode:d?dup.mode:'')==='list'?'For example: The 2027 school list. Read as many as you can before the battle.':'For example: Pick one or two books you think everyone should read.'}">${ed?esc(b.desc||''):d?esc(dup.desc||''):''}</textarea></label>
   <div class="f2"><label class="f">Reading Starts<input class="inp" type="date" id="bfStart" value="${ed?b.readStart:d?d.start:today()}"></label><label class="f">Battle Date<input class="inp" type="date" id="bfEvent" value="${ed?b.event:d?d.end||'':''}"></label></div>
+  ${QUIZ()?(()=>{const q=ed?bQuiz(b):d?bQuiz(dup):{},md=ed?(b.mode||'picks'):d?(dup.mode||'picks'):'picks';
+    return `<div class="f bf-quiz"><span class="fl">Questions</span><label class="chk"><input type="checkbox" id="bfQWrite" data-act="bfQ" ${q.write?'checked':''}> Readers Write Questions</label>
+    <span class="xs muted">The moderator can always write questions. Turn this on to have readers write some too.</span>
+    <div id="bfQMore" class="bf-qmore" ${q.write?'':'hidden'}><div class="f2"><label class="f">Questions per Book<input class="inp" type="number" id="bfQPer" min="1" max="20" inputmode="numeric" value="${q.perBook||5}"></label>
+      <label class="f"><span>Due Date <span class="sub">(optional)</span></span><input class="inp" type="date" id="bfQDue" value="${esc(q.due||'')}"></label></div>
+      <label class="f" id="bfQScopeL" ${md==='list'?'hidden':''}>Which Books<select class="inp" id="bfQScope"><option value="all" ${q.scope!=='picked'?'selected':''}>Every Book on the List</option><option value="picked" ${q.scope==='picked'?'selected':''}>The Books Each Reader Picked</option></select></label></div></div>`})():''}
   ${d?`<p class="xs muted" style="margin:0">A fresh start: readers, picks, the moderator, and results don’t carry over.</p>`:''}${ed&&Object.keys(b.readers).length?`<p class="xs muted" style="margin:0">Readers who already joined keep their picks and progress. Changing the dates can change whether the battle shows as Upcoming, Active, or Completed.</p>`:''}
   <div class="err" id="bfErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost" data-act="${ed?'bEditCancel':'closeCh'}">Cancel</button><button class="btn btn-primary" data-act="${ed?'bSave':'bCreate'}">${ed?'Save Changes':'Start Battle'}</button></div></div>`;
   if(!chDlg.open)chDlg.showModal();setTimeout(()=>{const n=document.getElementById('bfName');n?.focus();if(d?.sel)n?.select()},30)}
+/* The Questions settings from Start / Edit Battle: null when the section isn't shown, false after an error. */
+function bfQuiz(){const w=document.getElementById('bfQWrite');if(!w)return null;const er=m=>{document.getElementById('bfErr').textContent=m;return false};
+  const per=Math.round(+document.getElementById('bfQPer').value||0),due=document.getElementById('bfQDue').value,ev=document.getElementById('bfEvent').value;
+  if(w.checked&&(per<1||per>20))return er('Choose between 1 and 20 questions per book.');
+  if(w.checked&&due&&ev&&due>ev)return er('The questions’ due date should be on or before the battle date.');
+  return {write:w.checked,perBook:per||5,scope:document.getElementById('bfQScope')?.value||'all',due:w.checked?due:''}}
 function openAwardForm(){chMode='award';chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">Give an Award</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><p class="small muted" style="margin:0">For accomplishments outside the app, like a school reading competition or a Battle of the Books win.</p><div class="chips aw-pre">${['Most Improved','Great Reading Partner','Kept Going','Battle Champion','Reader of the Month','Read-Aloud Star','Big Book Finisher','Great Recommendation','Library Helper'].map(n=>`<button type="button" class="tab sm" data-act="awPreset" data-v="${n}">${n}</button>`).join('')}</div><label class="f">Award Name<input class="inp" id="awName" maxlength="80" autocomplete="off"></label>
   <label class="f">For<select class="inp" id="awTo"><option value="me">Me</option>${(S.settings.solo?[]:Object.entries(S.members)).map(([k,m])=>`<option value="${k}">${esc(m.name)}</option>`).join('')}</select></label>
@@ -6475,7 +6540,20 @@ document.addEventListener('click',e=>{
     case 'cfSeries':{captureCf();cf.ordered=false;renderChForm();break}
     case 'cfSave':saveCf();break;
     case 'openBattle':openBattle(a.dataset.id);break;
-    case 'bTab':bv.tab=a.dataset.v;renderBattle();break;
+    case 'bTab':bv.tab=a.dataset.v;bv.qEdit=null;renderBattle();break;
+    case 'bqNew':bv.qEdit={titleId:a.dataset.id};renderBattle();setTimeout(()=>{const t=document.getElementById('bqText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},30);break;
+    case 'bqEdit':bv.qEdit={id:a.dataset.id};renderBattle();setTimeout(()=>document.getElementById('bqText')?.focus(),30);break;
+    case 'bqCancel':bv.qEdit=null;renderBattle();break;
+    case 'bqSave':{const b=S.battles.find(x=>x.id===bv.id);if(!b||!bv.qEdit)break;const er=m=>document.getElementById('bqErr').textContent=m;
+      const text=qText(document.getElementById('bqText').value),titleId=document.getElementById('bqBook').value,ref=document.getElementById('bqRef').value.trim();
+      if(text.replace(/^in which book\s*/i,'').replace(/[?.!]$/,'').trim().length<8)return er('Finish the question, so readers know which moment you mean.');
+      const L=bq(b),ex=bv.qEdit.id?L.find(x=>x.id===bv.qEdit.id):null;
+      if(ex)Object.assign(ex,{text,titleId,ref,ts:Date.now()});else L.push({id:'q'+uid(),titleId,text,ref,by:'me',ts:Date.now()});
+      bv.qEdit=null;save();renderBattle();const n=L.filter(x=>x.by==='me'&&x.titleId===titleId).length,per=bQuiz(b).perBook;
+      toast(ex?'Question saved.':b.moderator!=='me'&&per?`Saved. ${n} of ${per} for ${titleById(titleId)?.title||'this book'}.`:'Question saved.');break}
+    case 'bqDel':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const L=bq(b),i=L.findIndex(x=>x.id===a.dataset.id);if(i<0)break;const [gone]=L.splice(i,1);bv.qEdit=null;save();renderBattle();
+      toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);save();renderBattle();toast('Undone.')});break}
+    case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
     case 'bJoin':{const b=S.battles.find(x=>x.id===bv.id);b.readers.me=[];bv.adding=!bIsList(b);if(bIsList(b))bv.tab='books';save();renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30);toast(`You joined ${b.name} as a reader.`);break}
     case 'bLeave':{const snap=snapshot(),b=S.battles.find(x=>x.id===bv.id);delete b.readers.me;bv.adding=false;save();renderBattle();toast(`Left ${b.name}. Your picks were removed.`,restoreTo(snap));break}
     case 'bMod':{const b=S.battles.find(x=>x.id===bv.id);b.moderator='me';save();renderBattle();toast(`You’re moderating ${b.name}.`);break}
@@ -6502,7 +6580,7 @@ document.addEventListener('click',e=>{
     case 'chCardDel':openCh(a.dataset.id);cv.del=true;renderCh();setTimeout(()=>document.querySelector('#chDlg .b-confirm [data-act=chDel]')?.focus(),30);break;
     case 'chCardHide':{const c=S.challenges.find(x=>x.id===a.dataset.id),h=hiddenC();if(a.dataset.v==='1'){if(!h.includes(c.id))h.push(c.id)}else S.settings.hiddenCh=h.filter(x=>x!==c.id);save();render();toast(a.dataset.v==='1'?`Hid ${c.name} from your lists. Its trophies stay on the Trophy Wall.`:`${c.name} is back in your lists.`);break}
     case 'bShowHidden':showHiddenB=!showHiddenB;render();break;
-    case 'bfMode':{const v=a.dataset.v;document.getElementById('bfMode').value=v;a.parentElement.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',x===a);x.setAttribute('aria-checked',x===a)});
+    case 'bfMode':{const L=document.getElementById('bfQScopeL');if(L)L.hidden=a.dataset.v==='list'}{const v=a.dataset.v;document.getElementById('bfMode').value=v;a.parentElement.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',x===a);x.setAttribute('aria-checked',x===a)});
       document.getElementById('bfModeHint').textContent=v==='list'?'You choose the books. Readers join and read your list.':'Readers join and add their own books, as many as they like.';
       document.getElementById('bfDesc').placeholder=v==='list'?'For example: The 2027 school list. Read as many as you can before the battle.':'For example: Pick one or two books you think everyone should read.';break}
     case 'bSave':{const b=S.battles.find(x=>x.id===bv.id);if(!b||bCreator(b)!=='me')break;const v=id=>document.getElementById(id).value.trim(),er=m=>document.getElementById('bfErr').textContent=m;
@@ -6510,9 +6588,11 @@ document.addEventListener('click',e=>{
       const nm=v('bfMode')==='list'?'list':'picks',was=b.mode==='list'?'list':'picks';let extra='';
       if(nm!==was){if(nm==='list'){b.setList=[...new Set(bList(b).map(x=>x.id))];Object.keys(b.readers).forEach(w=>b.readers[w]=[]);b.mode='list';extra=b.setList.length?' Everyone’s picks are now your list.':' Now add the books with Add Books.'}
         else{const n=(b.setList||[]).length;if(b.readers.me)b.readers.me=[...(b.setList||[])];delete b.mode;delete b.setList;extra=n?(b.readers.me?' The list became your picks.':' The list was cleared; readers add their own books.'):''}}
+      const qz=bfQuiz();if(qz===false)break;if(qz)b.quiz=qz;
       Object.assign(b,{name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),editedAt:Date.now()});save();openBattle(b.id);   /* editedAt: changed on this device (the live layer sends it; Nov 19) */toast(`Saved changes to ${b.name}.${extra}`);break}
     case 'bCreate':{const v=id=>document.getElementById(id).value.trim(),er=m=>document.getElementById('bfErr').textContent=m;if(!v('bfName'))return er('Give the battle a name.');if(!v('bfStart')||!v('bfEvent'))return er('Choose when reading starts and the battle date.');if(v('bfEvent')<v('bfStart'))return er('The battle date must be after reading starts.');
-      const b={id:'bb'+uid(),name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),moderator:null,readers:{},progress:{},creator:'me'};
+      const qz=bfQuiz();if(qz===false)break;
+      const b={id:'bb'+uid(),name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),moderator:null,readers:{},progress:{},creator:'me',...(qz?{quiz:qz}:{})};
       if(v('bfMode')==='list'){b.mode='list';const src=chMode==='bform'&&bDupSrc?S.battles.find(x=>x.id===bDupSrc):null;b.setList=src&&bIsList(src)?[...(src.setList||[])]:[]}
       S.battles.push(b);save();chTab='battle';render();openBattle(b.id);if(bIsList(b)&&!b.setList.length){bv.adding=true;renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30)}
       toast(bIsList(b)?(b.setList.length?`Started ${b.name} with the same ${b.setList.length} books.`:`Started ${b.name}. Now add the books to the list.`):`Started ${b.name}.`);break}
