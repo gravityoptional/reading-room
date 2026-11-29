@@ -5096,6 +5096,15 @@ function quizDemo2(){if(!BETA||S.quizSeeded2)return;const b=S.battles.find(x=>x.
   add('keng',1,'In which book is a boy rescued after living through a winter?');add('josh',0,'In which book does a boy visit a city with no streets?');
   add('josh',1,'In which book does a skunk spray a boy in the face?');add('josh',2,'In which book does a pig win a special prize at the fair?');save()}
 try{quizDemo2()}catch(e){}
+/* Test site only (Nov 29, James): reset Quiz Practice Battle for the elimination controls, with 5 questions per reader per
+   book (so there are spares for tiebreaks). Runs once; Reset the Practice Battle repeats the reset part. */
+function bPracticeReset(b){delete b.round;delete b.winner;delete b.cowinners;b.event=today();
+  b.quiz={...(b.quiz||{}),write:true,perBook:5,scope:'all',due:addDays(today(),-1),day:{format:'moderator',timer:30,author:'required',scoring:'first',steal:true,ties:'tiebreak',rounds:'elim',final:2,tbSize:3}}}
+function quizDemo3(){if(!BETA||S.quizSeeded3)return;const b=S.battles.find(x=>x.id==='bbq');if(!b||!(b.setList||[]).length)return;S.quizSeeded3=true;
+  bPracticeReset(b);const L=bq(b),names={riley:'Riley',keng:'Keng',josh:'Josh'};
+  Object.keys(b.readers||{}).forEach(w=>b.setList.forEach(id=>{let n=L.filter(q=>q.by===w&&q.titleId===id).length;const t=S.titles.find(x=>x.id===id)?.title||'this book';
+    while(n<5){n++;L.push({id:'q'+uid(),titleId:id,text:`In which book is ${names[w]||nameOf(w)}’s practice question ${n} for ${t}?`,ref:'',by:w,ts:Date.now()})}}));save()}
+try{quizDemo3()}catch(e){}
 function readerDone(b,w){const ids=bList(b).map(x=>x.id);if(w==='me')return ids.filter(id=>S.books.some(x=>x.titleId===id&&x.status==='finished')).length;return (b.progress?.[w]||[]).filter(id=>ids.includes(id)).length}
 function battleCard(b){
   const st=bStatus(b),list=bList(b),role=b.moderator==='me'?'Moderator':b.readers.me?'Reader':'',nr=Object.keys(b.readers).length;
@@ -5660,6 +5669,7 @@ function renderBattle(){
     if((me||mod||bCreator(b)==='me')&&!S.settings.solo)acts+=`<button class="btn btn-ghost" data-act="bInv" aria-expanded="${!!bv.inv}">${ic('users')}Invite People</button>`;
   }
   if(QUIZDAY()&&mod&&!(b.round&&b.round.done)&&bPool(b).length&&today()>=addDays(b.event,-1))acts=`<button class="btn btn-primary" data-act="bRound">${ic('trophy')}${b.round&&b.round.qids?'Resume the Battle':'Start the Battle'}</button>`+acts.replace(/btn-primary/g,'btn-ghost');   // from the day before
+  if(BETA&&b.id==='bbq')acts+=`<button class="link-btn" data-act="bPracticeReset">Reset the Practice Battle</button>`;   // test site only
   if(NEXT&&open&&me){const miss=tbrMissing(list.map(x=>x.id));if(miss.length)acts+=`<button class="btn btn-ghost" data-act="bTbr">${ic('plus')}Add ${miss.length===1?'the Book':`All ${miss.length}`} to To Read</button>`}   // test site only
   acts+=`<button class="btn btn-ghost" data-act="bDup">${ic('copy')}Duplicate</button>`;
   if(bCreator(b)==='me')acts+=`<button class="btn btn-ghost" data-act="bEdit">${ic('pencil')}Edit</button>`;
@@ -5689,7 +5699,8 @@ function bRoundView(b){const d=bDay(b),r=b.round,p=bPool(b),books=bBooks(b),ws=b
   const back=`<button type="button" class="link-btn sm" data-act="bRoundClose">${ic('chevL')}Back to the Battle</button>`;
   const rule=`${d.author==='required'?'Title and author for the point':d.author==='bonus'?'A point for the title, another for the author':'A point for the right book'}${d.scoring==='first'?' · First right answer only':''}${d.timer?` · ${d.timer}-second timer`:''}`;
   if(!r||!r.qids){   // set up and lock
-    const elim=d.rounds==='elim',rdrs=bReaders(b),sizes=elim?(()=>{const most=Math.min(...rdrs.map(w=>p.filter(q=>q.by===w).length));const o=[];for(let k=1;k<=most&&k*rdrs.length<=60;k++)o.push({n:k*rdrs.length,k,each:true,elim:true});return o})():bSizes(b),gaps=[];if(bQuiz(b).write)bReaders(b).forEach(w=>bWriteBooks(b,w).forEach(id=>{if(!p.some(q=>q.by===w&&q.titleId===id))gaps.push(`${nameOf(w)} hasn’t written for ${titleById(id)?.title||'a book'}`)}));
+    const elim=d.rounds==='elim',rdrs=bReaders(b),sizes=elim?(()=>{const rounds=Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1),most=Math.floor(Math.min(...rdrs.map(w=>p.filter(q=>q.by===w).length))/rounds),o=[];   // enough for every round a reader might play, and every round in all
+      for(let k=1;k<=most&&k*rdrs.length*rounds<=p.length&&k*rdrs.length<=60;k++)o.push({n:k*rdrs.length,k,each:true,elim:true});return o})():bSizes(b),gaps=[];if(bQuiz(b).write)bReaders(b).forEach(w=>bWriteBooks(b,w).forEach(id=>{if(!p.some(q=>q.by===w&&q.titleId===id))gaps.push(`${nameOf(w)} hasn’t written for ${titleById(id)?.title||'a book'}`)}));
     const def=(elim?sizes.find(x=>x.n===24):sizes.find(x=>x.n===18))||sizes.find(x=>x.ofew)||sizes[sizes.length-1];
     const nRounds=elim?Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1):1;
     return `${back}<h3 class="sec-h" style="margin-top:8px">Set Up the Round</h3><p class="xs muted" style="margin:0 0 8px">${rule}. Change these in Edit Battle.</p>
@@ -6706,6 +6717,7 @@ document.addEventListener('click',e=>{
     case 'bqDel':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const L=bq(b),i=L.findIndex(x=>x.id===a.dataset.id);if(i<0)break;const [gone]=L.splice(i,1);if(gone.cid)(S.bqGone=S.bqGone||[]).push(gone.cid);bv.qEdit=null;save();renderBattle();   // bqGone: deletions for the live site to send
       toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);if(gone.cid)S.bqGone=(S.bqGone||[]).filter(x=>x!==gone.cid);save();renderBattle();toast('Undone.')});break}
     case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
+    case 'bPracticeReset':{const b=S.battles.find(x=>x.id===bv.id);if(!b||!BETA)break;const snap=snapshot();bPracticeReset(b);bv.round=false;bv.tab='books';save();renderBattle();toast('Practice battle reset: elimination rounds, ready to start.',restoreTo(snap));break}
     case 'bRound':bv.round=true;bv.ans=false;renderBattle();chDlg.scrollTop=0;break;
     case 'bRoundClose':bv.round=false;brTimerStop();renderBattle();break;
     case 'brLock':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const n=+document.getElementById('brSize').value;
