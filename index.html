@@ -6551,8 +6551,8 @@ document.addEventListener('click',e=>{
       if(ex)Object.assign(ex,{text,titleId,ref,ts:Date.now()});else L.push({id:'q'+uid(),titleId,text,ref,by:'me',ts:Date.now()});
       bv.qEdit=null;save();renderBattle();const n=L.filter(x=>x.by==='me'&&x.titleId===titleId).length,per=bQuiz(b).perBook;
       toast(ex?'Question saved.':b.moderator!=='me'&&per?`Saved. ${n} of ${per} for ${titleById(titleId)?.title||'this book'}.`:'Question saved.');break}
-    case 'bqDel':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const L=bq(b),i=L.findIndex(x=>x.id===a.dataset.id);if(i<0)break;const [gone]=L.splice(i,1);bv.qEdit=null;save();renderBattle();
-      toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);save();renderBattle();toast('Undone.')});break}
+    case 'bqDel':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const L=bq(b),i=L.findIndex(x=>x.id===a.dataset.id);if(i<0)break;const [gone]=L.splice(i,1);if(gone.cid)(S.bqGone=S.bqGone||[]).push(gone.cid);bv.qEdit=null;save();renderBattle();   // bqGone: deletions for the live site to send
+      toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);if(gone.cid)S.bqGone=(S.bqGone||[]).filter(x=>x!==gone.cid);save();renderBattle();toast('Undone.')});break}
     case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
     case 'bJoin':{const b=S.battles.find(x=>x.id===bv.id);b.readers.me=[];bv.adding=!bIsList(b);if(bIsList(b))bv.tab='books';save();renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30);toast(`You joined ${b.name} as a reader.`);break}
     case 'bLeave':{const snap=snapshot(),b=S.battles.find(x=>x.id===bv.id);delete b.readers.me;bv.adding=false;save();renderBattle();toast(`Left ${b.name}. Your picks were removed.`,restoreTo(snap));break}
