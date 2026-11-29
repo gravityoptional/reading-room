@@ -5056,7 +5056,7 @@ function bDraw(b,n){const p=shuffle(bPool(b)),books=bBooks(b),ws=bFairWriters(b)
 const bPts=(b,m)=>{const a=bDay(b).author;return m==='both'?(a==='bonus'?2:1):m==='title'?(a==='required'?0:1):0};
 function bScores(b,withTb=true){const r=b.round||{},sc={};bReaders(b).forEach(w=>sc[w]=0);const qs=[...(r.qids||[]),...(withTb?r.tb||[]:[])];
   for(const id of qs)for(const [w,m] of Object.entries((r.marks||{})[id]||{}))if(w in sc)sc[w]+=bPts(b,m);return sc}
-const bQ=(b,id)=>bq(b).find(q=>q.id===id);
+const bQ=(b,id)=>bq(b).find(q=>q.id===id)||((b.round||{}).review||{})[id];   // review: a finished round's answers, for readers on the live site
 function quizDemo(){if(!BETA||S.quizSeeded||!S.members?.josh)return;S.quizSeeded=true;   // test site only: something to try
   const T=n=>S.titles.find(t=>t.title===n)?.id,w=S.battles.find(b=>b.id==='bb1');if(w&&!w.quiz)w.quiz={write:true,perBook:5,scope:'all',due:'2027-01-09'};
   const ids=['The Phantom Tollbooth','Hatchet','Charlotte’s Web'].map(T);if(ids.some(x=>!x))return;
