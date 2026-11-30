@@ -341,7 +341,8 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 .bq-books,.bq-list{list-style:none;margin:0;padding:0}.bq-book{padding:10px 0}.bq-book+.bq-book{border-top:1px solid var(--border)}.bq-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bq-head .cp-main{flex:1;min-width:120px}
 .bq-list{margin:8px 0 0 44px;display:grid;gap:6px}.bq-q{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.bq-q .small{overflow-wrap:anywhere}.bq-done{color:var(--primary)}.bq-by{display:block}.bq-form{margin-top:10px}
 .bf-qmore{display:grid;gap:10px;margin-top:8px}
-.br-view{margin-top:6px}.br-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.br-q{font-family:var(--serif,Georgia,serif);font-size:22px;line-height:1.3;margin:8px 0 12px}
+.br-view{margin-top:6px}.bz-panel{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:12px;background:var(--surface-alt)}.bz-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.bz-order{margin:6px 0 0;padding-left:20px;display:grid;gap:2px}.bz-order li{font-size:14px}
+.bz-me{display:grid;justify-items:center;gap:10px;text-align:center;padding:12px 0}.bz-name{font-family:var(--serif,Georgia,serif);font-size:24px}.bz-btn{width:min(70vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:#C0392B;color:#fff;font-size:30px;font-weight:700;box-shadow:0 6px 0 #8E2A20;cursor:pointer;touch-action:manipulation}.bz-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8E2A20}.bz-btn:disabled{background:var(--border);box-shadow:none;color:var(--text-2);cursor:default}.bz-status{min-height:1.5em;margin:0}.bz-btn.bz-first:disabled{background:var(--primary);color:#fff}.br-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.br-q{font-family:var(--serif,Georgia,serif);font-size:22px;line-height:1.3;margin:8px 0 12px}
 .br-ans{background:var(--primary-light);border-radius:10px;padding:10px 12px}.br-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
 .br-seg button{min-height:44px}.br-timer.br-out{color:var(--danger,#B42318);border-color:currentColor}.bq-gaps{background:var(--surface-alt);border-radius:10px;padding:8px 10px;margin-top:6px}.br-review{margin-top:14px}.br-review ol{padding-left:20px;display:grid;gap:8px}@media(max-width:480px){.bq-list{margin-left:0}}.b-row+.b-row{border-top:1px solid var(--border)}
 .d-stat .d-how{display:block;font:500 11px/1.3 Inter,system-ui,sans-serif;color:var(--text-2);margin-top:2px}
@@ -5099,12 +5100,14 @@ try{quizDemo2()}catch(e){}
 /* Test site only (Nov 29, James): reset Quiz Practice Battle for the elimination controls, with 5 questions per reader per
    book (so there are spares for tiebreaks). Runs once; Reset the Practice Battle repeats the reset part. */
 function bPracticeReset(b){delete b.round;delete b.winner;delete b.cowinners;b.event=today();
-  b.quiz={...(b.quiz||{}),write:true,perBook:5,scope:'all',due:addDays(today(),-1),day:{format:'moderator',timer:30,author:'required',scoring:'first',steal:true,ties:'tiebreak',rounds:'elim',final:2,tbSize:3}}}
+  b.quiz={...(b.quiz||{}),write:true,perBook:5,scope:'all',due:addDays(today(),-1),day:{format:'moderator',timer:30,author:'required',scoring:'first',steal:true,ties:'tiebreak',rounds:'elim',final:2,tbSize:3,phones:true}}}
 function quizDemo3(){if(!BETA||S.quizSeeded3)return;const b=S.battles.find(x=>x.id==='bbq');if(!b||!(b.setList||[]).length)return;S.quizSeeded3=true;
   bPracticeReset(b);const L=bq(b),names={riley:'Riley',keng:'Keng',josh:'Josh'};
   Object.keys(b.readers||{}).forEach(w=>b.setList.forEach(id=>{let n=L.filter(q=>q.by===w&&q.titleId===id).length;const t=S.titles.find(x=>x.id===id)?.title||'this book';
     while(n<5){n++;L.push({id:'q'+uid(),titleId:id,text:`In which book is ${names[w]||nameOf(w)}’s practice question ${n} for ${t}?`,ref:'',by:w,ts:Date.now()})}}));save()}
 try{quizDemo3()}catch(e){}
+function quizDemo4(){if(!BETA||S.quizSeeded4)return;const b=S.battles.find(x=>x.id==='bbq');if(!b||!b.quiz||!b.quiz.day)return;S.quizSeeded4=true;b.quiz.day.phones=true;save()}   // test site: turn phone buzzers on for the practice
+try{quizDemo4()}catch(e){}
 function readerDone(b,w){const ids=bList(b).map(x=>x.id);if(w==='me')return ids.filter(id=>S.books.some(x=>x.titleId===id&&x.status==='finished')).length;return (b.progress?.[w]||[]).filter(id=>ids.includes(id)).length}
 function battleCard(b){
   const st=bStatus(b),list=bList(b),role=b.moderator==='me'?'Moderator':b.readers.me?'Reader':'',nr=Object.keys(b.readers).length;
@@ -5669,6 +5672,7 @@ function renderBattle(){
     if((me||mod||bCreator(b)==='me')&&!S.settings.solo)acts+=`<button class="btn btn-ghost" data-act="bInv" aria-expanded="${!!bv.inv}">${ic('users')}Invite People</button>`;
   }
   if(QUIZDAY()&&mod&&!(b.round&&b.round.done)&&bPool(b).length&&today()>=addDays(b.event,-1))acts=`<button class="btn btn-primary" data-act="bRound">${ic('trophy')}${b.round&&b.round.qids?'Resume the Battle':'Start the Battle'}</button>`+acts.replace(/btn-primary/g,'btn-ghost');   // from the day before
+  if(QUIZDAY()&&BUZZ()&&me&&!mod&&bDay(b).phones&&!(b.round&&b.round.done)&&(BUZZ()?.state(b)||today()>=addDays(b.event,-1)))acts=`<button class="btn btn-primary" data-act="bzOpen">${ic('bell')}Open My Buzzer</button>`+acts.replace(/btn-primary/g,'btn-ghost');   // readers, on Battle Day
   if(BETA&&b.id==='bbq')acts+=`<button class="link-btn" data-act="bPracticeReset">Reset the Practice Battle</button>`;   // test site only
   if(NEXT&&open&&me){const miss=tbrMissing(list.map(x=>x.id));if(miss.length)acts+=`<button class="btn btn-ghost" data-act="bTbr">${ic('plus')}Add ${miss.length===1?'the Book':`All ${miss.length}`} to To Read</button>`}   // test site only
   acts+=`<button class="btn btn-ghost" data-act="bDup">${ic('copy')}Duplicate</button>`;
@@ -5719,9 +5723,45 @@ function bRoundView(b){const d=bDay(b),r=b.round,p=bPool(b),books=bBooks(b),ws=b
   return `${back}<div class="br-top"><span class="xs muted">${inTb?`Tiebreak · question ${r.i-N+1}`:`Question ${r.i+1} of ${N}`}</span>${d.timer?`<button type="button" class="btn btn-ghost sm br-timer" data-act="brTimer" id="brTimer">${ic('clock')}<span>${d.timer}s</span></button>`:''}</div>
     <p class="br-q">${esc(q.text)}</p>
     ${bv.ans?`<div class="br-ans"><div class="small"><b>${esc(t.title)}</b>${aut?` · ${esc(t.author)}`:''}</div><div class="xs muted">${[q.ref,q.by==='me'?'Your question':`${nameOf(q.by)}’s question`].filter(Boolean).map(esc).join(' · ')}</div></div>`:`<button type="button" class="btn btn-ghost sm" data-act="brAns">Show Answer</button>`}
-    <h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${tied.map(seg).join('')}
+    ${bBuzzPanel(b,qid,tied)}<h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${bBuzzSort(b,tied).map(seg).join('')}
     <p class="xs muted" style="margin:6px 0 0">${bMarkHint(d)}</p>
     <div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="brNext">${r.i+1>=N+(r.tb||[]).length?'See the Results':'Next Question'}</button>${r.i>0?`<button class="btn btn-ghost" data-act="brBack">Back</button>`:''}</div>`}
+/* Phone buzzers (Nov 30). The live layer provides window.RR_BUZZ (real-time, database 0022); the test site simulates the
+   other readers. Interface: sync(b,want) opens or closes buzzing for a question (moderator), state(b) {key, open,
+   allowed, lockedOut, label}, buzzes(b) [{w, at}] for the open key in order, buzz(b,w) (a reader), onChange (redraw). */
+const bSim={st:{},t:{},onChange:null,
+  state(b){return this.st[b.id]||null},
+  buzzes(b){const s=this.st[b.id];return s?[...s.buzzes].sort((x,y)=>x.at-y.at):[]},
+  sync(b,want){const s=this.st[b.id];if(s&&s.key===want.key&&s.open===want.open)return;
+    (this.t[b.id]||[]).forEach(clearTimeout);this.t[b.id]=[];
+    const keep=s&&s.key===want.key;this.st[b.id]={...want,openedAt:keep?s.openedAt:Date.now(),buzzes:keep?s.buzzes:[]};
+    if(want.open&&!keep)want.allowed.filter(w=>w!=='me'&&w!==bv.buzzAs).forEach(w=>{if(Math.random()<.85)this.t[b.id].push(setTimeout(()=>this.buzz(b,w),900+Math.random()*3200))});   // test site: the other readers
+    this.changed()},
+  buzz(b,w){const s=this.st[b.id];if(!s||!s.open||!s.allowed.includes(w)||s.buzzes.some(x=>x.w===w))return false;s.buzzes.push({w,at:Date.now()});this.changed();return true},
+  changed(){try{this.onChange&&this.onChange()}catch(e){}}};
+const BUZZ=()=>window.RR_BUZZ||(BETA?bSim:null);
+/* What buzzing should be for the question on screen: open to the readers in it, minus anyone who answered wrong (the
+   steal), closed once someone has it right. The key changes with each question, each wrong answer and each reset. */
+function bBuzzWant(b,qid,who){const r=b.round,d=bDay(b),m=(r.marks||{})[qid]||{},wrong=who.filter(w=>m[w]&&bPts(b,m[w])===0),right=who.some(w=>m[w]&&bPts(b,m[w])>0);
+  const N=r.qids.length,inTb=r.i>=N;
+  return {key:`${r.no||1}:${qid}:${wrong.length}:${(r.rs||{})[qid]||0}`,open:!!d.phones&&!right&&who.length>wrong.length,allowed:who.filter(w=>!wrong.includes(w)),lockedOut:wrong,
+    label:`${r.mode==='elim'?(bElimState(b).final?'Final':`Round ${r.no}`):'Round'} · ${inTb?'Tiebreak':`Question ${r.i+1} of ${N}`}`}}
+function bBuzzPanel(b,qid,who){const d=bDay(b),B=BUZZ();if(!d.phones||!B)return '';const want=bBuzzWant(b,qid,who);try{B.sync(b,want)}catch(e){}
+  const st=B.state(b)||{},bz=B.buzzes(b).filter(x=>who.includes(x.w)),t0=bz.length?bz[0].at:0;
+  const order=bz.map((x,i)=>`<li><b>${esc(nameOf(x.w))}</b>${i?` <span class="xs muted">+${((x.at-t0)/1000).toFixed(2)} s</span>`:' <span class="xs bq-done">buzzed first</span>'}</li>`).join('');
+  return `<div class="bz-panel" role="status" aria-live="polite"><div class="bz-head"><span class="small"><b>${want.open?(bz.length?'Buzzed':'Buzzers Open'):'Buzzers Closed'}</b>${want.lockedOut.length?` <span class="xs muted">· ${want.lockedOut.map(nameOf).map(esc).join(', ')} can’t buzz again</span>`:''}</span>
+    <button type="button" class="link-btn sm" data-act="bzReset">Reset Buzzers</button></div>${bz.length?`<ol class="bz-order">${order}</ol>`:`<p class="xs muted" style="margin:4px 0 0">${want.open?'Waiting for a buzz. Readers can buzz as soon as you start reading.':'Mark the answer, or go on to the next question.'}</p>`}
+    ${BETA&&b.id==='bbq'?`<button type="button" class="link-btn sm" data-act="bzPreview" data-w="${who.find(w=>w!=='me')||''}">See ${esc(nameOf(who.find(w=>w!=='me')||''))}’s Buzzer (test site)</button>`:''}</div>`}
+/* The reader's buzzer screen (their phone), or the test site's preview of one. */
+function bBuzzerView(b,w){const B=BUZZ(),st=(B&&B.state(b))||null,bz=B?B.buzzes(b):[],mine=bz.findIndex(x=>x.w===w),t0=bz.length?bz[0].at:0,name=w==='me'?S.me.name:nameOf(w);
+  const can=!!(st&&st.open&&st.allowed.includes(w)&&mine<0),out=!!(st&&!st.allowed.includes(w)&&!(st.lockedOut||[]).includes(w));
+  const status=!st?'Waiting for the battle to start.':!st.open?(bz.length?`${nameOf(bz[0].w)} buzzed first.`:'Waiting for the next question.'):mine===0?'You buzzed first!':mine>0?`You buzzed ${['','second','third','fourth','fifth','sixth'][mine]||'too'}.`:(st.lockedOut||[]).includes(w)?'You’re out of this one.':out?'Watching.':bz.length?`${nameOf(bz[0].w)} buzzed first. Steal?`:'Buzz!';
+  const back=`<button type="button" class="link-btn sm" data-act="bzClose">${ic('chevL')}Back to the Battle</button>`;
+  return `${back}<div class="bz-me"><div class="xs muted">${esc(st?.label||'Battle Day')}</div><div class="bz-name">${esc(name)}</div>
+    <button type="button" class="bz-btn${mine===0?' bz-first':''}" data-act="bzBuzz" data-w="${w}" ${can?'':'disabled'} aria-label="Buzz">Buzz</button>
+    <p class="small bz-status" role="status" aria-live="assertive">${esc(status)}</p>
+    ${bz.length?`<ol class="bz-order">${bz.map((x,i)=>`<li>${x.w===w?'<b>You</b>':esc(nameOf(x.w))}${i?` <span class="xs muted">+${((x.at-t0)/1000).toFixed(2)} s</span>`:''}</li>`).join('')}</ol>`:''}</div>`}
+const bBuzzSort=(b,who)=>{const B=BUZZ();if(!bDay(b).phones||!B)return who;const o=B.buzzes(b).map(x=>x.w);return [...who].sort((x,y)=>(o.includes(x)?o.indexOf(x):99)-(o.includes(y)?o.indexOf(y):99))};
 const bMarkHint=d=>[d.scoring==='first'?(d.steal?'Mark the first buzz Right or Wrong; after a wrong answer, the next fastest can steal. Only one reader scores.':'Mark the first buzz. Only one reader scores.'):'Mark everyone who got it.','Leave everyone unmarked if nobody got it.',d.author==='required'?'Title Only scores nothing when the author is required.':''].filter(Boolean).join(' ');
 /* Elimination: the question screen, then between rounds (who's out, or a tiebreak), then the end. */
 function bElimView(b){const d=bDay(b),r=b.round,aut=d.author!=='none',back=`<button type="button" class="link-btn sm" data-act="bRoundClose">${ic('chevL')}Back to the Battle</button>`;
@@ -5742,7 +5782,7 @@ function bElimView(b){const d=bDay(b),r=b.round,aut=d.author!=='none',back=`<but
   return `${back}<div class="br-top"><span class="xs muted">${label} · ${inTb?`Tiebreak ${tbI%tbN+1} of ${tbN}`:`Question ${r.i+1} of ${N}`}</span>${d.timer?`<button type="button" class="btn btn-ghost sm br-timer" data-act="brTimer" id="brTimer">${ic('clock')}<span>${d.timer}s</span></button>`:''}</div>
     <p class="br-q">${esc(q.text)}</p>
     ${bv.ans?`<div class="br-ans"><div class="small"><b>${esc(t.title)}</b>${aut?` · ${esc(t.author)}`:''}</div><div class="xs muted">${[q.ref,q.by==='me'?'Your question':`${nameOf(q.by)}’s question`].filter(Boolean).map(esc).join(' · ')}</div></div>`:`<button type="button" class="btn btn-ghost sm" data-act="brAns">Show Answer</button>`}
-    <h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${who.map(seg).join('')}
+    ${bBuzzPanel(b,qid,who)}<h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${bBuzzSort(b,who).map(seg).join('')}
     <p class="xs muted" style="margin:6px 0 0">${bMarkHint(d)}</p>
     <div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="brNext">${last?(inTb?'See the Tiebreak':`See the ${label} Scores`):'Next Question'}</button>${r.i>0?`<button class="btn btn-ghost" data-act="brBack">Back</button>`:''}</div>`}
 /* Results: standings, a tiebreak or a shared win, recording the winner, and every question with its answer. */
@@ -5769,8 +5809,10 @@ function bElimResults(b){const r=b.round,d=bDay(b),tally=bTally(b),past=r.past||
 /* The Questions tab: a writer's checklist (and their own questions), the moderator's coverage and every question. */
 {const _rb=renderBattle;renderBattle=function(...a){const r=_rb(...a);try{if(bv.qEdit)chBody.querySelectorAll('.btn-primary').forEach(x=>{if(x.dataset.act!=='bqSave'){x.classList.remove('btn-primary');x.classList.add('btn-ghost')}})}catch(e){}return r}}
 chBody.addEventListener('input',e=>{if(e.target.closest('#bqForm')){const er=document.getElementById('bqErr');if(er)er.textContent=''}});   // errors clear as you fix them
+{const _rb3=renderBattle;renderBattle=function(...a){const b=S.battles.find(x=>x.id===bv.id);if(b&&bv.buzzer){_rb3(...a);const t=chBody.querySelector('.bd-tabs');if(t){const parent=t.parentNode;[...parent.children].forEach(el=>{if(el!==parent.firstElementChild)el.remove()});parent.insertAdjacentHTML('beforeend',`<div class="bz-view" id="bzView">${bBuzzerView(b,bv.buzzAs||'me')}</div>`)}return}return _rb3(...a)}}
 {const _rb2=renderBattle;renderBattle=function(...a){const b=S.battles.find(x=>x.id===bv.id);if(b&&bv.round&&b.moderator==='me'){const h=chBody.querySelector('.bd-acts')?null:null;
   _rb2(...a);const body=chBody.querySelector('.bd-tabs');if(body){const parent=body.parentNode;[...parent.children].forEach(el=>{if(el!==parent.firstElementChild)el.remove()});parent.insertAdjacentHTML('beforeend',`<div class="br-view" id="brView">${bRoundView(b)}</div>`)}return}return _rb2(...a)}}
+bSim.onChange=()=>{try{if(chDlg.open&&chMode==='battle'&&(bv.round||bv.buzzer))renderBattle()}catch(e){}};
 let brT=null;function brTimerStop(){clearInterval(brT);brT=null}
 function brTimerStart(btn){const b=S.battles.find(x=>x.id===bv.id);if(!b)return;brTimerStop();let left=bDay(b).timer||30;const show=()=>{const el=document.getElementById('brTimer');if(!el){brTimerStop();return}
   el.querySelector('span').textContent=left>0?`${left}s`:'Time';el.classList.toggle('br-out',left<=0)};show();brT=setInterval(()=>{left--;show();if(left<=0)brTimerStop()},1000)}
@@ -5848,6 +5890,7 @@ function openBForm(b,dup){chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.na
       <span class="xs muted">The moderator reads each question aloud and marks who got it. (Answering on everyone’s own phone, and a TV view, come later.)</span>
       <div class="f2">${sel('bfDayAuthor','The Author',dd.author,[['none','Not Needed'],['bonus','Bonus Point'],['required','Required for the Point']])}${sel('bfDayTimer','Timer per Question',dd.timer,[[0,'Off'],[15,'15 Seconds'],[30,'30 Seconds'],[60,'60 Seconds'],[90,'90 Seconds']])}</div>
       <div class="f2">${sel('bfDayScoring','Points',dd.scoring,[['everyone','Everyone Who’s Right Scores'],['first','First Right Answer Only']])}${sel('bfDayTies','If the Scores Are Tied',dd.ties,[['share','Share the Win'],['tiebreak','Play a Tiebreak']])}</div>
+      ${BUZZ()?`<label class="chk"><input type="checkbox" id="bfDayPhones" ${dd.phones?'checked':''}> Readers Buzz on Their Phones <span class="xs muted">(the moderator sees who buzzed first; without it, buzz however you like and mark by hand)</span></label>`:''}
       <label class="chk"><input type="checkbox" id="bfDaySteal" ${dd.steal?'checked':''}> Allow a Steal <span class="xs muted">(with First Right Answer Only: after a wrong answer, the next fastest can answer)</span></label>
       <div class="f2">${sel('bfDayRounds','Rounds',dd.rounds,[['one','One Round'],['elim','Elimination: Lowest Score Out Each Round']])}${sel('bfDayFinal','Final With the Last',dd.final,[[2,'2 Readers'],[3,'3 Readers']])}</div>
       ${sel('bfDayTb','Tiebreak Questions',dd.tbSize,[[1,'1 Question'],[3,'3 Questions'],[5,'5 Questions']])}</div>`})():''}`})():''}
@@ -5861,7 +5904,7 @@ function bfQuiz(){const w=document.getElementById('bfQWrite');if(!w)return null;
   if(w.checked&&due&&ev&&due>ev)return er('The questions’ due date should be on or before the battle date.');
   const g=id=>document.getElementById(id)?.value;
   const old=(S.battles.find(x=>x.id===bv.id)||{}).quiz||{};
-  return {write:w.checked,perBook:per||5,scope:document.getElementById('bfQScope')?.value||'all',due:w.checked?due:'',day:!document.getElementById('bfDayFormat')?old.day:{format:g('bfDayFormat')||'moderator',timer:+g('bfDayTimer')||0,author:g('bfDayAuthor')||'none',scoring:g('bfDayScoring')||'everyone',ties:g('bfDayTies')||'share',steal:!!document.getElementById('bfDaySteal')?.checked,rounds:g('bfDayRounds')||'one',final:+g('bfDayFinal')||2,tbSize:+g('bfDayTb')||3}}}
+  return {write:w.checked,perBook:per||5,scope:document.getElementById('bfQScope')?.value||'all',due:w.checked?due:'',day:!document.getElementById('bfDayFormat')?old.day:{format:g('bfDayFormat')||'moderator',timer:+g('bfDayTimer')||0,author:g('bfDayAuthor')||'none',scoring:g('bfDayScoring')||'everyone',ties:g('bfDayTies')||'share',steal:!!document.getElementById('bfDaySteal')?.checked,phones:document.getElementById('bfDayPhones')?document.getElementById('bfDayPhones').checked:!!(((S.battles.find(x=>x.id===bv.id)||{}).quiz||{}).day||{}).phones,rounds:g('bfDayRounds')||'one',final:+g('bfDayFinal')||2,tbSize:+g('bfDayTb')||3}}}
 function openAwardForm(){chMode='award';chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">Give an Award</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><p class="small muted" style="margin:0">For accomplishments outside the app, like a school reading competition or a Battle of the Books win.</p><div class="chips aw-pre">${['Most Improved','Great Reading Partner','Kept Going','Battle Champion','Reader of the Month','Read-Aloud Star','Big Book Finisher','Great Recommendation','Library Helper'].map(n=>`<button type="button" class="tab sm" data-act="awPreset" data-v="${n}">${n}</button>`).join('')}</div><label class="f">Award Name<input class="inp" id="awName" maxlength="80" autocomplete="off"></label>
   <label class="f">For<select class="inp" id="awTo"><option value="me">Me</option>${(S.settings.solo?[]:Object.entries(S.members)).map(([k,m])=>`<option value="${k}">${esc(m.name)}</option>`).join('')}</select></label>
@@ -6718,6 +6761,12 @@ document.addEventListener('click',e=>{
       toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);if(gone.cid)S.bqGone=(S.bqGone||[]).filter(x=>x!==gone.cid);save();renderBattle();toast('Undone.')});break}
     case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
     case 'bPracticeReset':{const b=S.battles.find(x=>x.id===bv.id);if(!b||!BETA)break;const snap=snapshot();bPracticeReset(b);bv.round=false;bv.tab='books';save();renderBattle();toast('Practice battle reset: elimination rounds, ready to start.',restoreTo(snap));break}
+    case 'bzOpen':bv.buzzer=true;bv.buzzAs='me';renderBattle();chDlg.scrollTop=0;break;
+    case 'bzClose':{const wasPreview=bv.buzzAs&&bv.buzzAs!=='me';bv.buzzer=false;bv.buzzAs=null;if(wasPreview)bv.round=true;renderBattle();break}
+    case 'bzPreview':if(BETA){bv.round=false;bv.buzzer=true;bv.buzzAs=a.dataset.w;renderBattle();chDlg.scrollTop=0}break;
+    case 'bzBuzz':{const b=S.battles.find(x=>x.id===bv.id),B=BUZZ();if(!b||!B)break;const ok=B.buzz(b,a.dataset.w);if(ok&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}renderBattle();break}
+    case 'bzReset':{const b=S.battles.find(x=>x.id===bv.id),r=b?.round;if(!r)break;const N=r.qids.length,qid=r.i<N?r.qids[r.i]:(r.tb||[])[r.i-N];if(!qid)break;
+      r.rs=r.rs||{};r.rs[qid]=(r.rs[qid]||0)+1;save();renderBattle();toast('Buzzers reset.');break}
     case 'bRound':bv.round=true;bv.ans=false;renderBattle();chDlg.scrollTop=0;break;
     case 'bRoundClose':bv.round=false;brTimerStop();renderBattle();break;
     case 'brLock':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const n=+document.getElementById('brSize').value;
