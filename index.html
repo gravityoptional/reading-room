@@ -247,7 +247,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 40px}
 
 /* empty */
 .empty{text-align:center;padding:18px 10px;color:var(--text-2)}
-.empty svg.i{width:40px;height:40px;color:var(--secondary);stroke-width:1.4}
+.empty>svg.i{width:40px;height:40px;color:var(--secondary);stroke-width:1.4}
 .empty h3{font-size:16px;color:var(--text);margin:8px 0 4px}
 .empty p{margin:0 auto 12px;font-size:13px;max-width:34ch}
 
@@ -3005,7 +3005,7 @@ function libEmpty(){
   const E={family:['library','Your Library Is Empty','Add your first book to get started. Search for it, add it yourself, or import a list.'],
     mybooks:['book','Your Books Will Show Up Here','Everything you’ve read, are reading, want to read, or own appears here.'],
     recs:['send','No Recommendations Yet','When someone in your group recommends a book to you, it shows up here.']}[lib.tab];
-  return `<div class="empty">${ic(E[0])}<h3>${E[1]}</h3><p>${E[2]}</p>${lib.tab!=='recs'?`<button class="btn btn-primary" data-act="addBook">${ic('plus')}Add a Book</button>`:''}</div>`;
+  return `<div class="empty">${ic(E[0])}<h3>${E[1]}</h3><p>${E[2]}</p>${lib.tab!=='recs'?`<button class="btn btn-ghost" data-act="addBook">${ic('plus')}Add a Book</button>`:''}</div>`;
 }
 function recExtra(t){
   return `<div class="rec">${myRecs().filter(r=>r.titleId===t.id).map(r=>`<div><b>${esc(recWho(r))}</b>${r.note?`: “${esc(r.note)}”`:''}</div>`).join('')}<div class="rec-acts"><button class="link-btn sm" data-act="dismissRec" data-id="${t.id}">Not for Me</button><span class="xs muted">Only you see this; ${esc([...new Set(S.recs.filter(r=>r.titleId===t.id).map(r=>nameOf(r.from)))].join(' and '))} won’t be told.</span></div></div>`;
@@ -5257,8 +5257,8 @@ function challengesView(){
   const tabs=[['mine','My Challenges',mine.length],['family','Group Challenges',fam.length],['battle','Battle of the Books',S.battles.filter(b=>!hiddenB().includes(b.id)).length],['trophies','Trophy Wall',earned]].filter(x=>!(S.settings.solo&&(x[0]==='family'||x[0]==='battle')));
   let body='';
   const isPast=c=>!!(c.end&&c.end<today()),cur=l=>l.filter(c=>!isPast(c)),past=l=>l.filter(isPast);   // past = its end date has passed, completed or not
-  if(chTab==='mine')body=mine.length?`${cur(mine).length?`<div class="ch-grid">${cur(mine).map(chCard).join('')}</div>`:''}${pastChallenges(past(mine))}${hidLink}`:hidLink+`<div class="empty">${ic('target')}<h3>No Challenges Yet</h3><p>Create a personal challenge or join one your group started.</p><button class="btn btn-primary" data-act="chNew">${ic('plus')}Create Challenge</button></div>`;
-  else if(chTab==='family')body=fam.length?`${cur(fam).length?`<div class="ch-grid">${cur(fam).map(chCard).join('')}</div>`:''}${pastChallenges(past(fam))}${hidLink}`:hidLink+`<div class="empty">${ic('users')}<h3>No Group Challenges Yet</h3><p>Start one and invite your group to join.</p><button class="btn btn-primary" data-act="chNew" data-mode="coop">${ic('plus')}Create Challenge</button></div>`;
+  if(chTab==='mine')body=mine.length?`${cur(mine).length?`<div class="ch-grid">${cur(mine).map(chCard).join('')}</div>`:''}${pastChallenges(past(mine))}${hidLink}`:hidLink+`<div class="empty">${ic('target')}<h3>No Challenges Yet</h3><p>Create a personal challenge or join one your group started.</p><button class="btn btn-ghost" data-act="chNew">${ic('plus')}Create Challenge</button></div>`;
+  else if(chTab==='family')body=fam.length?`${cur(fam).length?`<div class="ch-grid">${cur(fam).map(chCard).join('')}</div>`:''}${pastChallenges(past(fam))}${hidLink}`:hidLink+`<div class="empty">${ic('users')}<h3>No Group Challenges Yet</h3><p>Start one and invite your group to join.</p><button class="btn btn-ghost" data-act="chNew" data-mode="coop">${ic('plus')}Create Challenge</button></div>`;
   else if(chTab==='battle'){const order={active:0,upcoming:1,completed:2};const all=[...S.battles].sort((a,b)=>order[bStatus(a)]-order[bStatus(b)]||b.event.localeCompare(a.event)),nh=all.filter(b=>hiddenB().includes(b.id)).length,bs=showHiddenB?all:all.filter(b=>!hiddenB().includes(b.id));
     body=`<div class="tw-head"><span class="small muted">The battle happens in person. Reading Ember keeps the shared list and everyone’s progress.</span><button class="btn btn-primary" data-act="bNew">${ic('plus')}Start a Battle</button></div>${bs.length?`<div class="b-list">${bs.map(battleCard).join('')}</div>`:`<div class="empty">${ic('library')}<h3>No Battles Yet</h3><p>Start one to build a shared reading list.</p></div>`}${nh?`<button class="link-btn sm b-hidden-t" data-act="bShowHidden" style="margin-top:12px">${showHiddenB?'Hide':'Show'} ${nh} Hidden Battle${nh===1?'':'s'}</button>`:''}`}
   else body=trophyWall();
