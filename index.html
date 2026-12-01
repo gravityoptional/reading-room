@@ -1484,6 +1484,7 @@ const ICONS={
   trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   chart:'<path d="M5 20V11M12 20V5M19 20v-6"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>',
+  bellOff:'<path d="M8.7 3.6A6 6 0 0 1 18 8c0 4 1 6.3 1.9 7.6M17 17H3s3-2 3-9c0-.6.1-1.2.3-1.8M10 21a2 2 0 0 0 4 0M2 2l20 20"/>',
   chev:'<path d="m6 9 6 6 6-6"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   head:'<path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
@@ -5774,8 +5775,17 @@ function bBuzzPanel(b,qid,who){const d=bDay(b),B=BUZZ();if(!d.phones||!B)return 
     <button type="button" class="link-btn sm" data-act="bzReset">Reset Buzzers</button></div>${bz.length?`<ol class="bz-order">${order}</ol>`:`<p class="xs muted" style="margin:4px 0 0">${want.open?'Waiting for a buzz. Readers can buzz as soon as you start reading.':'Mark the answer, or go on to the next question.'}</p>`}
     ${BETA&&b.id==='bbq'?`<button type="button" class="link-btn sm" data-act="bzPreview" data-w="${who.find(w=>w!=='me')||''}">See ${esc(nameOf(who.find(w=>w!=='me')||''))}’s Buzzer (test site)</button>`:''}</div>`}
 /* The reader's buzzer screen (their phone), or the test site's preview of one. */
+/* Buzzer sound (testers, Dec 1): a bright two-note chime on this phone when it's your turn (first, or your turn to steal).
+   Browsers only play sound after a tap, so the Buzz and Open My Buzzer taps get it ready. Per device: Sound On or Off. */
+let bzAC=null,bzChimed='';
+const bzSoundOn=()=>{try{return localStorage.getItem('rr-bz-sound')!=='off'}catch(e){return true}};
+function bzAudio(){if(!bzSoundOn())return;try{if(navigator.audioSession)navigator.audioSession.type='playback';bzAC=bzAC||new (window.AudioContext||window.webkitAudioContext)();if(bzAC.state==='suspended')bzAC.resume()}catch(e){}}
+function bzChime(){if(navigator.vibrate)try{navigator.vibrate([90,60,90])}catch(e){}if(!bzAC||!bzSoundOn())return;
+  try{const t=bzAC.currentTime;[[880,0],[1318.5,.13]].forEach(([f,d])=>{const o=bzAC.createOscillator(),g=bzAC.createGain();o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d+.35);o.connect(g);g.connect(bzAC.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}}
 function bBuzzerView(b,w){const B=BUZZ(),st=(B&&B.state(b))||null,bz=B?B.buzzes(b):[],mine=bz.findIndex(x=>x.w===w),t0=bz.length?bz[0].at:0,name=w==='me'?S.me.name:nameOf(w);
   const out=(st&&st.lockedOut)||[],turn=st&&st.open?bBuzzTurn(b,B,st):null,myTurn=!!(turn&&turn.w===w),ahead=turn&&mine>=0?bz.slice(0,mine).filter(x=>!out.includes(x.w)).length:0;
+  if(myTurn&&st){const k=b.id+'|'+st.key+'|'+out.join(',');if(bzChimed!==k){bzChimed=k;bzChime()}}   // once per turn
   const can=!!(st&&st.open&&st.allowed.includes(w)&&mine<0),watching=!!(st&&!st.allowed.includes(w)&&!out.includes(w));
   const ord=n=>['first','second','third','fourth','fifth','sixth'][n]||'';
   const status=!st?'Waiting for the battle to start.':!st.open?(bz.length?`${nameOf((bz.find(x=>!out.includes(x.w))||bz[0]).w)} buzzed first.`:'Waiting for the next question.')
@@ -5785,7 +5795,8 @@ function bBuzzerView(b,w){const B=BUZZ(),st=(B&&B.state(b))||null,bz=B?B.buzzes(
   return `${back}<div class="bz-me"><div class="xs muted">${esc(st?.label||'Battle Day')}</div><div class="bz-name">${esc(name)}</div>
     <button type="button" class="bz-btn${myTurn?' bz-first':''}" data-act="bzBuzz" data-w="${w}" ${can?'':'disabled'} aria-label="Buzz">Buzz</button>
     <p class="small bz-status" role="status" aria-live="assertive">${esc(status)}</p>${turn?`<div class="bz-clock">${bBuzzTimer(b,myTurn?'Answer now · ':`${nameOf(turn.w)} is answering · `)}</div>`:''}
-    ${bz.length?`<ol class="bz-order">${bz.map((x,i)=>`<li${out.includes(x.w)?' class="bz-wrong"':''}>${x.w===w?'<b>You</b>':esc(nameOf(x.w))}${i?` <span class="xs muted">+${((x.at-t0)/1000).toFixed(2)} s</span>`:''}${out.includes(x.w)?' <span class="xs muted">· wrong</span>':''}</li>`).join('')}</ol>`:''}</div>`}
+    ${bz.length?`<ol class="bz-order">${bz.map((x,i)=>`<li${out.includes(x.w)?' class="bz-wrong"':''}>${x.w===w?'<b>You</b>':esc(nameOf(x.w))}${i?` <span class="xs muted">+${((x.at-t0)/1000).toFixed(2)} s</span>`:''}${out.includes(x.w)?' <span class="xs muted">· wrong</span>':''}</li>`).join('')}</ol>`:''}
+    <button type="button" class="link-btn sm bz-sound" data-act="bzSound" aria-pressed="${bzSoundOn()}">${ic(bzSoundOn()?'bell':'bellOff')}Sound ${bzSoundOn()?'On':'Off'}</button></div>`}
 const bBuzzSort=(b,who)=>{const B=BUZZ();if(!bDay(b).phones||!B)return who;const o=B.buzzes(b).map(x=>x.w);return [...who].sort((x,y)=>(o.includes(x)?o.indexOf(x):99)-(o.includes(y)?o.indexOf(y):99))};
 const bMarkHint=d=>[d.scoring==='first'?(d.steal?'Mark the first buzz Right or Wrong; after a wrong answer, the next fastest can steal. Only one reader scores.':'Mark the first buzz. Only one reader scores.'):'Mark everyone who got it.','Leave everyone unmarked if nobody got it.',d.author==='required'?'Title Only scores nothing when the author is required.':''].filter(Boolean).join(' ');
 /* Elimination: the question screen, then between rounds (who's out, or a tiebreak), then the end. */
@@ -6787,10 +6798,11 @@ document.addEventListener('click',e=>{
       toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);if(gone.cid)S.bqGone=(S.bqGone||[]).filter(x=>x!==gone.cid);save();renderBattle();toast('Undone.')});break}
     case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
     case 'bPracticeReset':{const b=S.battles.find(x=>x.id===bv.id);if(!b||!BETA)break;const snap=snapshot();bPracticeReset(b);bv.round=false;bv.tab='books';save();renderBattle();toast('Practice battle reset: elimination rounds, ready to start.',restoreTo(snap));break}
-    case 'bzOpen':bv.buzzer=true;bv.buzzAs='me';renderBattle();chDlg.scrollTop=0;break;
+    case 'bzSound':{try{localStorage.setItem('rr-bz-sound',bzSoundOn()?'off':'on')}catch(e){}if(bzSoundOn()){bzAudio();bzChime()}renderBattle();break}   // a preview when it's turned on
+    case 'bzOpen':bzAudio();bv.buzzer=true;bv.buzzAs='me';renderBattle();chDlg.scrollTop=0;break;
     case 'bzClose':{const wasPreview=bv.buzzAs&&bv.buzzAs!=='me';bv.buzzer=false;bv.buzzAs=null;if(wasPreview)bv.round=true;renderBattle();break}
     case 'bzPreview':if(BETA){bv.round=false;bv.buzzer=true;bv.buzzAs=a.dataset.w;renderBattle();chDlg.scrollTop=0}break;
-    case 'bzBuzz':{const b=S.battles.find(x=>x.id===bv.id),B=BUZZ();if(!b||!B)break;const ok=B.buzz(b,a.dataset.w);if(ok&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}renderBattle();break}
+    case 'bzBuzz':{bzAudio();const b=S.battles.find(x=>x.id===bv.id),B=BUZZ();if(!b||!B)break;const ok=B.buzz(b,a.dataset.w);if(ok&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}renderBattle();break}
     case 'bzReset':{const b=S.battles.find(x=>x.id===bv.id),r=b?.round;if(!r)break;const N=r.qids.length,qid=r.i<N?r.qids[r.i]:(r.tb||[])[r.i-N];if(!qid)break;
       r.rs=r.rs||{};r.rs[qid]=(r.rs[qid]||0)+1;save();renderBattle();toast('Buzzers reset.');break}
     case 'bRound':bv.round=true;bv.ans=false;renderBattle();chDlg.scrollTop=0;break;
