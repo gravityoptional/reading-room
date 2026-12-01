@@ -5057,7 +5057,7 @@ function bDraw(b,n){const p=shuffle(bPool(b)),books=bBooks(b),ws=bFairWriters(b)
 const bPts=(b,m)=>{const a=bDay(b).author;return m==='both'?(a==='bonus'?2:1):m==='title'?(a==='required'?0:1):0};
 function bScores(b,withTb=true){const r=b.round||{},sc={};bReaders(b).forEach(w=>sc[w]=0);const qs=[...(r.qids||[]),...(withTb?r.tb||[]:[])];
   for(const id of qs)for(const [w,m] of Object.entries((r.marks||{})[id]||{}))if(w in sc)sc[w]+=bPts(b,m);return sc}
-/* Elimination rounds (James, Nov 29). r = {mode:'elim', n (per round), k (each reader still in gives k), in [readers still in],
+/* Elimination rounds (James, Nov 29). r = {mode:'elim', n (per round), k (each reader still in gives k; 0 when readers don't write, then the same number per book), in [readers still in],
    no (round number), qids, i, marks, tb, tbFor, used [every question asked], past [{no, in, qids, tb, scores, tbScores, out}], done}.
    The lowest score goes out each round until `final` readers are left; the final's highest score wins. Ties at the
    bottom (or the top of the final) get tiebreaks of tbSize questions none of the tied readers wrote. */
@@ -5703,17 +5703,20 @@ function bRoundView(b){const d=bDay(b),r=b.round,p=bPool(b),books=bBooks(b),ws=b
   const back=`<button type="button" class="link-btn sm" data-act="bRoundClose">${ic('chevL')}Back to the Battle</button>`;
   const rule=`${d.author==='required'?'Title and author for the point':d.author==='bonus'?'A point for the title, another for the author':'A point for the right book'}${d.scoring==='first'?' · First right answer only':''}${d.timer?` · ${d.timer}-second timer`:''}`;
   if(!r||!r.qids){   // set up and lock
-    const elim=d.rounds==='elim',rdrs=bReaders(b),sizes=elim?(()=>{const rounds=Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1),most=Math.floor(Math.min(...rdrs.map(w=>p.filter(q=>q.by===w).length))/rounds),o=[];   // enough for every round a reader might play, and every round in all
+    const elim=d.rounds==='elim',own=!!bQuiz(b).write,rdrs=bReaders(b),sizes=elim?(()=>{const rounds=Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1),o=[];   // enough for every round a reader might play, and every round in all
+      if(!own){const most=Math.floor(Math.min(...books.map(id=>p.filter(q=>q.titleId===id).length))/rounds);   // readers don't write: the same number from each book
+        for(let k=1;k<=most&&k*books.length*rounds<=p.length&&k*books.length<=60;k++)o.push({n:k*books.length,k,elim:true,perBook:true});return o}
+      const most=Math.floor(Math.min(...rdrs.map(w=>p.filter(q=>q.by===w).length))/rounds);
       for(let k=1;k<=most&&k*rdrs.length*rounds<=p.length&&k*rdrs.length<=60;k++)o.push({n:k*rdrs.length,k,each:true,elim:true});return o})():bSizes(b),gaps=[];if(bQuiz(b).write)bReaders(b).forEach(w=>bWriteBooks(b,w).forEach(id=>{if(!p.some(q=>q.by===w&&q.titleId===id))gaps.push(`${nameOf(w)} hasn’t written for ${titleById(id)?.title||'a book'}`)}));
     const def=(elim?sizes.find(x=>x.n===24):sizes.find(x=>x.n===18))||sizes.find(x=>x.ofew)||sizes[sizes.length-1];
     const nRounds=elim?Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1):1;
     return `${back}<h3 class="sec-h" style="margin-top:8px">Set Up the Round</h3><p class="xs muted" style="margin:0 0 8px">${rule}. Change these in Edit Battle.</p>
       <p class="small" style="margin:0 0 6px">${p.length} question${p.length===1?'':'s'} written${ws.length?` by ${ws.map(nameOf).join(', ')}${p.some(q=>q.by==='me')?' and you':''}`:''}.</p>
       ${gaps.length?`<div class="bq-gaps xs muted">${gaps.map(esc).join('<br>')}. You can wait, or lock the round now with what’s written.</div>`:''}
-      ${sizes.length?`<label class="f" style="margin-top:10px">Number of Questions<select class="inp" id="brSize">${sizes.map(x=>`<option value="${x.n}" ${x===def?'selected':''}>${x.n}${x.elim?` · ${x.k} from each reader still in`:x.ofew?' · 1 per writer per book':x.each?` · ${x.k} from each writer`:` · ${x.k} per book`}</option>`).join('')}</select></label>
-        <p class="xs muted" style="margin:4px 0 0">${elim?`Per round. ${nRounds} rounds: ${rdrs.length} readers, the lowest score out each round, then a final with the last ${Math.max(2,+d.final||2)}. Each round takes the same number from each reader still in (so everyone meets the same number of their own) and the rest from readers who are out.`:ws.length?'Each reader who writes gives the same number, so everyone meets the same number of their own questions.':'The same number from each book.'}</p>
+      ${sizes.length?`<label class="f" style="margin-top:10px">Number of Questions<select class="inp" id="brSize">${sizes.map(x=>`<option value="${x.n}" ${x===def?'selected':''}>${x.n}${x.perBook?` · ${x.k} per book`:x.elim?` · ${x.k} from each reader still in`:x.ofew?' · 1 per writer per book':x.each?` · ${x.k} from each writer`:` · ${x.k} per book`}</option>`).join('')}</select></label>
+        <p class="xs muted" style="margin:4px 0 0">${elim?`Per round. ${nRounds===1?`With ${rdrs.length} readers it’s just the final: the highest score wins.`:`${nRounds} rounds: ${rdrs.length} readers, the lowest score out each round, then a final with the last ${Math.max(2,+d.final||2)}.`} ${own?'Each round takes the same number from each reader still in (so everyone meets the same number of their own) and the rest from readers who are out.':'Each round takes the same number from each book.'}`:ws.length?'Each reader who writes gives the same number, so everyone meets the same number of their own questions.':'The same number from each book.'}</p>
         <div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="brLock">${elim?'Lock Round 1':'Lock the Round'}</button></div>`
-      :`<p class="small muted">${elim?'Every reader needs at least one question first.':ws.length?'Every reader who writes needs at least one question first.':'Each book needs at least one question first.'}</p>`}`}
+      :`<p class="small muted">${elim&&own?'Every reader needs at least one question first.':elim?`Each book needs at least ${Math.max(1,rdrs.length-Math.max(2,+d.final||2)+1)} question${rdrs.length-Math.max(2,+d.final||2)+1>1?'s':''} first (one for each round).`:ws.length?'Every reader who writes needs at least one question first.':'Each book needs at least one question first.'}</p>`}`}
   const N=r.qids.length,inTb=r.i>=N,qid=inTb?(r.tb||[])[r.i-N]:r.qids[r.i];
   if(r.done||(!qid&&!inTb)||(inTb&&!qid&&r.tbDone)){return back+bRoundResults(b,true)}
   if(!qid){return back+bRoundResults(b,true)}   // after the last question: results (with a tiebreak if needed)
@@ -6791,7 +6794,7 @@ document.addEventListener('click',e=>{
     case 'bRound':bv.round=true;bv.ans=false;renderBattle();chDlg.scrollTop=0;break;
     case 'bRoundClose':bv.round=false;brTimerStop();renderBattle();break;
     case 'brLock':{const b=S.battles.find(x=>x.id===bv.id);if(!b)break;const n=+document.getElementById('brSize').value;
-      if(bDay(b).rounds==='elim'){const rd=bReaders(b),r={mode:'elim',n,k:Math.max(1,Math.floor(n/rd.length)),in:rd,no:1,i:0,marks:{},tb:[],tbFor:[],used:[],past:[],at:Date.now()};r.qids=bDrawElim(b,r);r.used=[...r.qids];b.round=r;save();bv.ans=false;renderBattle();toast(`Round 1 locked: ${r.qids.length} questions.`);break}
+      if(bDay(b).rounds==='elim'){const rd=bReaders(b),r={mode:'elim',n,k:bQuiz(b).write?Math.max(1,Math.floor(n/rd.length)):0,in:rd,no:1,i:0,marks:{},tb:[],tbFor:[],used:[],past:[],at:Date.now()};r.qids=bDrawElim(b,r);r.used=[...r.qids];b.round=r;save();bv.ans=false;renderBattle();toast(`Round 1 locked: ${r.qids.length} questions.`);break}
       const qids=bDraw(b,n);
       b.round={qids,i:0,marks:{},tb:[],at:Date.now()};save();bv.ans=false;renderBattle();toast(`Round locked: ${qids.length} questions.`);break}
     case 'brAns':bv.ans=true;renderBattle();break;
