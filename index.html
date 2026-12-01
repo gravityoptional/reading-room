@@ -342,7 +342,6 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 .bq-list{margin:8px 0 0 44px;display:grid;gap:6px}.bq-q{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.bq-q .small{overflow-wrap:anywhere}.bq-done{color:var(--primary)}.bq-by{display:block}.bq-form{margin-top:10px}
 .bf-qmore{display:grid;gap:10px;margin-top:8px}
 .br-view{margin-top:6px}.bz-panel{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:12px;background:var(--surface-alt)}.bz-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.bz-order{margin:6px 0 0;padding-left:20px;display:grid;gap:2px}.bz-order li{font-size:14px}
-.bz-who{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.bz-who .sec-h{margin:0}
 .bz-me{display:grid;justify-items:center;gap:10px;text-align:center;padding:12px 0}.bz-name{font-family:var(--serif,Georgia,serif);font-size:24px}.bz-btn{width:min(70vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:#C0392B;color:#fff;font-size:30px;font-weight:700;box-shadow:0 6px 0 #8E2A20;cursor:pointer;touch-action:manipulation}.bz-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8E2A20}.bz-btn:disabled{background:var(--border);box-shadow:none;color:var(--text-2);cursor:default}.bz-status{min-height:1.5em;margin:0}.bz-btn.bz-first:disabled{background:var(--primary);color:#fff}.bz-timer{font-variant-numeric:tabular-nums;font-weight:600}.bz-timer.bz-out{color:var(--danger,#B42318)}.bz-clock{font-size:20px}.bz-wrong b{text-decoration:line-through;color:var(--text-2)}.br-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.br-q{font-family:var(--serif,Georgia,serif);font-size:22px;line-height:1.3;margin:8px 0 12px}
 .br-ans{background:var(--primary-light);border-radius:10px;padding:10px 12px}.br-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
 .br-seg button{min-height:44px}.br-timer.br-out{color:var(--danger,#B42318);border-color:currentColor}.bq-gaps{background:var(--surface-alt);border-radius:10px;padding:8px 10px;margin-top:6px}.br-review{margin-top:14px}.br-review ol{padding-left:20px;display:grid;gap:8px}@media(max-width:480px){.bq-list{margin-left:0}}.b-row+.b-row{border-top:1px solid var(--border)}
@@ -5730,7 +5729,7 @@ function bRoundView(b){const d=bDay(b),r=b.round,p=bPool(b),books=bBooks(b),ws=b
   return `${back}<div class="br-top"><span class="xs muted">${inTb?`Tiebreak · question ${r.i-N+1}`:`Question ${r.i+1} of ${N}`}</span>${d.timer&&!d.phones?`<button type="button" class="btn btn-ghost sm br-timer" data-act="brTimer" id="brTimer">${ic('clock')}<span>${d.timer}s</span></button>`:''}</div>
     <p class="br-q">${esc(q.text)}</p>
     ${bv.ans?`<div class="br-ans"><div class="small"><b>${esc(t.title)}</b>${aut?` · ${esc(t.author)}`:''}</div><div class="xs muted">${[q.ref,q.by==='me'?'Your question':`${nameOf(q.by)}’s question`].filter(Boolean).map(esc).join(' · ')}</div></div>`:`<button type="button" class="btn btn-ghost sm" data-act="brAns">Show Answer</button>`}
-    ${bBuzzPanel(b,qid,tied)}<div class="bz-who"><h3 class="sec-h">Who Got It${d.scoring==='first'?' First':''}?</h3>${bzSoundBtn()}</div>${bBuzzSort(b,tied).map(seg).join('')}
+    ${bBuzzPanel(b,qid,tied)}<h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${bBuzzSort(b,tied).map(seg).join('')}
     <p class="xs muted" style="margin:6px 0 0">${bMarkHint(d)}</p>
     <div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="brNext">${r.i+1>=N+(r.tb||[]).length?'See the Results':'Next Question'}</button>${r.i>0?`<button class="btn btn-ghost" data-act="brBack">Back</button>`:''}</div>`}
 /* Phone buzzers (Nov 30). The live layer provides window.RR_BUZZ (real-time, database 0022); the test site simulates the
@@ -5776,17 +5775,13 @@ function bBuzzPanel(b,qid,who){const d=bDay(b),B=BUZZ();if(!d.phones||!B)return 
     <button type="button" class="link-btn sm" data-act="bzReset">Reset Buzzers</button></div>${bz.length?`<ol class="bz-order">${order}</ol>`:`<p class="xs muted" style="margin:4px 0 0">${want.open?'Waiting for a buzz. Readers can buzz as soon as you start reading.':'Mark the answer, or go on to the next question.'}</p>`}
     ${BETA&&b.id==='bbq'?`<button type="button" class="link-btn sm" data-act="bzPreview" data-w="${who.find(w=>w!=='me')||''}">See ${esc(nameOf(who.find(w=>w!=='me')||''))}’s Buzzer (test site)</button>`:''}</div>`}
 /* The reader's buzzer screen (their phone), or the test site's preview of one. */
-/* Buzzer sound (testers, Dec 1): a game-show buzz on this phone when it's your turn (first, or your turn to steal).
+/* Buzzer sound (testers, Dec 1): a bright ding on this phone when it's your turn (first, or your turn to steal).
    Browsers only play sound after a tap, so the Buzz and Open My Buzzer taps get it ready. Per device: Sound On or Off. */
 let bzAC=null,bzChimed='';
 const bzSoundOn=()=>{try{return localStorage.getItem('rr-bz-sound')!=='off'}catch(e){return true}};
 function bzAudio(){if(!bzSoundOn())return;try{if(navigator.audioSession)navigator.audioSession.type='playback';bzAC=bzAC||new (window.AudioContext||window.webkitAudioContext)();if(bzAC.state==='suspended')bzAC.resume()}catch(e){}}
-function bzChime(){if(navigator.vibrate)try{navigator.vibrate(400)}catch(e){}if(!bzAC||!bzSoundOn())return;   // a game-show buzz: low, rough, half a second (testers, Dec 1)
-  try{const t=bzAC.currentTime,end=t+.55,out=bzAC.createGain(),f=bzAC.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;
-    out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.55,t+.012);out.gain.setValueAtTime(.55,end-.08);out.gain.exponentialRampToValueAtTime(.0001,end);
-    f.connect(out);out.connect(bzAC.destination);
-    [['sawtooth',146.8],['sawtooth',151.5],['square',73.4]].forEach(([type,hz])=>{const o=bzAC.createOscillator(),g=bzAC.createGain();o.type=type;o.frequency.value=hz;g.gain.value=type==='square'?.35:.5;o.connect(g);g.connect(f);o.start(t);o.stop(end+.02)})}catch(e){}}
-// a bright "that's right" ding with a little sparkle (testers, Dec 1): on the moderator's device when they mark a right answer
+function bzChime(){if(navigator.vibrate)try{navigator.vibrate(300)}catch(e){}bzDing()}   // buzzing first: the bright ding (James, Dec 1), with a vibration
+// the ding: a quick rising two-note ding with a little sparkle
 function bzDing(){if(!bzAC||!bzSoundOn())return;
   try{const t=bzAC.currentTime,out=bzAC.createGain();out.gain.value=.8;out.connect(bzAC.destination);
     [[784,0,.35],[1046.5,.08,.9]].forEach(([hz,d,len])=>[[1,.6],[2,.18],[3.01,.07]].forEach(([k,v])=>{const o=bzAC.createOscillator(),g=bzAC.createGain();o.type='sine';o.frequency.value=hz*k;
@@ -5829,7 +5824,7 @@ function bElimView(b){const d=bDay(b),r=b.round,aut=d.author!=='none',back=`<but
   return `${back}<div class="br-top"><span class="xs muted">${label} · ${inTb?`Tiebreak ${tbI%tbN+1} of ${tbN}`:`Question ${r.i+1} of ${N}`}</span>${d.timer&&!d.phones?`<button type="button" class="btn btn-ghost sm br-timer" data-act="brTimer" id="brTimer">${ic('clock')}<span>${d.timer}s</span></button>`:''}</div>
     <p class="br-q">${esc(q.text)}</p>
     ${bv.ans?`<div class="br-ans"><div class="small"><b>${esc(t.title)}</b>${aut?` · ${esc(t.author)}`:''}</div><div class="xs muted">${[q.ref,q.by==='me'?'Your question':`${nameOf(q.by)}’s question`].filter(Boolean).map(esc).join(' · ')}</div></div>`:`<button type="button" class="btn btn-ghost sm" data-act="brAns">Show Answer</button>`}
-    ${bBuzzPanel(b,qid,who)}<div class="bz-who"><h3 class="sec-h">Who Got It${d.scoring==='first'?' First':''}?</h3>${bzSoundBtn()}</div>${bBuzzSort(b,who).map(seg).join('')}
+    ${bBuzzPanel(b,qid,who)}<h3 class="sec-h" style="margin-top:14px">Who Got It${d.scoring==='first'?' First':''}?</h3>${bBuzzSort(b,who).map(seg).join('')}
     <p class="xs muted" style="margin:6px 0 0">${bMarkHint(d)}</p>
     <div class="acts" style="margin-top:12px"><button class="btn btn-primary" data-act="brNext">${last?(inTb?'See the Tiebreak':`See the ${label} Scores`):'Next Question'}</button>${r.i>0?`<button class="btn btn-ghost" data-act="brBack">Back</button>`:''}</div>`}
 /* Results: standings, a tiebreak or a shared win, recording the winner, and every question with its answer. */
@@ -6809,7 +6804,7 @@ document.addEventListener('click',e=>{
       toast('Question deleted.',()=>{bq(b).splice(Math.min(i,bq(b).length),0,gone);if(gone.cid)S.bqGone=(S.bqGone||[]).filter(x=>x!==gone.cid);save();renderBattle();toast('Undone.')});break}
     case 'bfQ':document.getElementById('bfQMore').hidden=!a.checked;break;
     case 'bPracticeReset':{const b=S.battles.find(x=>x.id===bv.id);if(!b||!BETA)break;const snap=snapshot();bPracticeReset(b);bv.round=false;bv.tab='books';save();renderBattle();toast('Practice battle reset: elimination rounds, ready to start.',restoreTo(snap));break}
-    case 'bzSound':{try{localStorage.setItem('rr-bz-sound',bzSoundOn()?'off':'on')}catch(e){}if(bzSoundOn()){bzAudio();if(bv.buzzer)bzChime();else bzDing()}renderBattle();break}   // a preview when it's turned on
+    case 'bzSound':{try{localStorage.setItem('rr-bz-sound',bzSoundOn()?'off':'on')}catch(e){}if(bzSoundOn()){bzAudio();bzChime()}renderBattle();break}   // a preview when it's turned on
     case 'bzOpen':bzAudio();bv.buzzer=true;bv.buzzAs='me';renderBattle();chDlg.scrollTop=0;break;
     case 'bzClose':{const wasPreview=bv.buzzAs&&bv.buzzAs!=='me';bv.buzzer=false;bv.buzzAs=null;if(wasPreview)bv.round=true;renderBattle();break}
     case 'bzPreview':if(BETA){bv.round=false;bv.buzzer=true;bv.buzzAs=a.dataset.w;renderBattle();chDlg.scrollTop=0}break;
@@ -6824,7 +6819,7 @@ document.addEventListener('click',e=>{
       b.round={qids,i:0,marks:{},tb:[],at:Date.now()};save();bv.ans=false;renderBattle();toast(`Round locked: ${qids.length} questions.`);break}
     case 'brAns':bv.ans=true;renderBattle();break;
     case 'brMark':{const b=S.battles.find(x=>x.id===bv.id),r=b?.round;if(!r)break;const N=r.qids.length,qid=r.i<N?r.qids[r.i]:(r.tb||[])[r.i-N];if(!qid)break;
-      const m=(r.marks[qid]=r.marks[qid]||{}),w=a.dataset.w,v=a.dataset.v;r.last={qid,w,was:m[w]||''};if(m[w]!==v&&bPts(b,v)>0){bzAudio();bzDing()}   // a right answer: the ding
+      const m=(r.marks[qid]=r.marks[qid]||{}),w=a.dataset.w,v=a.dataset.v;r.last={qid,w,was:m[w]||''};
       const dd=bDay(b);if(m[w]===v)delete m[w];else{if(dd.scoring==='first'){if(dd.steal){if(bPts(b,v)>0||v==='title')Object.keys(m).forEach(k=>{if(m[k]!=='no')delete m[k]})}else Object.keys(m).forEach(k=>delete m[k])}m[w]=v}
       save();renderBattle();break}
     case 'brNext':{const b=S.battles.find(x=>x.id===bv.id),r=b?.round;if(!r)break;r.i=Math.min(r.i+1,r.qids.length+(r.tb||[]).length);bv.ans=false;brTimerStop();save();renderBattle();chDlg.scrollTop=0;break}
