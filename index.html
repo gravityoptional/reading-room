@@ -5669,7 +5669,7 @@ function renderBattle(){
     else if(mod)acts=`<span class="joined">${ic('check')}You’re moderating</span><button class="btn btn-ghost" data-act="bUnmod">Step Down</button>`;
     else acts=`<button class="btn btn-primary" data-act="bJoin">${ic('plus')}Join as Reader</button>${b.moderator?'':`<button class="btn btn-ghost" data-act="bMod">Moderate</button>`}`;
     if(!me&&!mod&&(b.invited||[]).includes('me'))acts=`<div class="inv-box"><span class="small"><b>${esc(nameOf(b.invitedBy?.me||bCreator(b)))}</b> invited you to read in this battle.</span><span class="inv-acts">${acts}</span></div>`;
-    if(bCanList(b))acts=`<button class="btn ${me?'btn-ghost':'btn-primary'}" data-act="bAdd" aria-expanded="${bv.adding}">${ic('plus')}Add Books</button>`+acts;
+    if(bCanList(b))acts=`<button class="btn btn-primary" data-act="bAdd" aria-expanded="${bv.adding}">${ic('plus')}Add Books</button>`+acts.replace(/btn-primary/g,'btn-ghost');   // I'll Set the List: adding books is the job, so it's the one green button (James, Dec 1)
     if((me||mod||bCreator(b)==='me')&&!S.settings.solo)acts+=`<button class="btn btn-ghost" data-act="bInv" aria-expanded="${!!bv.inv}">${ic('users')}Invite People</button>`;
   }
   if(QUIZDAY()&&mod&&!(b.round&&b.round.done)&&bPool(b).length&&today()>=addDays(b.event,-1))acts=`<button class="btn btn-primary" data-act="bRound">${ic('trophy')}${b.round&&b.round.qids?'Resume the Battle':'Start the Battle'}</button>`+acts.replace(/btn-primary/g,'btn-ghost');   // from the day before
