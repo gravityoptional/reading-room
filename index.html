@@ -5854,6 +5854,18 @@ chBody.addEventListener('input',e=>{if(e.target.closest('#bqForm')){const er=doc
 {const _rb3=renderBattle;renderBattle=function(...a){const b=S.battles.find(x=>x.id===bv.id);if(b&&bv.buzzer){_rb3(...a);const t=chBody.querySelector('.bd-tabs');if(t){const parent=t.parentNode;[...parent.children].forEach(el=>{if(el!==parent.firstElementChild)el.remove()});parent.insertAdjacentHTML('beforeend',`<div class="bz-view" id="bzView">${bBuzzerView(b,bv.buzzAs||'me')}</div>`)}return}return _rb3(...a)}}
 {const _rb2=renderBattle;renderBattle=function(...a){const b=S.battles.find(x=>x.id===bv.id);if(b&&bv.round&&b.moderator==='me'){const h=chBody.querySelector('.bd-acts')?null:null;
   _rb2(...a);const body=chBody.querySelector('.bd-tabs');if(body){const parent=body.parentNode;[...parent.children].forEach(el=>{if(el!==parent.firstElementChild)el.remove()});parent.insertAdjacentHTML('beforeend',`<div class="br-view" id="brView">${bRoundView(b)}</div>`)}return}return _rb2(...a)}}
+/* On the live site the battle window redraws by itself (buzzers, rounds, questions arriving). A redraw closes an open
+   dropdown, and would put back its first choice: so while a dropdown here has focus, a redraw waits until it's done,
+   and any choice made stays chosen (James, Dec 1: Number of Questions closed before he could pick). */
+{const _rbW=renderBattle;let picking=null,waiting=false,chosen={};
+  renderBattle=function(...a){if(picking&&document.activeElement===picking&&chDlg.contains(picking)){waiting=true;return}
+    const r=_rbW(...a);for(const [id,v] of Object.entries(chosen)){const el=document.getElementById(id);if(el&&el.tagName==='SELECT'&&chBody.contains(el)&&[...el.options].some(o=>o.value===v))el.value=v}return r};
+  const done=()=>{picking=null;if(waiting){waiting=false;if(chDlg.open&&chMode==='battle')renderBattle()}};
+  chBody.addEventListener('focusin',e=>{if(chMode==='battle'&&e.target.tagName==='SELECT')picking=e.target});
+  chBody.addEventListener('change',e=>{if(chMode==='battle'&&e.target.tagName==='SELECT'&&e.target.id){chosen[e.target.id]=e.target.value;if(e.target===picking)setTimeout(done,0)}});
+  chBody.addEventListener('focusout',e=>{if(e.target===picking)setTimeout(done,0)});
+  const _ob=openBattle;openBattle=function(...a){chosen={};picking=null;waiting=false;return _ob(...a)};
+  chDlg.addEventListener('close',()=>{chosen={};picking=null;waiting=false})}
 bSim.onChange=()=>{try{if(chDlg.open&&chMode==='battle'&&(bv.round||bv.buzzer))renderBattle()}catch(e){}};
 let brT=null;function brTimerStop(){clearInterval(brT);brT=null}
 function brTimerStart(btn){const b=S.battles.find(x=>x.id===bv.id);if(!b)return;brTimerStop();let left=bDay(b).timer||30;const show=()=>{const el=document.getElementById('brTimer');if(!el){brTimerStop();return}
