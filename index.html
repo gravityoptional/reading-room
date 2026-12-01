@@ -5764,7 +5764,7 @@ setInterval(()=>{document.querySelectorAll('[data-bz-start]').forEach(el=>{const
    again for the steal, with each wrong answer). */
 function bBuzzWant(b,qid,who){const r=b.round,d=bDay(b),m=(r.marks||{})[qid]||{},wrong=who.filter(w=>m[w]&&bPts(b,m[w])===0),right=who.some(w=>m[w]&&bPts(b,m[w])>0);
   const N=r.qids.length,inTb=r.i>=N,rebuzz=d.stealBy==='rebuzz';
-  return {key:`${r.no||1}:${qid}:${rebuzz?wrong.length:0}:${(r.rs||{})[qid]||0}`,open:!!d.phones&&!right&&who.length>wrong.length,allowed:who.filter(w=>!wrong.includes(w)),lockedOut:wrong,
+  return {key:`${(r.at||0).toString(36)}:${r.no||1}:${qid}:${rebuzz?wrong.length:0}:${(r.rs||{})[qid]||0}`,open:!!d.phones&&!right&&who.length>wrong.length,allowed:who.filter(w=>!wrong.includes(w)),lockedOut:wrong,
     label:`${r.mode==='elim'?(bElimState(b).final?'Final':`Round ${r.no}`):'Round'} · ${inTb?'Tiebreak':`Question ${r.i+1} of ${N}`}`}}
 function bBuzzPanel(b,qid,who){const d=bDay(b),B=BUZZ();if(!d.phones||!B)return '';const want=bBuzzWant(b,qid,who);try{B.sync(b,want)}catch(e){}
   const st=B.state(b)||{},bz=B.buzzes(b).filter(x=>who.includes(x.w)),t0=bz.length?bz[0].at:0,out=want.lockedOut,turn=want.open&&st.key?bBuzzTurn(b,B,st):null;
