@@ -5775,14 +5775,16 @@ function bBuzzPanel(b,qid,who){const d=bDay(b),B=BUZZ();if(!d.phones||!B)return 
     <button type="button" class="link-btn sm" data-act="bzReset">Reset Buzzers</button></div>${bz.length?`<ol class="bz-order">${order}</ol>`:`<p class="xs muted" style="margin:4px 0 0">${want.open?'Waiting for a buzz. Readers can buzz as soon as you start reading.':'Mark the answer, or go on to the next question.'}</p>`}
     ${BETA&&b.id==='bbq'?`<button type="button" class="link-btn sm" data-act="bzPreview" data-w="${who.find(w=>w!=='me')||''}">See ${esc(nameOf(who.find(w=>w!=='me')||''))}’s Buzzer (test site)</button>`:''}</div>`}
 /* The reader's buzzer screen (their phone), or the test site's preview of one. */
-/* Buzzer sound (testers, Dec 1): a bright two-note chime on this phone when it's your turn (first, or your turn to steal).
+/* Buzzer sound (testers, Dec 1): a game-show buzz on this phone when it's your turn (first, or your turn to steal).
    Browsers only play sound after a tap, so the Buzz and Open My Buzzer taps get it ready. Per device: Sound On or Off. */
 let bzAC=null,bzChimed='';
 const bzSoundOn=()=>{try{return localStorage.getItem('rr-bz-sound')!=='off'}catch(e){return true}};
 function bzAudio(){if(!bzSoundOn())return;try{if(navigator.audioSession)navigator.audioSession.type='playback';bzAC=bzAC||new (window.AudioContext||window.webkitAudioContext)();if(bzAC.state==='suspended')bzAC.resume()}catch(e){}}
-function bzChime(){if(navigator.vibrate)try{navigator.vibrate([90,60,90])}catch(e){}if(!bzAC||!bzSoundOn())return;
-  try{const t=bzAC.currentTime;[[880,0],[1318.5,.13]].forEach(([f,d])=>{const o=bzAC.createOscillator(),g=bzAC.createGain();o.type='triangle';o.frequency.value=f;
-    g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d+.35);o.connect(g);g.connect(bzAC.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}}
+function bzChime(){if(navigator.vibrate)try{navigator.vibrate(400)}catch(e){}if(!bzAC||!bzSoundOn())return;   // a game-show buzz: low, rough, half a second (testers, Dec 1)
+  try{const t=bzAC.currentTime,end=t+.55,out=bzAC.createGain(),f=bzAC.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;
+    out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.55,t+.012);out.gain.setValueAtTime(.55,end-.08);out.gain.exponentialRampToValueAtTime(.0001,end);
+    f.connect(out);out.connect(bzAC.destination);
+    [['sawtooth',146.8],['sawtooth',151.5],['square',73.4]].forEach(([type,hz])=>{const o=bzAC.createOscillator(),g=bzAC.createGain();o.type=type;o.frequency.value=hz;g.gain.value=type==='square'?.35:.5;o.connect(g);g.connect(f);o.start(t);o.stop(end+.02)})}catch(e){}}
 function bBuzzerView(b,w){const B=BUZZ(),st=(B&&B.state(b))||null,bz=B?B.buzzes(b):[],mine=bz.findIndex(x=>x.w===w),t0=bz.length?bz[0].at:0,name=w==='me'?S.me.name:nameOf(w);
   const out=(st&&st.lockedOut)||[],turn=st&&st.open?bBuzzTurn(b,B,st):null,myTurn=!!(turn&&turn.w===w),ahead=turn&&mine>=0?bz.slice(0,mine).filter(x=>!out.includes(x.w)).length:0;
   if(myTurn&&st){const k=b.id+'|'+st.key+'|'+out.join(',');if(bzChimed!==k){bzChimed=k;bzChime()}}   // once per turn
