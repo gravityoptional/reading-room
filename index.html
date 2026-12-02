@@ -3478,6 +3478,12 @@ function ruleToRead(){
 }
 /* Get This Book options in order: Borrow from a member, Read Free Online, Borrow Free on Open Library, Find at
    Your Library. None when you own the book. */
+/* Your library's catalog (Dec 2): the address of a search for readingember, with the book swapped in. A catalog may also
+   have added its own correction ("reading ember", as Westfield's did in replacementTerm=reading+ember), which would
+   replace the book's search; those leftovers are dropped. */
+function catUrl(tpl,q){if(!/^https?:\/\//i.test(tpl||''))return null;
+  try{const u=new URL(tpl);for(const [k,v] of [...u.searchParams])if(/^reading[\s+_-]+ember$/i.test(v))u.searchParams.delete(k);
+    return u.toString().replace(/readingember/gi,encodeURIComponent(q))}catch(e){return null}}
 function getOpts(t,x){
   if(t&&copiesOf(t.id).some(c=>c.owner==='me'))return null;
   const look=t||x,eb=t?.ebook||x?.ebook,key=t?.olKey||x?.key,au=look.author&&look.author!=='Unknown author'?look.author.split(',')[0]:'';
@@ -3492,7 +3498,7 @@ function getOpts(t,x){
   if(lvx)opts.push({url:`https://archive.org/search?query=${encodeURIComponent(`${look.title.split(':')[0]} ${au}`.trim())}&and[]=collection%3A%22librivoxaudio%22`,l:'Listen Free',i:'head'});
   if(!gut&&eb?.access==='borrowable')opts.push({url:en?.ed?`https://openlibrary.org/books/${encodeURIComponent(en.ed)}`:`https://openlibrary.org${key}`,l:'Borrow Free on Open Library',i:'book'});
   // your library: Libby (ebooks, audiobooks) and your library's own catalog (print, Dec 2); WorldCat when neither is set
-  const cat=S.settings.catalog&&/^https?:\/\//i.test(S.settings.catalog)?S.settings.catalog.replace(/readingember/i,encodeURIComponent(`${look.title.split(':')[0]} ${au}`.trim())):null,both=!!(S.settings.libby&&cat);
+  const cat=S.settings.catalog?catUrl(S.settings.catalog,`${look.title.split(':')[0]} ${au}`.trim()):null,both=!!(S.settings.libby&&cat);
   if(S.settings.libby)opts.push({url:`https://libbyapp.com/search/${encodeURIComponent(S.settings.libby)}/search/query-${encodeURIComponent(look.title)}/page-1`,l:both?'Find on Libby':'Find at Your Library',i:'pin'});
   if(cat)opts.push({url:cat,l:both?'Find in Your Library’s Catalog':'Find at Your Library',i:'pin'});
   if(!S.settings.libby&&!cat)opts.push({url:t?.isbn?`https://search.worldcat.org/search?q=bn:${encodeURIComponent(t.isbn)}`:`https://search.worldcat.org/search?q=${encodeURIComponent(`ti:${look.title}${au?` au:${au}`:''}`)}`,l:'Find at Your Library',i:'pin'});
