@@ -953,6 +953,9 @@ main section.card .card-h .ico{display:none}
 @media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
+.imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
+.ser-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 8px}
+.lib-sel-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.bk-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bk-opt{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.bk-opt:hover{border-color:var(--primary)}.bk-opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);font-weight:600}.bk-opt svg.i{width:16px;height:16px;color:var(--primary);flex:none}.bk-prev{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface-alt)}@media (max-width:360px){.bk-opts{grid-template-columns:1fr}}
 .sel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding-bottom:80px}
 .selc{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
 .selc.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
@@ -1251,6 +1254,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
   .dc-scroll.dc-wrap{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;overflow:visible;margin:0;padding:0}
 }
 /* Lean card pieces */
+.dc-quiet{position:absolute;top:10px;right:10px;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.dc-quiet .dc-nfm{position:static;text-align:right;line-height:1.25}.dc-quiet .dc-ari{max-width:62px;white-space:normal}.bd-reacts{margin:0 0 8px 46px}
 .dc-nfm{position:absolute;top:10px;right:10px;z-index:1;border:0;background:none;padding:6px;margin:-4px -6px;font-size:12px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--text-2) 50%,transparent)}
 .dc-nfm:hover{color:var(--text)}
 /* Ghost card after Not for Me: faded in place, with Hidden · Undo, until the row closes up. */
@@ -1262,7 +1266,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .dg-sub{font-size:11px;font-weight:500;color:var(--text-2);padding:0 6px 3px 0;white-space:normal;text-align:center;max-width:150px}
 @media (prefers-reduced-motion:no-preference){.dc-ghost>:not(.dc-ghost-bar){transition:opacity .2s}}
 /* Narrow phones: no room beside the cover, so Not for Me sits under the reason line instead. */
-@media (max-width:400px){.dc-nfm{position:static;align-self:flex-start;margin-top:-2px}}
+@media (max-width:400px){.dc-nfm{position:static;align-self:flex-start;margin-top:-2px}.dc-quiet{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-self:flex-start;align-items:center}.dc-quiet .dc-ari{max-width:none}}
 .dc-why i,.nx-q i{font-style:italic}
 .dc-get{align-self:end;min-width:0}
 .dc-get-a{display:inline-flex;align-items:flex-start;gap:5px;border:0;background:none;padding:0;text-align:left;color:var(--primary);font-weight:600;font-size:12.5px;line-height:1.3;text-decoration:none}
@@ -2214,6 +2218,7 @@ function yirOpen(){const Y=yirOpenYear();if(Y==null)return;const d=yirData(Y);
   <p class="xs muted" style="margin:16px 0 0">${[d.imported||d.importedSG?`Includes books imported from ${[d.imported?'Goodreads':'',d.importedSG?'StoryGraph':''].filter(Boolean).join(' and ')}.`:'',d.undated?`<button type="button" class="link-btn sm yir-ud-btn" data-act="yirUndated" aria-expanded="${yirShowUndated}" aria-controls="yirUndated">${d.undated} finished book${d.undated===1?' has':'s have'} no finish date</button>, so ${d.undated===1?'it isn’t':'they aren’t'} counted.`:''].filter(Boolean).join(' ')}</p>
   ${d.undated&&yirShowUndated?`<div class="yir-ud" id="yirUndated">${d.undatedList.map(b=>{const t=titleById(b.titleId)||b;return `<div class="yir-ud-row">${libCover(t,34)}<span class="small yir-ud-t"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></span><button type="button" class="btn btn-ghost sm" data-act="yirDate" data-id="${b.id}">Add the Date</button></div>`}).join('')}</div>`:''}</div>`;
   if(!dl.open)dl.showModal();setTimeout(()=>dl.querySelector('[data-act=yirClose]')?.focus(),40)}
+const actTitle=a=>a.titleId?titleById(a.titleId):a.book?(ts=>ts.length===1?ts[0]:null)(S.titles.filter(x=>x.title===a.book)):null;   // the book a post is about
 function activityCard(){
   const hide=S.settings.hideAct||[];
   const all=S.activity.filter(a=>(a.who!=='me'||S.settings.share)&&(!a.ch||canSeeCh(S.challenges.find(c=>c.id===a.ch)||{}))&&!hide.includes(ACT_CAT[a.kind]||'reading')).sort((a,b)=>b.ts-a.ts);
@@ -2225,7 +2230,7 @@ function activityCard(){
     const txt=a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:a.text;
     const counts=a.noReact?'':REACTS.map(([k,e,l])=>{const n=Object.values(a.r).filter(v=>v===k).length;const on=a.r.me===k;
       return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('');
-    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?` <em>${esc(a.book)}</em>`:''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
+    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?` <em>${esc(a.book)}</em>`:''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
   }).join(''):`<div class="empty">${ic('users')}<h3>${hide.length?'Nothing to Show':'No Group Activity Yet'}</h3><p>${hide.length?'You’ve hidden some kinds of activity. Choose What Shows to bring them back.':'Group members who share their reading will show up here.'}</p></div>`;
   const filt=actOpen?`<div class="act-f"><div class="xs muted">Show activity about:</div><div class="chips">${ACT_LBL.map(([k,l])=>`<button class="tab sm" aria-pressed="${!hide.includes(k)}" data-act="actCat" data-v="${k}">${l}</button>`).join('')}</div></div>`:'';
   const note=S.settings.share?'':`<div class="privacy-note"><span>${ic('lock')} Your activity is private, so your group doesn’t see it here.</span><button data-act="share">Share with My Groups</button></div>`;
@@ -2718,12 +2723,16 @@ function avStack(tid,cs=copiesOf(tid)){const owners=[...new Set(cs.map(c=>c.owne
 const fmtChips=(tid,cs=copiesOf(tid))=>[...new Set(cs.map(c=>c.format))].map(f=>`<span class="fchip">${FMT[f]}</span>`).join('');
 const STATUS={reading:'Currently Reading',paused:'Paused',finished:'Finished',dnf:'Did Not Finish',want:'To Read'};
 const libCover=(t,w)=>cover({title:t.title,author:t.author,c:t.c,cover:(t.id&&myEd(t.id).cover)||t.cover,titleId:t.titleId,format:'print'},w);
+/* Borrowing from the Group Library (James, Dec 2): a book you want to read, don't own, and a member's copy is free. */
+const borrowable=t=>!S.settings.solo&&!copiesOf(t.id).some(c=>c.owner==='me')&&copiesOf(t.id).find(c=>c.owner!=='me'&&!c.private&&c.format==='physical'&&copyFree(c))||null;
 function cardAction(t){
   const r=myReading(t.id);
+  const lend=lib.tab==='family'&&view==='library'?borrowable(t):null;
+  if(r&&r.status==='want'&&lend)return `<div class="st st-want" style="margin-bottom:6px">To Read</div><button class="btn btn-ghost sm" data-act="getBorrow" data-id="${t.id}" data-c="${lend.id}">${ic('users')}Borrow from ${esc(nameOf(lend.owner))}</button>`;
   if(r&&r.status==='want')return `<div class="st st-want" style="margin-bottom:6px">To Read</div><button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button>`;   // style guide: status as a gray chip, one outlined action (Nov 24)
   if(r&&(r.status==='reading'||r.status==='paused'))return `<div class="xs muted" style="margin-bottom:4px">${STATUS[r.status]}${hasLen(r)?` · ${pct(r)}%`:''}</div><button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`;
   if(r)return `<div class="st st-${r.status}">${STATUS[r.status]}</div>`;
-  return `<button class="btn btn-ghost sm" data-act="toggleWant" data-id="${t.id}" aria-pressed="false">${ic('plus')}Add to To Read</button>`;
+  return `<button class="btn btn-ghost sm" data-act="${lend?'gWant':'toggleWant'}" data-id="${t.id}" aria-pressed="false">${ic('plus')}Add to To Read</button>`;
 }
 function lcard(t,extra=''){
   const cs=lib.tab==='family'?sharedCopiesOf(t.id):copiesOf(t.id),av=avail(t.id,cs);
@@ -2732,13 +2741,13 @@ function lcard(t,extra=''){
   ${av?`<div class="avail ${av.cls}">${esc(av.t)}</div>`:''}${extra}
   <div class="lc-act">${cardAction(t)}</div></div>`;
 }
-const LIB0={format:'all',avail:'all',genre:'all',status:'any',owner:'all',rating:'any',length:'any',type:'any',fin:'any'};
+const LIB0={format:'all',avail:'all',genre:'all',status:'any',owner:'all',rating:'any',length:'any',type:'any',fin:'any',own:'any'};
 let lib={tab:'family',q:'',f:{...LIB0},sort:'title',open:false,group:'alpha',mb:'all',rv:'disc',fgroup:'year'};
 const finDate=t=>S.books.filter(b=>b.titleId===t.id&&b.status==='finished'&&b.finished).map(b=>b.finished).sort().pop()||'';
 const PER={year:d=>d.slice(0,4),month:d=>d.slice(0,7),week:d=>weekOf(d)};
 const perLabel=(g,k)=>k==='~'?'Date Unknown':g==='year'?k:g==='month'?`${MONF[+k.slice(5,7)-1]} ${k.slice(0,4)}`:`Week of ${fmtDateY(k)}`;
 function periodGroups(list,g){const groups={};list.forEach(t=>{const d=finDate(t),k=d?PER[g](d):'~';(groups[k]=groups[k]||[]).push(t)});return Object.keys(groups).sort((a,b)=>a==='~'?1:b==='~'?-1:b.localeCompare(a)).map(k=>[k,groups[k]])}
-const nFilters=()=>Object.keys(LIB0).filter(k=>(lib.f[k]??LIB0[k])!==LIB0[k]&&(k!=='owner'||lib.tab==='family')&&(!['rating','fin'].includes(k)||lib.tab==='mybooks')).length;   // Owner: group library only; Rating and Finished In: My Books only
+const nFilters=()=>Object.keys(LIB0).filter(k=>(lib.f[k]??LIB0[k])!==LIB0[k]&&(k!=='owner'||lib.tab==='family')&&(!['rating','fin','own'].includes(k)||lib.tab==='mybooks')).length;   // Owner: group library only; Rating and Finished In: My Books only
 /* Filters added Nov 25 (James): your rating, length (your edition's pages), fiction or nonfiction, and the year you finished. */
 const libPages=t=>{const r=myReading(t.id),n=r&&r.format!=='audio'&&!isPct(r)&&r.total>0?r.total:+t.pages||0;return n>0?n:null};
 const libRate=t=>{const r=S.books.filter(b=>b.titleId===t.id&&+b.rating>0).map(b=>+b.rating);return r.length?Math.max(...r):null};
@@ -2757,6 +2766,7 @@ function baseList(){
 }
 function libTitles(){
   let list=baseList();
+  if(lib.tab==='mybooks'&&lib.only)list=list.filter(t=>lib.only.has(t.id));   // Review These Books: just this import's books
   if(lib.tab==='mybooks'&&lib.mb!=='all')list=list.filter(t=>lib.mb==='fav'?isFav(t.id):lib.mb==='own'?copiesOf(t.id).some(c=>c.owner==='me'):lib.mb==='owned'?ownNotStarted(t):lib.mb==='finished'?everFinished(t):mbStatus(t)===lib.mb);   // Owned: every book I own a copy of, whatever its status
   const q=lib.q.trim().toLowerCase(),f=lib.f;
   list=list.filter(t=>{
@@ -2771,6 +2781,7 @@ function libTitles(){
     if(lib.tab==='mybooks'&&(f.rating||'any')!=='any'){const r=libRate(t);if(f.rating==='none'?r!=null:!(r!=null&&r>=+f.rating))return false /* Not Rated: any book you haven't rated (James, Nov 25); with Finished it's the books still to rate */}
     if((f.length||'any')!=='any'){const p=libPages(t);if(p==null||(f.length==='short'?p>=200:f.length==='medium'?p<200||p>400:p<=400))return false}
     if((f.type||'any')!=='any'&&bookType(t)!==f.type)return false;
+    if(lib.tab==='mybooks'&&(f.own||'any')!=='any'&&copiesOf(t.id).some(c=>c.owner==='me')!==(f.own==='yes'))return false;   // Ownership (James, Dec 2: Not Owned)
     if(lib.tab==='mybooks'&&(f.fin||'any')!=='any'){const ys=libFinYears(t),y=new Date().getFullYear();const want=f.fin==='this'?String(y):f.fin==='last'?String(y-1):f.fin;if(!ys.includes(want))return false}
     if(lib.tab==='family'&&f.status!=='any'){const r=myReading(t.id);if(f.status==='none'?!!r:r?.status!==f.status)return false}
     return true;
@@ -2917,6 +2928,8 @@ function seriesView(){
     return `<section class="card ser-card" aria-label="${esc(x.sn)}"><div class="ser-h"><h3>${esc(x.sn)}</h3><span class="small muted">${x.done} of ${x.len} read</span></div>
       <div class="ser-bar" role="img" aria-label="${x.done} of ${x.len} read"><span style="width:${Math.min(100,Math.round(x.done/x.len*100))}%"></span></div>
       ${nextLine?`<p class="small" style="margin:0">${nextLine}</p>`:''}
+      ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id));   // Add the Rest (James, Dec 2)
+        return rest.length||qa.length?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">Add to Reading Queue (${qa.length})</button>`:''}</div>`:''})()}
       <ol class="ser-books">${x.ts.map(t=>{const k=x.st(t);return `<li><button class="ser-b" data-act="openTitle" data-id="${t.id}" aria-label="Book ${t.seriesNo}: ${esc(dispT(t.title))}, ${SER_ST[k]}">${libCover(t,44)}<span class="ser-t"><span class="xs muted">Book ${t.seriesNo}</span><span class="small ser-n">${esc(dispT(t.title))}</span><span class="xs ser-s ${k}">${SER_ST[k]}</span></span></button></li>`}).join('')}
       ${gaps.length?`<li class="ser-gap xs muted">${gaps.length===1?`Book ${gaps[0]} isn’t in your library.`:`Books ${gaps.slice(0,-1).join(', ')} and ${gaps[gaps.length-1]} aren’t in your library.`} <button class="link-btn sm" data-act="srOpen" data-id="${x.ts[0].id}" style="padding:0 2px">Find ${gaps.length===1?'It':'Them'}</button></li>`:''}</ol></section>`}).join('')}</div>`;
 }
@@ -2972,6 +2985,7 @@ function filtersPanel(){
   return `<div class="filters card" id="libFilters">
     <div class="fg"><div class="fl">Format</div><div class="chips">${chips('format',[['all','All'],['physical','Physical'],['ebook','Ebook'],['audio','Audiobook']])}</div></div>
     <div class="fg"><div class="fl">Availability</div><div class="chips">${chips('avail',[['all','All'],['available','Available'],['loan','On Loan']])}</div></div>
+    ${lib.tab==='mybooks'?`<div class="fg"><div class="fl">Ownership</div><div class="chips">${chips('own',[['any','Any'],['yes','I Own It'],['no','I Don’t Own It']])}</div></div>`:''}
     ${lib.tab==='mybooks'?`<div class="fg"><div class="fl">Rating</div><div class="chips">${chips('rating',[['any','Any'],['5','5 ★'],['4','4 ★ and up'],['3','3 ★ and up'],['none','Not Rated']])}</div></div>`:''}
     <div class="fg"><div class="fl">Length</div><div class="chips">${chips('length',[['any','Any'],['short','Short'],['medium','Medium'],['long','Long']])}</div><div class="xs muted" style="margin-top:4px">Short: under 200 pages · Medium: 200–400 · Long: over 400</div></div>
     <div class="fg"><div class="fl">Fiction or Nonfiction</div><div class="chips">${chips('type',[['any','Any'],['fiction','Fiction'],['nonfiction','Nonfiction']])}</div></div>
@@ -3121,14 +3135,77 @@ function shelfView(list,given){
   const jump=sets.length>2?`<div class="jump" role="group" aria-label="Jump to a section of the shelf">${sets.map(([l],i)=>`<button class="tab sm" data-act="jumpShelf" data-v="sh${i}">${esc(l)}</button>`).join('')}</div>`:'';
   return jump+`<div class="board">${sets.map(([l,ts],i)=>plate('sh'+i,l,ts.length)+shelfItems(ts)).join('')}</div>`;
 }
-/* Pick several owned books at once to show in the group library or keep private. */
-function shareSelView(){
-  const q=lib.q.trim().toLowerCase(),owned=S.titles.filter(t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me')&&(!q||(t.title+' '+t.author).toLowerCase().includes(q))).sort((a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)));
-  const shared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private),n=lib.sel.size;
-  return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Choose Books to Share</h3><p class="small muted" style="margin:2px 0 0">Shared books appear in the ${esc(GN())} Library so members can see what you own and ask to borrow it. Your reading stays yours either way.</p></div></div>
-  <div class="sel-grid">${owned.map(t=>{const on=lib.sel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-sel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span><span class="xs share-st ${shared(t)?'is-sh':''}">${shared(t)?`${ic('users')}Shared`:`${ic('lock')}Only Me`}</span></span></label>`}).join('')}</div>
-  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span><button class="link-btn sm" data-act="shareAll" data-v="${n===owned.length?0:1}">${n===owned.length?'Clear':'Select All'}</button><span class="sel-acts"><button class="btn btn-primary sm" data-act="shareGo" data-v="1" ${n?'':'disabled'}>Share in Library</button><button class="btn btn-ghost sm" data-act="shareGo" data-v="0" ${n?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="shareSel">Done</button></span></div>`;
+/* Select in My Books (bulk actions; Less Friction, agreed Nov 25; built Dec 2). Works on what My Books shows (chip,
+   search, filters). Move To, Own & Share, More (Leave Out of My Suggestions, Remove). Each previews what changes and
+   names what's skipped and why; Undo after each. Rules (James, Dec 2): a read-through in progress isn't moved to To
+   Read or the Queue; Finished or DNF books moved to To Read start a new read-through (the finish date stays); bulk
+   Finished on a book not started is "date unknown" (a backlog doesn't land in this year); no activity posts. */
+function bulkView(list){
+  const n=[...lib.sel].filter(id=>titleById(id)).length,all=list.length&&list.every(t=>lib.sel.has(t.id));
+  const tag=t=>{const r=myReading(t.id),q=r&&r.status==='want'&&(S.upNext||[]).includes(r.id),own=copiesOf(t.id).some(c=>c.owner==='me');
+    return `<span class="xs muted">${r?(q?'Reading Queue':MB_LABEL[r.status]):own?'Own but Not Started':''}${own&&!S.settings.solo?` · ${myShared(t)?'Shared':'Owned'}`:''}${noSug(t.id)?' · Left out of suggestions':''}</span>`};
+  return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Select Books</h3><p class="small muted" style="margin:2px 0 0">Tick books, then choose what to do with them. Showing ${list.length} book${list.length===1?'':'s'}; change the shelf, search or filters to see others.</p></div></div>
+  ${list.length?`<div class="sel-grid" style="padding-bottom:150px">${list.map(t=>{const on=lib.sel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-sel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span>${tag(t)}</span></label>`}).join('')}</div>`:libEmpty()}
+  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span>${list.length?`<button class="link-btn sm" data-act="shareAll" data-v="${all?0:1}">${all?'Clear':'Select All Shown'}</button>`:''}
+    <span class="sel-acts"><button class="btn btn-primary sm" data-act="bkOpen" data-v="move" ${n?'':'disabled'}>Move To</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="own" ${n?'':'disabled'}>${ic('users')}Own &amp; Share</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="more" ${n?'':'disabled'}>More</button><button class="btn btn-ghost sm" data-act="shareSel">Done</button></span></div>`;
 }
+let bk=null;   // {kind:'move'|'own'|'more', v}
+const BK_MOVE=[['reading','Currently Reading'],['paused','Paused'],['want','To Read'],['queue','Reading Queue'],['finished','Finished'],['dnf','Did Not Finish']];
+/* What a choice would do to each selected book: {t, ok, why} */
+function bkPlan(kind,v){
+  const ts=[...lib.sel].map(titleById).filter(Boolean);let free=10-upList().length;
+  return ts.map(t=>{const r=myReading(t.id),st=r?r.status:null,q=!!(r&&st==='want'&&(S.upNext||[]).includes(r.id)),mine=S.copies.filter(c=>c.titleId===t.id&&c.owner==='me'),timer=!!(r&&S.timer&&S.timer.bookId===r.id);
+    const no=why=>({t,ok:false,why}),yes=()=>({t,ok:true});
+    if(kind==='move'){
+      if(timer)return no('its timer is running');
+      if(v==='reading'||v==='paused'){if(st===v)return no(`already ${v==='reading'?'Currently Reading':'Paused'}`);if(st==='reading'||st==='paused')return yes();
+        if(st==='want'&&v==='reading')return r.format==='unknown'?no('start it from the book to choose its format'):yes();return no(st==='finished'?'finished: use Read Again from the book':st==='dnf'?'Did Not Finish: change it from the book':'not started: start it from the book')}
+      if(v==='want'||v==='queue'){if(st==='reading'||st==='paused')return no('a read-through is in progress');
+        if(v==='want'&&st==='want'&&!q)return no('already To Read');if(v==='queue'&&q)return no('already in the Reading Queue');
+        if(v==='queue'){if(free<=0)return no('the Reading Queue holds 10 books');free--}return yes()}
+      if(v==='finished'){if(st==='finished')return no('already Finished');if(st==='dnf')return no('marked Did Not Finish: change it from the book');return yes()}
+      if(v==='dnf'){if(st==='dnf')return no('already Did Not Finish');if(st==='reading'||st==='paused')return yes();return no(st==='finished'?'already Finished':'not started')}}
+    if(kind==='own'){
+      if(v==='owned')return mine.length?no('already owned'):yes();
+      if(!mine.length)return no('not owned: set it as Owned first');
+      if(v==='share')return mine.some(c=>c.private)?yes():no('already shared');
+      if(v==='private'){const open=mine.filter(c=>!c.private);if(!open.length)return no('already private');return open.some(c=>!copyHasCommitment(c))?yes():no('on loan or requested: it stays shared for now')}}
+    if(kind==='more'){
+      if(v==='leave')return noSug(t.id)?no('already left out'):yes();
+      if(v==='remove'){if(S.timer&&S.books.some(b=>b.titleId===t.id&&b.id===S.timer.bookId))return no('its timer is running');if(mine.some(copyHasCommitment))return no('on loan or requested');return yes()}}
+    return no('')})}
+function bkSay(plan){const ok=plan.filter(x=>x.ok).length,by={};plan.filter(x=>!x.ok).forEach(x=>(by[x.why]=by[x.why]||[]).push(x.t.title));
+  const names=a=>a.length>4?`${a.slice(0,4).map(esc).join(', ')} and ${a.length-4} more`:a.map(esc).join(', ');
+  return `<div class="bk-prev" role="status"><div class="small"><b>${ok} of ${plan.length} book${plan.length===1?'':'s'} will change</b></div>${Object.entries(by).map(([w,a])=>`<div class="xs muted">${names(a)} · ${esc(w)}</div>`).join('')}</div>`}
+function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;const n=[...lib.sel].filter(id=>titleById(id)).length,solo=S.settings.solo;
+  const opts=bk.kind==='move'?BK_MOVE:bk.kind==='own'?[['owned','Owned'],...(solo?[]:[['share',`Share in ${GN()} Library`],['private','Keep Private']])]:[['leave','Leave Out of My Suggestions'],['remove','Remove from My Books']];
+  const title={move:'Move To',own:solo?'Own':'Own & Share',more:'More Actions'}[bk.kind],plan=bk.v?bkPlan(bk.kind,bk.v):null,ok=plan?plan.filter(x=>x.ok).length:0,rm=bk.kind==='more'&&bk.v==='remove';
+  const help=bk.kind==='own'?(solo?'Owned adds a copy you own.':`Owned adds a copy you own. Share in Library shows your copies in the ${esc(GN())} Library; Keep Private keeps them to yourself.`)
+    :bk.kind==='move'&&bk.v==='finished'?'Books you were reading finish today. Books you hadn’t started are finished with the date unknown, so they don’t count toward this year; add a date from the book if you know it.'
+    :bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')?'Finished books start a new read-through; your earlier one stays in History.'
+    :rm?'This removes each book and all of its read-throughs, sessions, ratings, notes and your copies from My Books. Group activity stays.':bk.kind==='more'&&bk.v==='leave'?'Discover stops using these books to work out what you like. They still count everywhere else.':'';
+  d.innerHTML=`<div class="dlg"><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="bkTitle">${rm?'Remove from My Books':title}</h2><div class="small muted">${n} selected</div></div><button type="button" class="icon-btn x" data-act="bkClose" aria-label="Close">${ic('x')}</button></div>
+  <div class="form">${rm?'':`<div class="bk-opts" role="group" aria-label="${esc(title)}">${opts.map(([k,l])=>`<button type="button" class="bk-opt" data-act="bkPick" data-v="${k}" aria-pressed="${bk.v===k}">${esc(l)}${bk.v===k?ic('check'):''}</button>`).join('')}</div>`}
+    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan?bkSay(plan):''}</div>
+  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="bkClose">Cancel</button><button type="button" class="btn ${rm?'btn-del':'btn-primary'}" data-act="bkGo" ${plan&&ok?'':'disabled'}>${rm?'Remove':'Apply'}</button></div></div>`}
+function bkOpen(kind){bk={kind,v:kind==='move'||kind==='more'?null:null};let d=document.getElementById('bkDlg');if(!d){d=document.createElement('dialog');d.id='bkDlg';d.setAttribute('aria-labelledby','bkTitle');document.body.appendChild(d)}bkDraw();if(!d.open)d.showModal()}
+function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const snap=snapshot(),v=bk.v,T=today();let msg='';
+  const fresh=(t,status)=>{const nb={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status,c:t.c,wantSince:T};S.books.push(nb);return nb};
+  if(bk.kind==='move'){
+    for(const {t} of plan){let r=myReading(t.id);const st=r?r.status:null;
+      if(v==='reading'||v==='paused'){delete r.pausedOn;if(v==='reading'){r.status='reading';if(!r.started)r.started=T;S.upNext=(S.upNext||[]).filter(x=>x!==r.id)}else{r.status='paused';r.pausedOn=T}}
+      else if(v==='want'||v==='queue'){if(!r||st==='finished'||st==='dnf')r=fresh(t,'want');S.upNext=(S.upNext||[]).filter(x=>x!==r.id);if(v==='queue')S.upNext.push(r.id)}
+      else if(v==='finished'){if(st==='reading'||st==='paused'){r.status='finished';r.finished=T;if(hasLen(r))r.pos=r.total;delete r.pausedOn}else{if(!r)r=fresh(t,'finished');r.status='finished';delete r.finished;delete r.wantSince;S.upNext=(S.upNext||[]).filter(x=>x!==r.id)}}
+      else if(v==='dnf'){r.status='dnf';r.dnfOn=T;delete r.pausedOn}}
+    msg=`Moved ${plan.length} book${plan.length===1?'':'s'} to ${{reading:'Currently Reading',paused:'Paused',want:'To Read',queue:'your Reading Queue',finished:'Finished',dnf:'Did Not Finish'}[v]}.`}
+  else if(bk.kind==='own'){
+    if(v==='owned'){const sh=shareDefault()&&!S.settings.solo;for(const {t} of plan)S.copies.push({id:'c'+uid(),titleId:t.id,owner:'me',format:'physical',edition:'',loanTo:null,private:!sh||undefined});msg=`Marked ${plan.length} book${plan.length===1?'':'s'} as owned${sh?` and shared in the ${GN()} Library`:''}.`}
+    else if(v==='share'){for(const {t} of plan)S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me')delete c.private});post('library',`added ${plan.length} book${plan.length===1?'':'s'} to the group library`);msg=`Shared ${plan.length} book${plan.length===1?'':'s'} in the ${GN()} Library.`}
+    else{for(const {t} of plan)S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me'&&!c.private&&!copyHasCommitment(c))c.private=true});msg=`${plan.length} book${plan.length===1?' is':'s are'} now private.`}}
+  else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`}
+  else if(v==='remove'){for(const {t} of plan){const ids=S.books.filter(b=>b.titleId===t.id).map(b=>b.id);S.books=S.books.filter(b=>!ids.includes(b.id));S.sessions=S.sessions.filter(x=>!ids.includes(x.bookId));S.upNext=(S.upNext||[]).filter(id=>!ids.includes(id));S.copies=S.copies.filter(c=>!(c.titleId===t.id&&c.owner==='me'));delete S.notes[t.id];lib.sel.delete(t.id);if(ids.includes(selBook))selBook=null}
+    msg=`Removed ${plan.length} book${plan.length===1?'':'s'} from My Books.`}
+  save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap))}
 /* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
    didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
 const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
@@ -3142,18 +3219,30 @@ function groupSelView(list){
     ${pick.length?`<span class="xs muted gsel-prev" role="status">${go?`${go} book${go===1?'':'s'} will leave the ${G} Library.`:''}${held.length?` ${held.map(t=>esc(t.title)).join(', ')} ${held.length===1?'is':'are'} on loan or requested, so ${held.length===1?'it stays':'they stay'} shared for now.`:''}</span>`:''}
     <span class="sel-acts"><button class="btn btn-primary sm" data-act="gselGo" ${go?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="gselOff">Done</button></span></div>`;
 }
+/* Review These Books (Dec 2): after an import, a note in My Books opens just the imported books, already selected,
+   for Move To and Own & Share. The note stays 30 days or until hidden. */
+function impNote(){if(lib.tab!=='mybooks')return '';const L=S.lastImport;
+  if(lib.only)return `<div class="imp-note" role="status"><span class="small">Showing the ${lib.only.size} book${lib.only.size===1?'':'s'} from your ${esc(L?.src||'')} import.</span><button class="link-btn sm" data-act="impAll">Show All Books</button></div>`;
+  if(!L||lib.sel||Date.now()-L.ts>30*864e5)return '';const n=L.ids.filter(id=>titleById(id)).length;if(!n)return '';
+  return `<div class="imp-note" role="status"><span class="small">You imported ${n} book${n===1?'':'s'} from ${esc(L.src)} on ${fmtDate(new Date(L.ts).toISOString().slice(0,10))}. Tidy statuses and ownership in one go.</span><button class="btn btn-ghost sm" data-act="impReview">Review These Books</button><button class="icon-btn" data-act="impHide" aria-label="Hide this note">${ic('x')}</button></div>`}
 function setShared(ids,on){
   let n=0;S.copies.forEach(c=>{if(c.owner==='me'&&ids.includes(c.titleId)){const was=!c.private;if(on){if(!was)n++;delete c.private}else{if(was)n++;c.private=true}}});return n;
 }
-function libResults(){
+function libResults(){return (lib.tab==='mybooks'&&lib.mb!=='series'?impNote():'')+ownerNote()+libResults0()}
+/* A member's shared books (James, Dec 2): Members links here; the Owner filter shows one person's books, said plainly. */
+function ownerNote(){if(lib.tab!=='family'||S.settings.solo||(lib.f.owner||'all')==='all'||lib.gsel)return '';const o=lib.f.owner;
+  return `<div class="imp-note" role="status"><span class="small">Showing ${o==='me'?'your':`${esc(nameOf(o))}’s`} books.</span><button class="link-btn sm" data-act="ownerAll">Show Everyone</button></div>`}
+window.RR_MEMBER_BOOKS=w=>{try{view='library';lib.tab='family';lib.q='';lib.f={...LIB0,owner:w};lib.gsel=null;render();window.scrollTo(0,0)}catch(e){}};   // the live site's Members window calls this
+const sharedCount=w=>S.titles.filter(t=>sharedCopiesOf(t.id).some(c=>c.owner===w)).length;
+function libResults0(){
   if(lib.tab==='recs'&&lib.rv==='from')return fromMe();
   if(lib.tab==='mybooks'&&lib.mb==='series')return seriesView();
   const list=libTitles(),shelf=S.settings.libView==='shelf';
   const gs=(lib.tab==='mybooks'?[['status','Status'],['year','Year Finished'],['month','Month Finished'],['week','Week Finished']]:[]).concat([['alpha','Title'],['author','Author'],['genre','Genre']]);
   const fgrid=!shelf&&lib.tab==='mybooks'&&lib.sort==='finished';
-  if(lib.sel&&lib.tab==='mybooks'&&!S.settings.solo)return shareSelView();
+  if(lib.sel&&lib.tab==='mybooks'&&lib.mb!=='series')return bulkView(list);
   if(lib.gsel&&lib.tab==='family'&&!S.settings.solo)return groupSelView(list);
-  const head=`<div class="lib-count"><span class="small muted">${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&!S.settings.solo&&S.copies.some(c=>c.owner==='me')?`<button class="btn btn-ghost sm" data-act="shareSel">${ic('users')}Choose Books to Share</button>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
+  const head=`<div class="lib-count"><span class="small muted">${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&list.length?`<span class="lib-sel-hint"><span class="xs muted">Share or edit multiple books</span><button class="btn btn-ghost sm" data-act="shareSel">Select</button></span>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
   const upTop=lib.tab==='mybooks'&&lib.mb==='want'&&!lib.q.trim()&&!nFilters()?upNextPanel():'';
   if(!list.length)return upTop+head+libEmpty();
   if(lib.tab==='family'){const nd=shareNudge();if(nd)return nd+head+(shelf?shelfView(list):`<div class="lib-grid">${list.map(t=>lcard(t,'')).join('')}</div>`)}
@@ -3555,8 +3644,9 @@ function dcard(it){
   const main=wa?wa.btn:`<button class="btn btn-primary sm" data-act="discWant" data-k="${esc(k)}">Add to To Read</button>`;
   const open=t?`data-act="openTitle" data-id="${t.id}" data-tab="about"`:`data-act="discOpen" data-k="${esc(k)}"`;
   const nfm=it.rule==='toread'?'':it.rule==='rec'?`<button class="dc-nfm" data-act="dismissRec" data-id="${t.id}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`:`<button class="dc-nfm" data-act="discHide" data-k="${esc(k)}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`;
+  const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Already Read It: ${esc(look.title)}">Already Read It</button>`:'';   // James, Dec 2: below Not for Me
   return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
-  <div class="dc-why">${it.reason}</div>${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
+  <div class="dc-why">${it.reason}</div>${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
 }
 /* Compact row (finish window, and Your Next Read on phones): small cover, title and reason, one small button. */
 function drow(it){
@@ -4033,7 +4123,7 @@ function renderBD0(){
     }
   }else if(bd.tab==='activity'){
     const items=S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
-    body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(a.text)}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>`}).join('')
+    body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(a.text)}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
       :`<p class="small muted">No group activity for this book yet. Only members who share their reading appear here.</p>`);
   }else{
     body=`<label class="f"><span>Notes <span class="sub">(only you see these)</span></span><textarea class="inp" id="bdNotes" rows="3" maxlength="5000" data-count="5000" aria-describedby="bdNoteCount" placeholder="Thoughts, favorite quotes, where you left off…">${esc(S.notes[t.id]||'')}</textarea>${charCount('bdNoteCount',(S.notes[t.id]||'').length,5000)}</label><div class="xs muted" style="margin-top:6px">Saved as you type.</div>${(()=>{const ns=sessNotesFor(S.books.filter(b=>b.titleId===t.id).map(b=>b.id));
@@ -4655,10 +4745,11 @@ function grPick(){const inp=document.createElement('input');inp.type='file';inp.
     if(!items.length){gi={err:'That file has no books in it.'};renderAdd();return}
     items.forEach(x=>x.match=grMatch(x));gi={items,src,old:'skip',share:'all',pick:new Set(items.map((x,i)=>x.owned?i:-1).filter(i=>i>=0)),showAll:false};renderAdd()});
   inp.click()}
-function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.settings.solo;let added=0,updated=0,copies=0;
+function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.settings.solo;let added=0,updated=0,copies=0;const touched=[];
   gi.items.forEach((x,i)=>{let t=x.match;const isNew=!t;
     if(!isNew&&gi.old!=='update'){if(!t.grId&&x.grId)t.grId=x.grId;return}            // left as it is (only remembered for next time)
     if(!t){t={id:'t'+uid(),by:'me',title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,added:x.added?Date.parse(x.added):Date.now()};S.titles.push(t)}
+    touched.push(t.id);
     if(gi.src==='StoryGraph'&&!t.sgImport)t.sgImport=1;   // for Year in Review's "Includes books imported" line
     if(!t.grId&&x.grId)t.grId=x.grId;if(!t.isbn&&x.isbn)t.isbn=x.isbn;if(!t.pages&&x.pages)t.pages=x.pages;if(!t.series&&x.series){t.series=x.series;t.seriesNo=x.seriesNo}if(!t.year&&x.year)t.year=x.year;
     let r=S.books.find(b=>b.titleId===t.id&&b.status!=='finished')||S.books.find(b=>b.titleId===t.id);
@@ -4673,7 +4764,8 @@ function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.setti
     if(x.status==='dnf'&&!r.dnfOn&&x.finished)r.dnfOn=x.finished;
     if(x.owned&&!copiesOf(t.id).some(c=>c.owner==='me'&&c.format===x.format)){const shared=group&&(gi.share==='all'||gi.share==='choose'&&gi.pick.has(i));
       S.copies.push({id:'c'+uid(),titleId:t.id,owner:'me',format:x.format,edition:'',loanTo:null,...(shared?{}:{private:true})});copies++}});
-  const n=added+updated,src0=gi.src;gi=null;save();addDlg.close();view='library';lib.tab='mybooks';render();window.scrollTo(0,0);
+  const n=added+updated,src0=gi.src;if(touched.length)S.lastImport={src:src0||'Goodreads',ts:Date.now(),ids:[...new Set(touched)]};   // for Review These Books (Dec 2)
+  gi=null;save();addDlg.close();view='library';lib.tab='mybooks';lib.only=null;render();window.scrollTo(0,0);
   const src=src0||'Goodreads';toast(`Imported ${n} book${n===1?'':'s'} from ${src}${copies?`, with ${copies} cop${copies===1?'y':'ies'} you own`:''}.`,restoreTo(snap),'Undo removes everything this import added.')}
 function addManual(){adCaptureManual();const m=ad.manual,er=text=>document.getElementById('amErr').textContent=text,title=m.title.trim(),author=m.author.trim()||'Unknown author';
   if(!title)return er('Enter the book’s title.');if(m.pages.trim()&&(!/^\d+$/.test(m.pages.trim())||+m.pages<=0))return er('Enter a positive whole number of pages, or leave it blank.');
@@ -6944,7 +7036,7 @@ document.addEventListener('click',e=>{
     case 'awSave':{const n=document.getElementById('awName').value.trim(),to=document.getElementById('awTo').value,note=document.getElementById('awNote').value.trim();if(!n){document.getElementById('awErr').textContent='Give the award a name.';break}
       if(to==='me'){S.trophies.push({id:'aw'+uid(),name:n,desc:note||'Special award',date:today(),tier:'trophy',icon:'trophy',hue:'purple'});post('award','added an award to their Trophy Wall:',n)}else{S.awardsGiven.push({id:uid(),to,name:n,note,date:today()});if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'award',text:`gave ${nameOf(to)} an award:`,book:n,ts:Date.now(),r:{}})}
       save();chDlg.close();toast(to==='me'?`Added ${n} to your Trophy Wall.`:`Gave ${nameOf(to)} the award ${n}.`);break}
-    case 'libTab':lib.tab=a.dataset.v;lib.gsel=null;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha')lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
+    case 'libTab':lib.tab=a.dataset.v;lib.gsel=null;lib.only=null;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha')lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
     case 'mbChip':lib.mb=lib.mb===a.dataset.v&&a.dataset.v!=='all'?'all':a.dataset.v;   // clicking the chip that's on turns it off (back to All)
       if(lib.mb==='finished'){if(lib.sort==='title')lib.sort='finished';if(lib.group==='status')lib.group='year'}else{if(lib.sort==='finished')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='status'}refreshLib();break;
     case 'recView':lib.rv=a.dataset.v;render();window.scrollTo(0,0);break;
@@ -7052,6 +7144,7 @@ document.addEventListener('click',e=>{
     case 'dnfEdit':{const b=book(a.dataset.book);if(b)openDnf(b);break}
     case 'nextUndo':{const u=nextDone?.undo;nextDlg.close();if(u&&u()!==false){render();toast('Undone.')}break}
     case 'toggleWant':toggleWant(a.dataset.id);break;
+    case 'gWant':{const t=titleById(a.dataset.id);if(!t)break;toggleWant(t.id);if(myReading(t.id)?.status==='want'&&borrowable(t))openTitle(t.id,'about');break}   // added; the book opens with Borrow from [name] ready
     case 'dismissRec':{const snap=snapshot(),t=titleById(a.dataset.id),who=[...new Set(S.recs.filter(r=>r.titleId===a.dataset.id).map(r=>nameOf(r.from)))].join(' and ');
       // Kept private: the recommendation stays as sent; only this member's hidden list changes.
       const hk=t.olKey||'t:'+t.id;S.discHide=[...(S.discHide||[]),hk];save();
@@ -7164,7 +7257,20 @@ document.addEventListener('click',e=>{
     case 'shareStart':{if(addDlg.open)addDlg.close();if(bookDlg.open)bookDlg.close();view='library';lib.tab='mybooks';lib.sel=new Set();render();window.scrollTo(0,0);break}
     case 'shNudge':{if(a.dataset.v==='off')S.settings.shareNudgeOff=true;else S.settings.shareNudgeAt=Date.now();save();refreshLib();toast(a.dataset.v==='off'?'Got it. That reminder won’t show again.':'We’ll remind you in a month.');break}
     case 'shareSel':lib.sel=lib.sel?null:new Set();refreshLib();if(!lib.sel)window.scrollTo(0,0);break;
-    case 'shareAll':{const owned=S.titles.filter(t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me')).map(t=>t.id);lib.sel=new Set(a.dataset.v==='1'?owned:[]);refreshLib();break}
+    case 'shareAll':{lib.sel=new Set(a.dataset.v==='1'?libTitles().map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
+    case 'impReview':{const L=S.lastImport;if(!L)break;const ids=L.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.sel=new Set(ids);render();window.scrollTo(0,0);break}
+    case 'ownerAll':lib.f.owner='all';refreshLib();break;
+    case 'impAll':lib.only=null;refreshLib();break;
+    case 'impHide':delete S.lastImport;save();refreshLib();toast('Hidden.');break;
+    case 'serRest':{const x=mySeries().find(y=>y.sn===a.dataset.sn);if(!x)break;const snap=snapshot(),T=today(),q=a.dataset.v==='queue';S.upNext=S.upNext||[];let n=0,full=0;
+      for(const t of x.ts){const k=x.st(t);if(q?!['none','owned','want'].includes(k):!['none','owned'].includes(k))continue;let r=myReading(t.id);
+        if(!r||!['want'].includes(r.status)){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:T};S.books.push(r)}
+        if(q){if(S.upNext.includes(r.id))continue;if(upList().length>=10){full++;continue}S.upNext.push(r.id)}n++}
+      save();refreshLib();toast(n?`Added ${n} book${n===1?'':'s'} of ${x.sn} to ${q?'your Reading Queue':'To Read'}, in series order.${full?` ${full} didn’t fit: the Reading Queue holds 10 books.`:''}`:'Your Reading Queue is full: it holds 10 books.',n?restoreTo(snap):null);break}
+    case 'bkOpen':if(lib.sel&&lib.sel.size)bkOpen(a.dataset.v);break;
+    case 'bkPick':if(bk){bk.v=a.dataset.v;bkDraw()}break;
+    case 'bkClose':document.getElementById('bkDlg')?.close();bk=null;break;
+    case 'bkGo':if(bk&&bk.v)bkApply();break;
     case 'gselOn':lib.gsel=new Set();refreshLib();break;
     case 'gselOff':lib.gsel=null;refreshLib();break;
     case 'gselAll':{lib.gsel=new Set(a.dataset.v==='1'?libTitles().filter(myShared).map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
@@ -7209,7 +7315,9 @@ document.addEventListener('click',e=>{
     case 'actRemove':{const ids=(a.dataset.ids||'').split(','),its=S.activity.filter(x=>x.who==='me'&&!x.fromGroup&&ids.includes(x.id));if(!its.length)break;
       S.activity=S.activity.filter(x=>!its.includes(x));S.actGone=(S.actGone||[]).concat(its.map(x=>({id:x.id,ts:Date.now()})));save();render();
       toast(its.length>1?'Posts Removed from Group Activity':'Post Removed from Group Activity',()=>{its.forEach(x=>S.activity.push({...x,id:uid(),r:{}}));save();render();return true},'Your group no longer sees '+(its.length>1?'them':'it')+'. Your reading isn’t changed.');break}
-    case 'react':{const it=S.activity.find(x=>x.id===a.dataset.id);if(it.r.me===a.dataset.r)delete it.r.me;else it.r.me=a.dataset.r;save();render();break}
+    case 'react':{const it=S.activity.find(x=>x.id===a.dataset.id);if(!it)break;it.r=it.r||{};if(it.r.me===a.dataset.r)delete it.r.me;else it.r.me=a.dataset.r;save();render();if(bookDlg.open)renderBD(true);break}
+    case 'actWant':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot();S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});save();render();toast(`Added ${t.title} to your To Read list.`,restoreTo(snap));break}
+    case 'discRead':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x);if(!t||myReading(t.id))break;S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()});save();refreshLib();toast(`Marked ${t.title} as read. It won’t be suggested again.`,restoreTo(snap));break}
     case 'share':S.settings.share=!S.settings.share;save();render();if(!document.getElementById('meMenu').hidden||a.closest('.menu'))document.getElementById('meMenu').hidden=false;toast(S.settings.share?'Your activity is now shared with your groups.':'Your activity is now private.');break;
     case 'theme':S.settings.theme=a.dataset.v;save();renderHeader();document.getElementById('meMenu').hidden=false;break;
     case 'notifGo':{const n=S.notifs.find(x=>x.id===a.dataset.id);n.read=true;save();closeMenus();const L=n.link;
@@ -7506,8 +7614,11 @@ sessDlg.addEventListener('close',()=>{if(bookDlg?.open)renderBD(true)});
    scrolling on and on. At least three rows show; Show all N opens the rest, Show fewer folds them again. */
 let bdOpenAll={};
 function oneFilled(root){if(!root)return;const quiet=sel=>root.querySelectorAll(sel).forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-ghost')});
+  if(root===bookDlg&&bd&&bd.id){const t=titleById(bd.id),r=t&&myReading(t.id),lend=t&&borrowable(t),b=root.querySelector('.get [data-act=getBorrow]');
+    if(b&&r&&r.status==='want'&&lend){root.querySelectorAll('.btn-primary').forEach(x=>{if(!x.closest('#bdPanel')){x.classList.remove('btn-primary');x.classList.add('btn-ghost')}});b.classList.remove('btn-ghost');b.classList.add('btn-primary')}   // Borrow from [name] leads (James, Dec 2)
+    if([...root.querySelectorAll('.btn-primary')].some(x=>!x.closest('#bdPanel')))quiet('#bdPanel [data-act=reqNoteOpen].btn-primary')}   // one green button: Request to Borrow goes plain
   if(root.querySelector('.fl-card'))quiet('.hero2-acts .btn-primary');                                  // Start Here leads
-  if(root.querySelector('[data-act=shareGo]'))quiet('[data-act=addBook].btn-primary');                   // sharing books: Share in Library leads
+  if(root.querySelector('[data-act=bkOpen],[data-act=gselGo]'))quiet('[data-act=addBook].btn-primary');   // selecting books: the selection's action leads
   if(root.querySelector('[data-act=bdAddCopyGo],[data-act=bdRecGo]'))root.querySelectorAll('.btn-primary').forEach(b=>{if(!/^(bdAddCopyGo|bdRecGo)$/.test(b.dataset.act||'')){b.classList.remove('btn-primary');b.classList.add('btn-ghost')}})}
 {const _rnd=render;render=function(...a){const r=_rnd(...a);try{oneFilled(document.querySelector('main'))}catch(e){}return r}}
 function bdFold(){const d=bookDlg;if(!d?.open)return;try{oneFilled(d)}catch(e){}const box=d.querySelector('.dlg')||d,BD_STD=(parseFloat(getComputedStyle(d).maxHeight)||innerHeight*.9)-40;   // room for Show all
@@ -7520,6 +7631,7 @@ function bdFold(){const d=bookDlg;if(!d?.open)return;try{oneFilled(d)}catch(e){}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-bd-fold]');if(!b)return;const k=b.dataset.bdFold;bdOpenAll[k]=!bdOpenAll[k];bdFold();if(!bdOpenAll[k])bookDlg.querySelector('.dlg')?.scrollTo?.({top:0})});
 bookDlg.addEventListener('close',()=>{bdOpenAll={}});
 {const _rbd=renderBD;renderBD=function(...a){const r=_rbd(...a);try{bdFold()}catch(e){}return r}}
+{const _ot=openTitle;openTitle=function(...a){const r=_ot(...a);try{bdFold()}catch(e){}return r}}   // the window is open by now: one green button from the first frame
 sessDlg.addEventListener('close',()=>{if(!logDlg.open||!logForm.dataset.one||logForm.dataset.mode!=='log')return;const b=findB(logForm.dataset.book);if(b)drawLog(b)});
 titleDlg.addEventListener('close',()=>{if(!logDlg.open||!logForm.dataset.one)return;const id=logForm.dataset.book,b=book(id);
   if(!b){logForm.dataset.done='1';logDlg.close();return}
