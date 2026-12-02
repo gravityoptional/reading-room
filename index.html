@@ -3491,8 +3491,11 @@ function getOpts(t,x){
   else if(eb?.access==='public')opts.push({url:en?.ia?`https://archive.org/details/${encodeURIComponent(en.ia)}`:eb.ia?`https://archive.org/details/${encodeURIComponent(eb.ia)}`:`https://openlibrary.org${key}`,l:'Read Free Online',i:'book'});
   if(lvx)opts.push({url:`https://archive.org/search?query=${encodeURIComponent(`${look.title.split(':')[0]} ${au}`.trim())}&and[]=collection%3A%22librivoxaudio%22`,l:'Listen Free',i:'head'});
   if(!gut&&eb?.access==='borrowable')opts.push({url:en?.ed?`https://openlibrary.org/books/${encodeURIComponent(en.ed)}`:`https://openlibrary.org${key}`,l:'Borrow Free on Open Library',i:'book'});
-  if(S.settings.libby)opts.push({url:`https://libbyapp.com/search/${encodeURIComponent(S.settings.libby)}/search/query-${encodeURIComponent(look.title)}/page-1`,l:'Find at Your Library',i:'pin'});else
-  opts.push({url:t?.isbn?`https://search.worldcat.org/search?q=bn:${encodeURIComponent(t.isbn)}`:`https://search.worldcat.org/search?q=${encodeURIComponent(`ti:${look.title}${au?` au:${au}`:''}`)}`,l:'Find at Your Library',i:'pin'});
+  // your library: Libby (ebooks, audiobooks) and your library's own catalog (print, Dec 2); WorldCat when neither is set
+  const cat=S.settings.catalog&&/^https?:\/\//i.test(S.settings.catalog)?S.settings.catalog.replace(/readingember/i,encodeURIComponent(`${look.title.split(':')[0]} ${au}`.trim())):null,both=!!(S.settings.libby&&cat);
+  if(S.settings.libby)opts.push({url:`https://libbyapp.com/search/${encodeURIComponent(S.settings.libby)}/search/query-${encodeURIComponent(look.title)}/page-1`,l:both?'Find on Libby':'Find at Your Library',i:'pin'});
+  if(cat)opts.push({url:cat,l:both?'Find in Your Library’s Catalog':'Find at Your Library',i:'pin'});
+  if(!S.settings.libby&&!cat)opts.push({url:t?.isbn?`https://search.worldcat.org/search?q=bn:${encodeURIComponent(t.isbn)}`:`https://search.worldcat.org/search?q=${encodeURIComponent(`ti:${look.title}${au?` au:${au}`:''}`)}`,l:'Find at Your Library',i:'pin'});
   opts.buy={url:`https://bookshop.org/search?keywords=${encodeURIComponent(t?.isbn||`${look.title} ${au}`.trim())}`,l:'Buy'};
   return opts;
 }
@@ -3503,7 +3506,7 @@ function getLine(t,x){
   const opts=getOpts(t,x);if(!opts)return '';
   const [first,...rest]=opts;rest.push(opts.buy);
   // Libby is set in Account Settings; until it is, a quiet pointer under the links (× hides it for good)
-  const lh=!S.settings.libby&&!S.settings.libbyHintOff&&opts.some(o=>o.l==='Find at Your Library')?`<div class="libby-hint xs muted"><span>Use Libby? <button class="link-btn sm" data-act="libbySet" style="padding:0 2px;display:inline">Set your library</button> so Find at Your Library opens it.</span><button class="icon-btn lh-x" data-act="libbyHide" aria-label="Don’t show this again">${ic('x')}</button></div>`:'';
+  const lh=!S.settings.libby&&!S.settings.catalog&&!S.settings.libbyHintOff&&opts.some(o=>o.l==='Find at Your Library')?`<div class="libby-hint xs muted"><span>Use Libby? <button class="link-btn sm" data-act="libbySet" style="padding:0 2px;display:inline">Set your library</button> so Find at Your Library opens it.</span><button class="icon-btn lh-x" data-act="libbyHide" aria-label="Don’t show this again">${ic('x')}</button></div>`:'';
   return `<div class="get"><span class="sr-only">Get this book: </span>${getOne(first,'btn btn-ghost sm')}<span class="get-more xs">${rest.map(o=>getOne(o,o.act?'link-btn sm':'get-a')).join('<span aria-hidden="true"> · </span>')}</span></div>${lh}`;
 }
 /* Discover cards: just the best option, with its icon. Buy and the rest are in the book's details. */
@@ -6643,6 +6646,8 @@ function acctOpen(){acct={name:S.me.name,full:S.me.fullName||'',color:S.me.color
   <label class="f"><span>Full Name <span class="sub">(optional, private)</span></span><input class="inp" id="acctFull" maxlength="120" autocomplete="name" value="${esc(acct.full)}" placeholder="For example, Riley Emberton"></label>
   <label class="f"><span>My Library on Libby <span class="sub">(optional, only you see it)</span></span><input class="inp" id="acctLibby" maxlength="200" autocomplete="off" value="${esc(S.settings.libby||'')}" placeholder="For example, idl"></label>
   <span class="xs muted" style="margin-top:-6px">Find at Your Library then opens a Libby search at your library. On <a href="https://libbyapp.com/" target="_blank" rel="noopener">libbyapp.com</a>, choose your library and copy the short name after /library/ in the address (libbyapp.com/library/<b>idl</b>), or paste the whole address.</span>
+  <label class="f"><span>My Library’s Catalog <span class="sub">(optional, for print books, only you see it)</span></span><input class="inp" id="acctCatalog" type="url" maxlength="500" autocomplete="off" value="${esc(S.settings.catalog||'')}" placeholder="Paste the address of a search for readingember"></label>
+  <span class="xs muted" style="margin-top:-6px">On your library’s website, search the catalog for the word <b>readingember</b>, then copy the address of the results page and paste it here. Find at Your Library then searches your catalog for the book.</span>
   ${window.RR_ACCT_EXTRA?RR_ACCT_EXTRA():''}
   <div class="err" id="acctErr" role="alert"></div></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="acctClose">Cancel</button><button type="submit" class="btn btn-primary" id="acctSave">Save Changes</button></div></form>`;
@@ -6651,10 +6656,14 @@ function acctOpen(){acct={name:S.me.name,full:S.me.fullName||'',color:S.me.color
     if(!name)return er('Enter the name your groups will see.');
     const lr=document.getElementById('acctLibby').value.trim(),lk=(lr.match(/libbyapp\.com\/(?:library|search)\/([a-z0-9-]+)/i)?.[1]||lr).toLowerCase();
     if(lk&&!/^[a-z0-9-]{2,40}$/.test(lk))return er('Enter your library’s short Libby name, like idl, or paste its libbyapp.com address.');
+    const cu=document.getElementById('acctCatalog').value.trim();
+    if(cu&&!/^https?:\/\/[^\s]+$/i.test(cu))return er('Paste your catalog’s address, starting with https://.');
+    if(cu&&!/readingember/i.test(cu))return er('That address doesn’t include readingember. Search your catalog for the word readingember, then copy the address of the results page.');
     const btn=document.getElementById('acctSave');btn.disabled=true;
     try{if(window.RR_SAVE_PROFILE){const m=await RR_SAVE_PROFILE({name,full,color:acct.color,photo:acct.photo});if(m){er(m);return}}}finally{btn.disabled=false}
     Object.assign(S.me,{name,color:acct.color});if(acct.photo)S.me.photo=acct.photo;else delete S.me.photo;if(full)S.me.fullName=full;else delete S.me.fullName;
     if(lk)S.settings.libby=lk;else delete S.settings.libby;
+    if(cu)S.settings.catalog=cu;else delete S.settings.catalog;
     save();d.close();render();if(bookDlg.open)renderBD(true);toast('Account settings saved.')}}
 function acctPic(){const el=document.getElementById('acctPic');if(!el)return;const ph=acct.photo,init=esc((document.getElementById('acctName')?.value||acct.name||'?')[0]||'?');
   el.innerHTML=`<div class="acct-pic"><span class="avatar acct-av" style="background:${ph?`url('${ph}') center/cover no-repeat, ${acct.color}`:acct.color}">${ph?'':init}</span>
