@@ -3129,6 +3129,19 @@ function shareSelView(){
   <div class="sel-grid">${owned.map(t=>{const on=lib.sel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-sel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span><span class="xs share-st ${shared(t)?'is-sh':''}">${shared(t)?`${ic('users')}Shared`:`${ic('lock')}Only Me`}</span></span></label>`}).join('')}</div>
   <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span><button class="link-btn sm" data-act="shareAll" data-v="${n===owned.length?0:1}">${n===owned.length?'Clear':'Select All'}</button><span class="sel-acts"><button class="btn btn-primary sm" data-act="shareGo" data-v="1" ${n?'':'disabled'}>Share in Library</button><button class="btn btn-ghost sm" data-act="shareGo" data-v="0" ${n?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="shareSel">Done</button></span></div>`;
 }
+/* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
+   didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
+const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
+const gselHeld=t=>S.copies.filter(c=>c.titleId===t.id&&c.owner==='me'&&!c.private).every(copyHasCommitment);   // on loan or requested: stays shared for now
+function groupSelView(list){
+  const mine=list.filter(myShared),pick=mine.filter(t=>lib.gsel.has(t.id)),held=pick.filter(gselHeld),go=pick.length-held.length,G=esc(GN());
+  return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Your Books in the ${G} Library</h3><p class="small muted" style="margin:2px 0 0">Select the ones to keep private. They leave the ${G} Library; your reading stays yours. Other members’ books can’t be selected.</p></div></div>
+  ${mine.length?`<div class="sel-grid" style="padding-bottom:180px">${mine.map(t=>{const on=lib.gsel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-gsel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span><span class="xs share-st is-sh">${ic('users')}Shared${gselHeld(t)?' · on loan or requested':''}</span></span></label>`}).join('')}</div>`
+    :`<p class="small muted">None of your books match. Clear the search or filters to see them all.</p>`}
+  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${pick.length}</b> selected</span>${mine.length?`<button class="link-btn sm" data-act="gselAll" data-v="${pick.length===mine.length?0:1}">${pick.length===mine.length?'Clear':'Select All'}</button>`:''}
+    ${pick.length?`<span class="xs muted gsel-prev" role="status">${go?`${go} book${go===1?'':'s'} will leave the ${G} Library.`:''}${held.length?` ${held.map(t=>esc(t.title)).join(', ')} ${held.length===1?'is':'are'} on loan or requested, so ${held.length===1?'it stays':'they stay'} shared for now.`:''}</span>`:''}
+    <span class="sel-acts"><button class="btn btn-primary sm" data-act="gselGo" ${go?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="gselOff">Done</button></span></div>`;
+}
 function setShared(ids,on){
   let n=0;S.copies.forEach(c=>{if(c.owner==='me'&&ids.includes(c.titleId)){const was=!c.private;if(on){if(!was)n++;delete c.private}else{if(was)n++;c.private=true}}});return n;
 }
@@ -3139,7 +3152,8 @@ function libResults(){
   const gs=(lib.tab==='mybooks'?[['status','Status'],['year','Year Finished'],['month','Month Finished'],['week','Week Finished']]:[]).concat([['alpha','Title'],['author','Author'],['genre','Genre']]);
   const fgrid=!shelf&&lib.tab==='mybooks'&&lib.sort==='finished';
   if(lib.sel&&lib.tab==='mybooks'&&!S.settings.solo)return shareSelView();
-  const head=`<div class="lib-count"><span class="small muted">${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&!S.settings.solo&&S.copies.some(c=>c.owner==='me')?`<button class="btn btn-ghost sm" data-act="shareSel">${ic('users')}Choose Books to Share</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
+  if(lib.gsel&&lib.tab==='family'&&!S.settings.solo)return groupSelView(list);
+  const head=`<div class="lib-count"><span class="small muted">${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&!S.settings.solo&&S.copies.some(c=>c.owner==='me')?`<button class="btn btn-ghost sm" data-act="shareSel">${ic('users')}Choose Books to Share</button>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
   const upTop=lib.tab==='mybooks'&&lib.mb==='want'&&!lib.q.trim()&&!nFilters()?upNextPanel():'';
   if(!list.length)return upTop+head+libEmpty();
   if(lib.tab==='family'){const nd=shareNudge();if(nd)return nd+head+(shelf?shelfView(list):`<div class="lib-grid">${list.map(t=>lcard(t,'')).join('')}</div>`)}
@@ -3155,7 +3169,7 @@ function libraryView(){
   const disc=lib.tab==='discover',tools=!disc;
   const H={family:[`${esc(GN())} Library`,`Books everyone in ${esc(GN())} can borrow and read.`],mybooks:['My Books','Every book connected to you, from To Read to Finished.'],discover:['Discover','Books you might like, why each one is here, and where to get it.']}[lib.tab];
   return `<div class="lib">
-  <div class="lib-h" data-tour="library"><div><h1 class="page-h">${H[0]}</h1><p class="muted" style="margin:4px 0 0">${H[1]}</p></div><span class="lib-acts">${S.settings.solo?'':`<button class="btn btn-ghost" data-act="recPick">${ic('send')}Recommend a Book</button>`}<button class="btn btn-primary" data-act="addBook">${ic('plus')}Add a Book</button></span></div>
+  <div class="lib-h" data-tour="library"><div><h1 class="page-h">${H[0]}</h1><p class="muted" style="margin:4px 0 0">${H[1]}</p></div><span class="lib-acts">${S.settings.solo?'':`<button class="btn btn-ghost" data-act="recPick">${ic('send')}Recommend a Book</button>`}<button class="btn ${lib.gsel&&lib.tab==='family'||lib.sel&&lib.tab==='mybooks'?'btn-ghost':'btn-primary'}" data-act="addBook">${ic('plus')}Add a Book</button></span></div>
   <div class="tabs" role="tablist" aria-label="Library sections">${tabs.map(([k,l])=>`<button class="tab" role="tab" id="tab-lib-${k}" aria-controls="libPanel" tabindex="${lib.tab===k?0:-1}" data-tour="lib-${k}" aria-selected="${lib.tab===k}" data-act="libTab" data-v="${k}">${l}${k==='discover'&&toMe?` <span class="tab-n" aria-label="${toMe} recommended to you">${toMe}</span>`:''}</button>`).join('')}</div><div role="tabpanel" id="libPanel" aria-labelledby="tab-lib-${lib.tab}">
   ${disc?discoverBody():''}
   ${lib.tab==='mybooks'?mbChips():''}
@@ -4679,6 +4693,7 @@ document.addEventListener('change',e=>{
   if(e.target.dataset?.nswhen!==undefined&&ns){ns.w=e.target.value;nsRender();return}
   if(e.target.dataset?.nsone){noSugSet(e.target.dataset.nsone,e.target.checked);save();return}
   if(e.target.dataset?.ns&&ns){const id=e.target.dataset.ns;if(e.target.checked)ns.sel.add(id);else ns.sel.delete(id);const c=document.querySelector('#nsDlg .ns-tools .muted');if(c)c.textContent=`${nsBooks().filter(t=>ns.sel.has(t.id)).length} left out`;return}
+  if(e.target.dataset?.gsel&&lib.gsel){const id=e.target.dataset.gsel;if(e.target.checked)lib.gsel.add(id);else lib.gsel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(e.target.dataset?.sel){const id=e.target.dataset.sel;if(e.target.checked)lib.sel.add(id);else lib.sel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(gi&&gi.items&&(e.target.name==='grOld'||e.target.name==='grShare')){gi[e.target.name==='grOld'?'old':'share']=e.target.value;const y=document.querySelector('.gr-list')?.scrollTop;renderAdd();document.querySelector(`[name=${e.target.name}][value=${e.target.value}]`)?.focus();return}
   if(gi&&gi.items&&e.target.dataset?.grshare!=null){const i=+e.target.dataset.grshare;if(e.target.checked)gi.pick.add(i);else gi.pick.delete(i);return}
@@ -6929,7 +6944,7 @@ document.addEventListener('click',e=>{
     case 'awSave':{const n=document.getElementById('awName').value.trim(),to=document.getElementById('awTo').value,note=document.getElementById('awNote').value.trim();if(!n){document.getElementById('awErr').textContent='Give the award a name.';break}
       if(to==='me'){S.trophies.push({id:'aw'+uid(),name:n,desc:note||'Special award',date:today(),tier:'trophy',icon:'trophy',hue:'purple'});post('award','added an award to their Trophy Wall:',n)}else{S.awardsGiven.push({id:uid(),to,name:n,note,date:today()});if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'award',text:`gave ${nameOf(to)} an award:`,book:n,ts:Date.now(),r:{}})}
       save();chDlg.close();toast(to==='me'?`Added ${n} to your Trophy Wall.`:`Gave ${nameOf(to)} the award ${n}.`);break}
-    case 'libTab':lib.tab=a.dataset.v;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha')lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
+    case 'libTab':lib.tab=a.dataset.v;lib.gsel=null;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha')lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
     case 'mbChip':lib.mb=lib.mb===a.dataset.v&&a.dataset.v!=='all'?'all':a.dataset.v;   // clicking the chip that's on turns it off (back to All)
       if(lib.mb==='finished'){if(lib.sort==='title')lib.sort='finished';if(lib.group==='status')lib.group='year'}else{if(lib.sort==='finished')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='status'}refreshLib();break;
     case 'recView':lib.rv=a.dataset.v;render();window.scrollTo(0,0);break;
@@ -7150,6 +7165,13 @@ document.addEventListener('click',e=>{
     case 'shNudge':{if(a.dataset.v==='off')S.settings.shareNudgeOff=true;else S.settings.shareNudgeAt=Date.now();save();refreshLib();toast(a.dataset.v==='off'?'Got it. That reminder won’t show again.':'We’ll remind you in a month.');break}
     case 'shareSel':lib.sel=lib.sel?null:new Set();refreshLib();if(!lib.sel)window.scrollTo(0,0);break;
     case 'shareAll':{const owned=S.titles.filter(t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me')).map(t=>t.id);lib.sel=new Set(a.dataset.v==='1'?owned:[]);refreshLib();break}
+    case 'gselOn':lib.gsel=new Set();refreshLib();break;
+    case 'gselOff':lib.gsel=null;refreshLib();break;
+    case 'gselAll':{lib.gsel=new Set(a.dataset.v==='1'?libTitles().filter(myShared).map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
+    case 'gselGo':{const ts=[...lib.gsel].map(titleById).filter(t=>t&&myShared(t)),snap=snapshot();let n=0;
+      for(const t of ts){let did=false;S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me'&&!c.private&&!copyHasCommitment(c)){c.private=true;did=true}});if(did)n++}
+      lib.gsel=null;save();refreshLib();
+      toast(n?`${n} book${n===1?' is':'s are'} now private and no longer in the ${GN()} Library.`:'Nothing changed: those books are on loan or requested.',n?restoreTo(snap):null);break}
     case 'shareGo':{const on=a.dataset.v==='1',ids=[...lib.sel],snap=snapshot(),n=setShared(ids,on);if(on&&n)post('library',`added ${n} book${n===1?'':'s'} to the group library`);lib.sel=new Set();save();refreshLib();
       toast(n?(on?`Shared ${n} book${n===1?'':'s'} in the ${GN()} Library.`:`${n} book${n===1?' is':'s are'} now private.`):(on?'Those books were already shared.':'Those books were already private.'),n?restoreTo(snap):null);break}
     case 'gsFind':drawNew();if(!logDlg.open)logDlg.showModal();setTimeout(()=>document.getElementById('newQ')?.focus(),30);break;
