@@ -3644,7 +3644,7 @@ function dcard(it){
   const main=wa?wa.btn:`<button class="btn btn-primary sm" data-act="discWant" data-k="${esc(k)}">Add to To Read</button>`;
   const open=t?`data-act="openTitle" data-id="${t.id}" data-tab="about"`:`data-act="discOpen" data-k="${esc(k)}"`;
   const nfm=it.rule==='toread'?'':it.rule==='rec'?`<button class="dc-nfm" data-act="dismissRec" data-id="${t.id}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`:`<button class="dc-nfm" data-act="discHide" data-k="${esc(k)}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`;
-  const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Already Read It: ${esc(look.title)}">Already Read It</button>`:'';   // James, Dec 2: below Not for Me
+  const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Mark as read: ${esc(look.title)}">Read It</button>`:'';   // James, Dec 2: below Not for Me, and just "Read It" on the card
   return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
   <div class="dc-why">${it.reason}</div>${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
 }
