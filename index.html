@@ -3200,7 +3200,7 @@ function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;con
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="bkClose">Cancel</button><button type="button" class="btn ${rm?'btn-del':'btn-primary'}" data-act="bkGo" ${plan&&ok?'':'disabled'}>${rm?'Remove':'Apply'}</button></div></div>`}
 /* Finished in bulk: the date for each book right in the window (James, Dec 3; principle 9). Choices live in bk.dates
    by title so they survive a redraw. */
-function bkDateRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';const y=new Date().getFullYear();
+function bkDateRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';yearsWant(ok.map(x=>x.t.id));const y=new Date().getFullYear();
   return `<div class="dates-list" role="group" aria-label="Finish dates">${ok.map(({t})=>{const r=myReading(t.id),now=r&&(r.status==='reading'||r.status==='paused'),c=bk.dates[t.id]||{mode:'year'};
     return `<div class="dates-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b>${t.author?` <span class="xs muted">${esc(t.author)}</span>`:''}</div>${now?`<span class="xs muted">Finishes today</span>`:`<div class="dates-ctl">
       <span class="dates-in" ${c.mode==='date'?'':'hidden'}><input type="date" class="inp sm" data-bkd max="${today()}" value="${esc(c.d||'')}" aria-label="Date you finished ${esc(t.title)}"></span>
@@ -3460,6 +3460,15 @@ let finDateFor=null;
    published year can be off, so the reader can Save Anyway. Year only: the publication month isn't known. */
 const pubYear=tid=>+(titleById(tid)?.year)||0;
 const preYear=(tid,date)=>{const y=pubYear(tid);return y&&date&&+String(date).slice(0,4)<y?y:0};
+/* Titles matched to Open Library before years were saved have no year, so it's fetched when a finish date might be
+   typed: the book window, Read It, Edit Reading, Add Date, and the bulk date rows. Once per title per session. */
+const yearAsk={};
+async function yearWant(t){if(!t||t.year||navigator.onLine===false||yearAsk[t.id])return;yearAsk[t.id]=1;
+  try{if(!t.olKey){const d=await olCoverFor(t,false),m=d?.m||d?.c;   // not matched yet: the same lookup as the background pass
+      if(m){olSave(t,{key:m.key,authorKeys:(m.author_key||[]).slice(0,2),ebook:olEbook(m),...olFree(m)});if(m.first_publish_year&&!t.year&&t.olKey===m.key)t.year=m.first_publish_year;save()}return}
+    const r=await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent('key:'+t.olKey)}&fields=key,first_publish_year&limit=1`,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});if(!r.ok)return;
+    const d=(await r.json()).docs?.[0];if(d&&d.key===t.olKey&&d.first_publish_year&&!t.year){t.year=d.first_publish_year;save()}}catch(e){}}
+async function yearsWant(ids){for(const id of ids.slice(0,40)){const t=titleById(id);if(t&&!t.year&&!yearAsk[t.id]){await yearWant(t);await new Promise(r=>setTimeout(r,250))}}}
 const preMsg=(tid,y)=>`${titleById(tid)?.title||'This book'} was published in ${y}. Check the date, or tap Save Anyway.`;
 const finUnknown=b=>finDateFor===b.id?`<span class="fin-date"><input type="date" class="inp sm" data-finish-date name="finishOn" max="${today()}" aria-label="Finish date for ${esc(b.title)}"><button class="btn btn-primary sm" data-act="finDateSave" data-book="${b.id}">Save</button><button class="link-btn sm" data-act="finDateOpen" data-book="">Cancel</button></span>`
   :`Finished · date unknown <button class="link-btn sm fin-add" data-act="finDateOpen" data-book="${b.id}">Add Date</button>`;
@@ -3800,7 +3809,7 @@ function nextMore(tid){
    was recorded, with Undo. */
 document.addEventListener('input',e=>{if(e.target.matches?.('[data-finish-date]'))e.target.closest('.fin-date')?.querySelector('.pre-warn')?.remove()});
 document.addEventListener('input',e=>{if(e.target.id==='nxNote'&&nextDone&&nextDone.readIt){const id=nextDone.tid,v=e.target.value;if(v.trim())S.notes[id]=v;else delete S.notes[id];save()}});   // Read It's note is the book note
-function openReadIt(b,undo,ask){if(!b)return;openNextDlg(b,undo);nextDone.readIt=true;nextDone.post=true;nextDone.when=ask?null:b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
+function openReadIt(b,undo,ask){if(!b)return;yearWant(titleById(b.titleId));openNextDlg(b,undo);nextDone.readIt=true;nextDone.post=true;nextDone.when=ask?null:b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
 const finText=b=>b.finished?(b.finPrec==='month'?`${MONF[+b.finished.slice(5,7)-1]} ${b.finished.slice(0,4)}`:b.finPrec==='year'?b.finished.slice(0,4):fmtDateY(b.finished)):'';
 /* a recent finish (today or in the last two weeks, an exact day) can be shared like any finish; older ones never are */
 const nxRecent=b=>!!(b&&b.finished&&!b.finPrec&&daysBetween(b.finished,today())<=14&&!S.settings.solo&&S.settings.share);
@@ -4043,7 +4052,7 @@ function bdTabFor(id,el){
   const r=myReading(id);if(r&&['reading','paused','finished','dnf'].includes(r.status))return 'mine';
   if(copiesOf(id).some(c=>c.owner==='me'))return 'copies';
   return 'about'}
-function openTitle(id,tab){bd={id,tab:tab||bdTabFor(id),rec:false,lend:null,addCopy:false,reqNote:null,descOpen:false};const t0=titleById(id);descWant(t0,true);if(t0&&(!t0.olKey||t0.descTried>Date.now()-COVER_RETRY))gbWant(t0);renderBD();if(!bookDlg.open){bookDlg.showModal();descFit()}}
+function openTitle(id,tab){yearWant(titleById(id));bd={id,tab:tab||bdTabFor(id),rec:false,lend:null,addCopy:false,reqNote:null,descOpen:false};const t0=titleById(id);descWant(t0,true);if(t0&&(!t0.olKey||t0.descTried>Date.now()-COVER_RETRY))gbWant(t0);renderBD();if(!bookDlg.open){bookDlg.showModal();descFit()}}
 function copyRow(c){
   const mine=c.owner==='me',ph=c.format==='physical';
   let act='';
@@ -7231,7 +7240,7 @@ document.addEventListener('click',e=>{
     // Quiet, like Not for Me: the line in the window confirms it and offers Undo.
     case 'readIt':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot(),r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();renderBD();openReadIt(r,restoreTo(snap));break}
     case 'readItUndo':{const b=undoableQuickRead(a.dataset.id);if(!b){toast('This reading has been saved or changed. Use Edit Reading to update it.');break;}S.books=S.books.filter(x=>x.id!==b.id);quickReadUndo.delete(a.dataset.id);save();refreshLib();break;}
-    case 'finDateOpen':finDateFor=a.dataset.book||null;refreshLib();if(finDateFor)setTimeout(()=>[...document.querySelectorAll('[data-finish-date]')].find(x=>x.getClientRects().length)?.focus(),30);break;
+    case 'finDateOpen':finDateFor=a.dataset.book||null;if(finDateFor)yearWant(titleById(book(finDateFor)?.titleId));refreshLib();if(finDateFor)setTimeout(()=>[...document.querySelectorAll('[data-finish-date]')].find(x=>x.getClientRects().length)?.focus(),30);break;
     case 'logAnyway':logForm.dataset.anyway=a.dataset.v||'';logForm.requestSubmit();break;
     case 'finDateSave':{const b=book(a.dataset.book),v=a.closest('.fin-date')?.querySelector('[data-finish-date]')?.value;if(!b||!v)break;if(!validReadingDate(v)){toast('Choose a valid date that isn’t in the future.');break}if(b.started&&v<b.started){toast('The finish date cannot be before the start date.');break}
       {const py=preYear(b.titleId,v),box=a.closest('.fin-date');if(py&&!a.dataset.anyway){box.querySelector('.pre-warn')?.remove();box.insertAdjacentHTML('beforeend',`<span class="pre-warn xs" role="alert">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="finDateSave" data-book="${b.id}" data-anyway="1">Save Anyway</button></span>`);break}}
@@ -7544,7 +7553,7 @@ let oneFrom='log';
 const _openLog=openLog,_drawLog=drawLog;
 openLog=function(...a){oneFrom='log';return _openLog(...a)};
 openEdit=function(id){
-  const b=book(id);if(!b)return;
+  const b=book(id);if(!b)return;yearWant(titleById(b.titleId));
   oneFrom='edit';startSetupDone.add(b);
   if(b.format==='unknown')b.format='print',b._fmtWasUnknown=true;
   drawLog(b);logDlg.showModal();
