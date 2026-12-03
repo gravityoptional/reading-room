@@ -1261,7 +1261,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
   .dc-scroll.dc-wrap{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;overflow:visible;margin:0;padding:0}
 }
 /* Lean card pieces */
-.dc-quiet{position:absolute;top:10px;right:10px;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.dc-quiet .dc-nfm{position:static;text-align:right;line-height:1.25}.dc-quiet .dc-ari{max-width:62px;white-space:normal}.bd-reacts{margin:0 0 8px 46px}
+.dc-quiet{position:absolute;top:10px;right:10px;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.dc-quiet .dc-nfm{position:static;text-align:right;line-height:1.25}.dc-quiet .dc-ari{max-width:none;white-space:nowrap}.bd-reacts{margin:0 0 8px 46px}
 .dc-nfm{position:absolute;top:10px;right:10px;z-index:1;border:0;background:none;padding:6px;margin:-4px -6px;font-size:12px;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--text-2) 50%,transparent)}
 .dc-nfm:hover{color:var(--text)}
 /* Ghost card after Not for Me: faded in place, with Hidden · Undo, until the row closes up. */
@@ -1274,6 +1274,8 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 @media (prefers-reduced-motion:no-preference){.dc-ghost>:not(.dc-ghost-bar){transition:opacity .2s}}
 /* Narrow phones: no room beside the cover, so Not for Me sits under the reason line instead. */
 @media (max-width:400px){.dc-nfm{position:static;align-self:flex-start;margin-top:-2px}.dc-quiet{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-self:flex-start;align-items:center}.dc-quiet .dc-ari{max-width:none}}
+/* a narrow card at any window width (about 1100 px has five across) gets the phone layout, so Not for Me and I've Read It sit below the cover instead of over it */
+.dc-card{container-type:inline-size}@container (max-width:200px){.dc-quiet{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-self:flex-start;align-items:center}.dc-quiet .dc-nfm{align-self:flex-start;margin-top:-2px}}
 .dc-why i,.nx-q i{font-style:italic}
 .dc-get{align-self:end;min-width:0}
 .dc-get-a{display:inline-flex;align-items:flex-start;gap:5px;border:0;background:none;padding:0;text-align:left;color:var(--primary);font-weight:600;font-size:12.5px;line-height:1.3;text-decoration:none}
@@ -2276,7 +2278,7 @@ function tourSteps(mode){
     {id:'log',page:'dashboard',sel:'[data-tour=log]',title:'Log Reading and the Timer',text:()=>'Log Reading records pages or minutes in a few seconds. Start Timer counts the minutes while you read, then logs them for you.'},
     {id:'current',page:'dashboard',sel:'[data-tour=current]',title:'Currently Reading',text:()=>noBooks()?'Books you’re reading will show up here, each with its progress, finish estimate, and its own Log Reading button.':'Each book you’re reading shows its progress, finish estimate, and its own Log Reading button.'},
     {id:'queue',page:'dashboard',sel:'[data-tour=queue]',title:'Reading Queue',text:()=>`${upList().length?'Your next few books, in order.':'Your next few books will line up here, in order.'} Add up to 10 from your To Read list with Add to Reading Queue, and use the arrows there to put them in order. The first one also appears in Currently Reading, so you always know what’s next.`},
-    {id:'nextread',page:'dashboard',sel:'[data-tour=nextread]',soft:true,title:'Your Next Read',text:()=>`${document.querySelector('[data-tour=nextread]')?.offsetParent?'When you’re between books, or just finished one, up to three picks show up here, each with why it’s here and where to get it.':'When you’re between books, or just finished one, up to three picks show up on your dashboard, each with why it’s here and where to get it.'} Finish a book and What’s Next? shows the next book in your Reading Queue first.`},
+    {id:'nextread',page:'dashboard',sel:'[data-tour=nextread]',soft:true,title:'Next Read',text:()=>`${document.querySelector('[data-tour=nextread]')?.offsetParent?'When you’re between books, or just finished one, up to three picks show up here, each with why it’s here and where to get it.':'When you’re between books, or just finished one, up to three picks show up on your dashboard, each with why it’s here and where to get it.'} Finish a book and What’s Next? shows the next book in your Reading Queue first.`},
     {id:'activity',cond:!solo,page:'dashboard',sel:'[data-tour=activity]',title:'Group Activity',text:()=>'What your group is reading and finishing. Cheer people on with a reaction. Only members who share appear here.'},
     {id:'library',page:'library',tab:solo?'mybooks':'family',sel:'[data-tour=library]',title:'Your Library',text:()=>`${solo?'My Books holds every book connected to you, from To Read to Finished.':`My Books holds every book connected to you, and the ${G} Library shows what everyone owns.`} Add a Book searches by title, author, or ISBN.${S.books.length?'':' Books you add will show up here.'} Tap any book, wherever you see it, to open it: from there you can start or log reading, change its status, rate it, add notes, add your copy${solo?', or edit its details':', edit its details, recommend it to someone, or ask to borrow it'}.`},
     {id:'discover',page:'library',tab:'discover',sel:'[data-tour=lib-discover]',title:'Discover',text:()=>'Discover, a tab in your Library, suggests books you might like, says why, and shows where to get each one.'},
@@ -2445,7 +2447,7 @@ function heroDash(){
     <div class="hero2-acts" data-tour="log">${S.timer?timerBox():`<button class="btn btn-primary btn-big" data-act="log">${ic('book')}Log Reading</button><button class="btn btn-ghost btn-big" data-act="startTimer">${ic('clock')}Start Timer</button>`}</div>
     <div class="hero2-quick" role="group" aria-label="Shortcuts"><button data-act="log" data-focus="end">${ic('book')}Log Pages</button><button data-act="log" data-focus="minutes">${ic('clock')}Log Time</button><button data-act="log" data-focus="audio">${ic('head')}Log Audiobook</button><button data-act="editGoal">${ic('pencil')}Edit Goal</button></div>
   </div>
-  </div>${photo?'':`<button class="hero-photo-btn" data-act="heroPhoto">${ic('image')}Add Your Photo</button>`}</section>`;
+  </div>${photo?'':`<button class="hero-photo-btn" data-act="heroPhoto">${ic('image')}Add My Photo</button>`}</section>`;
 }
 function upNextRow(){
   const L=upList(),show=L.slice(0,4);
@@ -3250,7 +3252,7 @@ const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private)
 const gselHeld=t=>S.copies.filter(c=>c.titleId===t.id&&c.owner==='me'&&!c.private).every(copyHasCommitment);   // on loan or requested: stays shared for now
 function groupSelView(list){
   const mine=list.filter(myShared),pick=mine.filter(t=>lib.gsel.has(t.id)),held=pick.filter(gselHeld),go=pick.length-held.length,G=esc(GN());
-  return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Your Books in the ${G} Library</h3><p class="small muted" style="margin:2px 0 0">Select the ones to keep private. They leave the ${G} Library; your reading stays yours. Other members’ books can’t be selected.</p></div></div>
+  return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">My Books in the ${G} Library</h3><p class="small muted" style="margin:2px 0 0">Select the ones to keep private. They leave the ${G} Library; your reading stays yours. Other members’ books can’t be selected.</p></div></div>
   ${mine.length?`<div class="sel-grid" style="padding-bottom:180px">${mine.map(t=>{const on=lib.gsel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-gsel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span><span class="xs share-st is-sh">${ic('users')}Shared${gselHeld(t)?' · on loan or requested':''}</span></span></label>`}).join('')}</div>`
     :`<p class="small muted">None of your books match. Clear the search or filters to see them all.</p>`}
   <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${pick.length}</b> selected</span>${mine.length&&pick.length<mine.length?`<button class="link-btn sm" data-act="gselAll" data-v="1">Select All</button>`:''}${pick.length?`<button class="link-btn sm" data-act="gselAll" data-v="0">Clear</button>`:''}
@@ -3664,9 +3666,9 @@ function getOpts(t,x){
   if(!gut&&eb?.access==='borrowable')opts.push({url:en?.ed?`https://openlibrary.org/books/${encodeURIComponent(en.ed)}`:`https://openlibrary.org${key}`,l:'Borrow Free on Open Library',i:'book'});
   // your library: Libby (ebooks, audiobooks) and your library's own catalog (print, Dec 2); WorldCat when neither is set
   const cat=S.settings.catalog?catUrl(S.settings.catalog,`${look.title.split(':')[0]} ${au}`.trim()):null,both=!!(S.settings.libby&&cat);
-  if(S.settings.libby)opts.push({url:`https://libbyapp.com/search/${encodeURIComponent(S.settings.libby)}/search/query-${encodeURIComponent(look.title)}/page-1`,l:both?'Find on Libby':'Find at Your Library',i:'pin'});
-  if(cat)opts.push({url:cat,l:both?'Find in Your Library’s Catalog':'Find at Your Library',i:'pin'});
-  if(!S.settings.libby&&!cat)opts.push({url:t?.isbn?`https://search.worldcat.org/search?q=bn:${encodeURIComponent(t.isbn)}`:`https://search.worldcat.org/search?q=${encodeURIComponent(`ti:${look.title}${au?` au:${au}`:''}`)}`,l:'Find at Your Library',i:'pin'});
+  if(S.settings.libby)opts.push({url:`https://libbyapp.com/search/${encodeURIComponent(S.settings.libby)}/search/query-${encodeURIComponent(look.title)}/page-1`,l:both?'Find on Libby':'Find at My Library',i:'pin'});
+  if(cat)opts.push({url:cat,l:both?'Find in My Library’s Catalog':'Find at My Library',i:'pin'});
+  if(!S.settings.libby&&!cat)opts.push({url:t?.isbn?`https://search.worldcat.org/search?q=bn:${encodeURIComponent(t.isbn)}`:`https://search.worldcat.org/search?q=${encodeURIComponent(`ti:${look.title}${au?` au:${au}`:''}`)}`,l:'Find at My Library',i:'pin'});
   opts.buy={url:`https://bookshop.org/search?keywords=${encodeURIComponent(t?.isbn||`${look.title} ${au}`.trim())}`,l:'Buy'};
   return opts;
 }
@@ -3677,7 +3679,7 @@ function getLine(t,x){
   const opts=getOpts(t,x);if(!opts)return '';
   const [first,...rest]=opts;rest.push(opts.buy);
   // Libby is set in Account Settings; until it is, a quiet pointer under the links (× hides it for good)
-  const lh=!S.settings.libby&&!S.settings.catalog&&!S.settings.libbyHintOff&&opts.some(o=>o.l==='Find at Your Library')?`<div class="libby-hint xs muted"><span>Use Libby? <button class="link-btn sm" data-act="libbySet" style="padding:0 2px;display:inline">Set your library</button> so Find at Your Library opens it.</span><button class="icon-btn lh-x" data-act="libbyHide" aria-label="Don’t show this again">${ic('x')}</button></div>`:'';
+  const lh=!S.settings.libby&&!S.settings.catalog&&!S.settings.libbyHintOff&&opts.some(o=>o.l==='Find at My Library')?`<div class="libby-hint xs muted"><span>Use Libby? <button class="link-btn sm" data-act="libbySet" style="padding:0 2px;display:inline">Set your library</button> so Find at My Library opens it.</span><button class="icon-btn lh-x" data-act="libbyHide" aria-label="Don’t show this again">${ic('x')}</button></div>`:'';
   return `<div class="get"><span class="sr-only">Get this book: </span>${getOne(first,'btn btn-ghost sm')}<span class="get-more xs">${rest.map(o=>getOne(o,o.act?'link-btn sm':'get-a')).join('<span aria-hidden="true"> · </span>')}</span></div>${lh}`;
 }
 /* Discover cards: just the best option, with its icon. Buy and the rest are in the book's details. */
@@ -3712,7 +3714,7 @@ function dcard(it){
     return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
     <div class="dc-why">${it.reason}</div><div class="dc-state xs">${esc(line)}</div>${quiet}</div>${st==='finished'||st==='dnf'?`<div class="dc-get"><button class="dc-get-a" data-act="editBook" data-book="${r.id}">${ic('pencil')}Edit</button></div>`:'<div></div>'}<div class="dc-acts">${act}</div></div>`}
   const onTR=it.rule==='rec'&&r&&r.status==='want'?`<div class="dc-state xs">On your To Read</div>`:'';
-  const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Mark as read: ${esc(look.title)}">Read It</button>`:'';   // James, Dec 2: below Not for Me, and just "Read It" on the card
+  const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Mark as read: ${esc(look.title)}">I’ve Read It</button>`:'';   // James, Dec 2: below Not for Me, and just "Read It" on the card
   return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
   <div class="dc-why">${it.reason}</div>${onTR}${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
 }
@@ -3748,12 +3750,12 @@ function recDealt(t){if(!t)return true;if((S.recDone||[]).includes(t.id))return 
   return S.books.some(b=>b.titleId===t.id&&((b.status==='finished'&&((b.finished&&b.finished>=d)||(b.markedOn&&b.markedOn>=d)))||(b.status==='dnf'&&b.dnfOn&&b.dnfOn>=d)))}
 const recsShown=()=>myRecs().filter(r=>!recDealt(titleById(r.titleId)));
 const pastRecs=()=>[...new Set(S.recs.map(r=>r.titleId))].map(titleById).filter(t=>t&&(hiddenT(t)||recDealt(t)));
-const recTools=(n)=>S.settings.solo?'':`<span class="dc-rtools">${(p=>p?`<button class="link-btn sm dc-past" data-act="recView" data-v="past">Past Recommendations (${p})</button>`:'')(pastRecs().length)}<button class="link-btn sm dc-sent" data-act="recView" data-v="from">Sent by Me (${n})</button></span>`;
+const recTools=(n)=>S.settings.solo?'':`<span class="dc-rtools">${(p=>p?`<button class="link-btn sm dc-past" data-act="recView" data-v="past">Past Recommendations (${p})</button>`:'')(pastRecs().length)}<button class="link-btn sm dc-sent" data-act="recView" data-v="from">Sent by You (${n})</button></span>`;
 function discoverBody(){
   discLoad();discIdx={};
   const fromN=new Set(S.recsSent.map(r=>r.titleId)).size,back=`<button class="link-btn sm dc-back" data-act="recView" data-v="disc">${ic('chevL')}Back to Discover</button>`;
   if(lib.rv==='from'&&!S.settings.solo){const shelf=S.settings.libView==='shelf';
-    return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Sent by Me</h2><span class="dc-rtools">${fromN?`<span class="vseg" role="group" aria-label="View"><button aria-pressed="${!shelf}" data-act="libView" data-v="grid">${ic('grid')}Grid</button><button aria-pressed="${shelf}" data-act="libView" data-v="shelf">${ic('shelf')}Shelf</button></span>`:''}</span></div>${fromMe()}</div>`}
+    return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Sent by You</h2><span class="dc-rtools">${fromN?`<span class="vseg" role="group" aria-label="View"><button aria-pressed="${!shelf}" data-act="libView" data-v="grid">${ic('grid')}Grid</button><button aria-pressed="${shelf}" data-act="libView" data-v="shelf">${ic('shelf')}Shelf</button></span>`:''}</span></div>${fromMe()}</div>`}
   if(lib.rv==='past'&&!S.settings.solo){const ps=pastRecs().sort((a,b)=>recDay(b.id).localeCompare(recDay(a.id)));
     const how=t=>{if(hiddenT(t))return ['Not for Me',`<button class="link-btn sm" data-act="discUnhide" data-id="${t.id}">Bring Back</button>`];if((S.recDone||[]).includes(t.id))return ['Cleared',`<button class="link-btn sm" data-act="recUndone" data-id="${t.id}">Bring Back</button>`];
       const b=S.books.filter(x=>x.titleId===t.id&&(x.status==='finished'||x.status==='dnf')).pop();return [b&&b.status==='dnf'?'You set it aside':b&&b.finished?`You finished it · ${finText(b)}`:'You read it','']};
@@ -3780,7 +3782,7 @@ function nextReadStrip(){
   discLoad();// also readies picks for the What's Next window after Mark Finished
   if(readingList().length&&!justFinished())return '';
   const picks=nextPicks();if(!picks.length)return '';
-  return `<section class="card" aria-labelledby="nrH" data-tour="nextread"><div class="card-h"><h2 id="nrH">Your Next Read</h2><button class="more" data-go="discover">See More</button></div><div class="dc-scroll dc-three nr-cards">${picks.map(dcard).join('')}</div><div class="dc-lines nr-lines">${picks.map(drow).join('')}</div></section>`;
+  return `<section class="card" aria-labelledby="nrH" data-tour="nextread"><div class="card-h"><h2 id="nrH">Next Read</h2><button class="more" data-go="discover">See More</button></div><div class="dc-scroll dc-three nr-cards">${picks.map(dcard).join('')}</div><div class="dc-lines nr-lines">${picks.map(drow).join('')}</div></section>`;
 }
 /* After Mark Finished: celebrate, then What's Next? The first book in the Reading Queue comes first, with two
    Discover More picks beside it (the next book in the finished book's series leads, when it isn't queued).
@@ -3823,10 +3825,10 @@ function readItBody(){const b=book(nextDone.bookId),t=titleById(nextDone.tid);if
     :w==='unknown'?`<span class="xs muted">Saved as finished, date unknown. It counts as read, but not toward any year.</span>`
     :`<span class="xs muted">Choose one. If you close without choosing, it’s saved as date unknown.</span>`;
   return `<div class="nx-when"><div class="small" style="font-weight:600">When did you finish?</div><div class="chips" role="group" aria-label="When did you finish?">${seg}</div>${pick}
-    <label class="chk xs nx-post" ${nxRecent(b)?'':'hidden'}><input type="checkbox" data-nxpost ${nextDone.post!==false?'checked':''}> <span>Share with your group <span class="muted">(“finished ${esc(t.title)}” in Group Activity)</span></span></label></div>
-  <div class="nx-rate">${starsFor(b)}<span class="xs muted">Your rating, optional · ${rateWho()}</span></div>
+    <label class="chk xs nx-post" ${nxRecent(b)?'':'hidden'}><input type="checkbox" data-nxpost ${nextDone.post!==false?'checked':''}> <span>Share with my group <span class="muted">(“finished ${esc(t.title)}” in Group Activity)</span></span></label></div>
+  <div class="nx-rate">${starsFor(b)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div>
   <label class="chk xs nx-fav"><input type="checkbox" data-nxfav="${esc(t.id)}" ${isFav(t.id)?'checked':''}> <span>Favorite</span></label>
-  <label class="f nx-note"><span class="small" style="font-weight:600">Your note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" id="nxNote" rows="2" maxlength="5000" placeholder="What you remember about it">${esc(S.notes[t.id]||'')}</textarea></label>
+  <label class="f nx-note"><span class="small" style="font-weight:600">My note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" id="nxNote" rows="2" maxlength="5000" placeholder="What you remember about it">${esc(S.notes[t.id]||'')}</textarea></label>
   <label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`}
 function openNextDlg(b,undo){
   // Undo still works after rating in this window: the reading goes back to how it was when the window opened, then the finish is undone
@@ -3838,7 +3840,7 @@ function openNextDlg(b,undo){
    readers see only the rating. */
 function nxShare(noRate){
   const b=book(nextDone.bookId),t=titleById(nextDone.tid),solo=!!S.settings.solo;if(!b||!t)return '';
-  const rate=`<div class="nx-rate">${starsFor(b)}<span class="xs muted">Your rating, optional · ${rateWho()}</span></div><label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`;
+  const rate=`<div class="nx-rate">${starsFor(b)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div><label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`;
   const froms=solo?[]:[...new Set(S.recs.filter(r=>r.titleId===t.id).map(r=>r.from))];
   const thanked=w=>(S.thanks||[]).some(x=>x.titleId===t.id&&x.to===w);
   const thank=froms.map(w=>`<div class="nx-line">${thanked(w)?`<span class="small muted nx-thanked" tabindex="-1">${ic('check')}Thanks sent to ${esc(nameOf(w))}</span>`:`<span class="small">${esc(nameOf(w))} recommended this.</span><button class="link-btn sm" data-act="nxThank" data-w="${w}">${ic('heart')}Thank ${esc(nameOf(w))}</button>`}</div>`).join('');
@@ -4110,7 +4112,7 @@ function isbnEdition(d){const y=(String(d.publish_date||'').match(/\b(1[5-9]|20)
   const pf=/ebook|e-book|kindle|electronic|audio|cd|mp3/i.test(d.physical_format||'')?'':d.physical_format;   // the format list already says Ebook or Audiobook
   const a=[d.edition_name,pf].filter(Boolean).map(x=>String(x).trim()),b=[pub,y].filter(Boolean).join(', ');return [...a,b].filter(Boolean).join(' · ').slice(0,200)}
 function inlineCopyRow(c={}){return `<div class="inline-copy" data-copy-id="${esc(c.id||'')}" style="display:grid;gap:8px;margin-top:10px"><div class="f2"><label class="f">Copy Format<select class="inp" data-copy-format ${c.id&&copyHasCommitment(c)?'disabled':''}>${Object.entries(FMT).map(([k,l])=>`<option value="${k}" ${(c.format||'physical')===k?'selected':''}>${l}</option>`).join('')}</select></label><label class="f"><span>Edition <span class="sub">(optional)</span></span><input class="inp" data-copy-edition maxlength="200" value="${esc(c.edition||'')}" placeholder="Optional"></label></div>${isbnLook()}${S.settings.solo?'':`<label class="chk xs"><input type="checkbox" data-copy-shared ${c.id?!c.private?'checked':'':shareDefault()?'checked':''}> Show in the ${esc(GN())} Library</label>`}${c.id&&copyHasCommitment(c)?'<span class="xs muted">Format is locked while this copy has a loan, hold, or requests.</span>':''}</div>`}
-function copyAccess(tid){const cs=copiesOf(tid).filter(c=>c.owner==='me');return `<div style="display:flex;justify-content:space-between;align-items:center"><div class="section-t">${cs.length===1?'Your Copy':'Your Copies'}</div><button type="button" class="link-btn sm" data-act="teAddCopy">${ic('plus')}${cs.length?'Another Copy':'I Own a Copy'}</button></div><div class="copy-access">${cs.map(c=>inlineCopyRow(c)).join('')}</div><span class="xs muted">Earlier readings keep their saved editions.</span>`}
+function copyAccess(tid){const cs=copiesOf(tid).filter(c=>c.owner==='me');return `<div style="display:flex;justify-content:space-between;align-items:center"><div class="section-t">${cs.length===1?'My Copy':'My Copies'}</div><button type="button" class="link-btn sm" data-act="teAddCopy">${ic('plus')}${cs.length?'Another Copy':'I Own a Copy'}</button></div><div class="copy-access">${cs.map(c=>inlineCopyRow(c)).join('')}</div><span class="xs muted">Earlier readings keep their saved editions.</span>`}
 function openCopyEdit(id,opener){const c=S.copies.find(c=>c.id===id&&c.owner==='me');if(!c)return;copyEditOpener=opener||document.activeElement;copyEditForm.dataset.id=id;copyEditForm.dataset.originalEdition=c.edition||'';
   copyEditForm.innerHTML=`<div class="dlg-h"><div><h2 id="copyEditTitle">Edit My Copy</h2><p class="small muted">${esc(titleById(c.titleId)?.title||'Book')}</p></div><button type="button" class="icon-btn x" data-act="cpEditClose" aria-label="Close">${ic('x')}</button></div><div class="form"><label class="f">Copy Format<select class="inp" name="copyFormat" ${copyHasCommitment(c)?'disabled':''}>${Object.entries(FMT).map(([k,l])=>`<option value="${k}" ${c.format===k?'selected':''}>${l}</option>`).join('')}</select></label>${copyHasCommitment(c)?'<p class="xs muted">Resolve the loan, hold, or requests before changing this copy’s format or removing it.</p>':''}<label class="f"><span>Edition <span class="sub">(optional)</span></span><input class="inp" name="copyEdition" maxlength="200" value="${esc(c.edition||'')}" placeholder="e.g. Illustrated or revised"></label>${isbnLook()}${S.settings.solo?'':`<label class="chk"><input type="checkbox" name="copyShared" ${c.private?'':'checked'}> Show this copy in the ${esc(GN())} Library</label>`}<p class="xs muted">Changes apply to this copy. Your earlier readings keep their saved editions.</p><div id="copyEditError" class="err" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="cpEditClose">Cancel</button><button type="submit" class="btn btn-primary">Save Copy</button></div></div>`;
   copyEditDlg.showModal();copyEditForm.querySelector('[name=copyEdition]')?.focus();
@@ -4163,7 +4165,7 @@ function bdQuiet(t,r){
   if(hiddenT(t))return `<div class="bd-quiet xs muted">Hidden from your suggestions. <button class="link-btn sm" data-act="discUnhide" data-id="${t.id}">Undo</button></div>`;
   if(r||copiesOf(t.id).some(c=>c.owner==='me'))return '';
   const rec=myRecs().some(x=>x.titleId===t.id);
-  return `<div class="bd-quiet">${rec?'':`<button class="link-btn sm" data-act="discHide" data-k="${esc(k)}">Not for Me</button><span aria-hidden="true" class="muted">·</span>`}<button class="link-btn sm" data-act="readIt" data-id="${t.id}">Read It</button></div>`;
+  return `<div class="bd-quiet">${rec?'':`<button class="link-btn sm" data-act="discHide" data-k="${esc(k)}">Not for Me</button><span aria-hidden="true" class="muted">·</span>`}<button class="link-btn sm" data-act="readIt" data-id="${t.id}">I’ve Read It</button></div>`;
 }
 function renderBD(keepAll){
   const kept=keepAll?bdFields():null,preW=keepAll?bookBody.querySelector('.fin-date .pre-warn')?.outerHTML:null;   // a publication-year warning survives the redraw too
@@ -4226,7 +4228,7 @@ function renderBD0(){
       ${lastNoteBox(r)}
       ${(()=>{const ss=S.sessions.filter(x=>x.bookId===r.id).reverse().sort((a,b)=>(b.date+(b.from||'')).localeCompare(a.date+(a.from||'')));if(!ss.length)return '';
         const row=x=>`<div class="bd-sess"><span class="small">${esc(sessLine(x,r))}${x.note?` <span class="muted">· “${esc(x.note.length>60?x.note.slice(0,60)+'…':x.note)}”</span>`:''}</span><button type="button" class="link-btn sm" data-act="sessEdit" data-id="${x.id}" aria-label="Edit the session on ${esc(fmtDate(x.date))}">Edit</button></div>`;
-        return `<div class="bd-sessions"><div class="small" style="font-weight:600">Your Sessions <span class="muted" style="font-weight:400">${ss.length}</span></div>${ss.map(row).join('')}</div>`})()}
+        return `<div class="bd-sessions"><div class="small" style="font-weight:600">My Sessions <span class="muted" style="font-weight:400">${ss.length}</span></div>${ss.map(row).join('')}</div>`})()}
       ${r.edition?`<div class="small" style="margin-top:10px">Edition: ${esc(r.edition)}</div>`:''}
       ${r.status==='finished'?`<div class="rate"><span class="small">Your Rating <span class="muted">(${rateWho()})</span></span>${starsFor(r)}</div>`
         :r.status==='dnf'?`<div class="rate dnf-why"><span class="small">${r.dnfWhy||r.dnfNote?`Why you stopped: <b>${esc(dnfWhyL(r.dnfWhy)||'')}</b>${r.dnfNote?` “${esc(r.dnfNote)}”`:''}`:'<span class="muted">No reason given for stopping.</span>'}</span><button class="link-btn sm" data-act="dnfEdit" data-book="${r.id}">${r.dnfWhy||r.dnfNote?'Change':'Add a Reason'}</button></div>`:''}`;
@@ -4597,8 +4599,8 @@ function adDetails(){const d=ad.detail,t=d.look,locked=d.existing&&!d.reread,aud
       ${d.status!=='want'&&d.format!=='unknown'&&(audio||!t.pages)?input('adTotal',`${audio?'Audiobook Length (h:mm)':'Number of Pages'} ${opt}`,d.total&&(audio?typeof d.total==='number'?fmtPos(d.total):d.total:d.total),'inputmode="'+(audio?'text':'numeric')+'" '+(audio?'placeholder="h:mm"':'')):''}
       ${progress&&d.format!=='unknown'?input('adPosition',`${d.status==='dnf'?'Stopped at':'Current'} ${audio?'Position (h:mm)':'Page'} ${opt}`,d.pos,'inputmode="'+(audio?'text':'numeric')+'" '+(audio?'placeholder="h:mm"':'')):''}
       ${active?input('adStarted',`Start Date ${opt}`,d.started,`type="date" max="${today()}"`):''}
-      ${d.status==='finished'?`${input('adFinished',`Finish Date ${opt}`,d.finished,`type="date" max="${today()}"`)}<p class="xs muted addb-help">Leave blank for Finished, date unknown.</p><label class="f"><span>Your Rating ${opt}</span><select class="inp" id="adRating"><option value="">Not Rated</option>${Array.from({length:10},(_,i)=>(i+1)/2).map(n=>`<option value="${n}" ${+d.rating===n?'selected':''}>${n} ${n===1?'star':'stars'}</option>`).join('')}</select></label>`:''}
-      ${d.status==='dnf'?`${input('adStopped',`Stopped Date ${opt}`,d.stopped,`type="date" max="${today()}"`)}<fieldset class="addb-reasons" id="adReasons"><legend class="small">Why You Stopped ${opt}</legend>${DNF_WHY.map(([k,l])=>`<label class="chk small"><input type="checkbox" value="${k}" ${d.reasons.includes(k)?'checked':''}> ${l}</label>`).join('')}</fieldset>`:''}
+      ${d.status==='finished'?`${input('adFinished',`Finish Date ${opt}`,d.finished,`type="date" max="${today()}"`)}<p class="xs muted addb-help">Leave blank for Finished, date unknown.</p><label class="f"><span>My Rating ${opt}</span><select class="inp" id="adRating"><option value="">Not Rated</option>${Array.from({length:10},(_,i)=>(i+1)/2).map(n=>`<option value="${n}" ${+d.rating===n?'selected':''}>${n} ${n===1?'star':'stars'}</option>`).join('')}</select></label>`:''}
+      ${d.status==='dnf'?`${input('adStopped',`Stopped Date ${opt}`,d.stopped,`type="date" max="${today()}"`)}<fieldset class="addb-reasons" id="adReasons"><legend class="small">Why I Stopped ${opt}</legend>${DNF_WHY.map(([k,l])=>`<label class="chk small"><input type="checkbox" value="${k}" ${d.reasons.includes(k)?'checked':''}> ${l}</label>`).join('')}</fieldset>`:''}
       ${d.status==='want'?`<label class="chk small"><input id="adQueue" type="checkbox" ${d.queue?'checked':''}> Add to Reading Queue</label>`:''}
       ${readingEditionFields({titleId:d.t?.id,edition:d.readingEdition,editionCopyId:d.readingCopyId},'adReading',d.own)}${d.edFrom&&!d.own&&d.readingEdition===d.edFrom?'<p class="xs muted addb-help">Edition filled in from Open Library using the ISBN you searched. Change it if you like.</p>':''}
       <p class="xs muted addb-help">This adds your reading status, not a reading session.</p></div>`:''}
@@ -4841,7 +4843,7 @@ function gImportBody(){
   if(!gi||!gi.items)return `<div class="form"><div><h3 style="margin:0 0 4px">Import from Goodreads or StoryGraph</h3><p class="small muted" style="margin:0">Bring in your shelves, reading dates, ratings, and the books you own. You’ll see everything before it’s added.</p></div>
     <details class="rt" open><summary class="link-btn sm">From Goodreads</summary><ol class="small" style="margin:6px 0 0;padding-left:20px;display:grid;gap:4px"><li>On Goodreads (on a computer, or the website on your phone), open <b>My Books</b>, then <b>Import and export</b>.</li><li>Choose <b>Export Library</b>, wait for the link, and download the file.</li><li>Choose that file here.</li></ol></details>
     <details class="rt"><summary class="link-btn sm">From StoryGraph</summary><ol class="small" style="margin:6px 0 0;padding-left:20px;display:grid;gap:4px"><li>On StoryGraph, open your profile picture, then <b>Manage Account</b>.</li><li>Under Manage Your Data, choose <b>Export StoryGraph Library</b>, then <b>Generate Export</b>. When it’s ready, download the file.</li><li>Choose that file here.</li></ol></details>
-    <div><button type="button" class="btn btn-primary" data-act="grPick">${ic('library')}Choose Your File</button></div><div class="err" id="grErr" role="alert">${gi&&gi.err?esc(gi.err):''}</div>
+    <div><button type="button" class="btn btn-primary" data-act="grPick">${ic('library')}Choose File</button></div><div class="err" id="grErr" role="alert">${gi&&gi.err?esc(gi.err):''}</div>
     <p class="xs muted" style="margin:0">The file stays on your device; only the books you import are saved.</p></div>`;
   const it=gi.items,news=it.filter(x=>!x.match),olds=it.filter(x=>x.match),owned=it.filter(x=>x.owned&&(!x.match||gi.old==='update'&&!copiesOf(x.match.id).some(c=>c.owner==='me'&&c.format===x.format)));   // copies this import would add
   const st={finished:'Finished',reading:'Currently Reading',want:'To Read',dnf:'Did Not Finish',paused:'Paused'};
@@ -5474,7 +5476,7 @@ function trophyWall(){
 let awEdit=null;
 function givenAwards(){
   const g=[...(S.awardsGiven||[])].sort((a,b)=>b.date.localeCompare(a.date));if(!g.length)return '';
-  return `<section class="aw-given"><h3 class="shelf-l">Awards You’ve Given <span class="count">(${g.length})</span></h3><div class="aw-list">${g.map(w=>awEdit===w.id
+  return `<section class="aw-given"><h3 class="shelf-l">Awards I’ve Given <span class="count">(${g.length})</span></h3><div class="aw-list">${g.map(w=>awEdit===w.id
     ?`<div class="aw-row aw-edit"><span class="avatar" style="background:${avBg(w.to)}">${avInit(w.to)}</span><div class="aw-f"><label class="f"><span class="sub">Award for ${esc(nameOf(w.to))}</span><input class="inp sm" id="awgName" maxlength="60" value="${esc(w.name)}"></label><label class="f"><span class="sub">Note (optional)</span><input class="inp sm" id="awgNote" maxlength="120" value="${esc(w.note||'')}"></label><div class="err" id="awgErr" role="alert"></div><div class="aw-acts"><button class="btn btn-primary sm" data-act="awgSave" data-id="${w.id}">Save</button><button class="btn btn-ghost sm" data-act="awgCancel">Cancel</button></div></div></div>`
     :`<div class="aw-row"><span class="avatar" style="background:${avBg(w.to)}">${avInit(w.to)}</span><div class="aw-t"><div class="small"><b>${esc(w.name)}</b> <span class="muted">to ${esc(nameOf(w.to))}</span></div><div class="xs muted">${fmtDateY(w.date)}${w.note?` · “${esc(w.note)}”`:''}</div></div><span class="aw-acts"><button class="link-btn sm" data-act="awgEdit" data-id="${w.id}">${ic('pencil')}Edit</button><button class="link-btn sm" data-act="awgRemove" data-id="${w.id}">Remove</button></span></div>`).join('')}</div></section>`;
 }
@@ -5581,7 +5583,7 @@ function chCal(c){if(c.mode==='comp'||!c.start||!c.end)return '';const tot=daysB
   const td=today(),got=new Set(contrib(c).live.map(i=>i.date)),lead=(new Date(c.start+'T12:00:00').getDay()+6)%7,cells=[];
   for(let i=0;i<lead;i++)cells.push('<span class="cc-x"></span>');
   for(let i=0;i<tot;i++){const d=addDays(c.start,i),n=+d.slice(8),k=got.has(d)?'cc-on':d>td?'cc-ahead':d===td?'cc-today':'cc-miss';cells.push(`<span class="cc ${k}" title="${fmtDateY(d)}${got.has(d)?' · counted':''}">${n}</span>`)}
-  return `<h3 class="sec-h" style="margin-top:14px">Your Days <span class="muted small">${got.size} of ${c.target||tot}</span></h3><div class="cc-h" aria-hidden="true">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cc-g">${cells.join('')}</div>`}
+  return `<h3 class="sec-h" style="margin-top:14px">My Days <span class="muted small">${got.size} of ${c.target||tot}</span></h3><div class="cc-h" aria-hidden="true">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cc-g">${cells.join('')}</div>`}
 function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.mode==='comp'||!(c.type==='books'||c.type==='list'))return '';const it=chCovers(c),p=chProg(c);
   if(c.type==='list'){const done=new Set(it.map(i=>i.titleId));if(!(c.titleIds||[]).length)return '';
     const draft=cv.coverOrder,ids=draft?.ids||challengeCoverOrder(c,done),selected=ids.indexOf(draft?.selected);
@@ -5597,7 +5599,7 @@ function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.
       if(draft)return `<button type="button" class="cw-reorder-tile" data-act="chOrderSelect" data-id="${esc(id)}" aria-pressed="${id===draft.selected}" aria-label="${esc(`${t.title}, position ${index+1} of ${ids.length}`)}">${cover}<span class="cw-grip" aria-hidden="true"><span>⠿</span></span></button>`;
       return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done.has(id)?', finished':rb?', reading':''}">${cover}</button>`}).join('')}</div>`}
   if(!it.length&&!p.t)return '';const empty=Math.max(0,(p.t||0)-it.length),show=Math.min(empty,12);
-  return `<h3 class="sec-h" style="margin-top:14px">Your Books <span class="muted small">${p.v} of ${p.t}</span></h3><div class="cw">${it.map(i=>`<button type="button" class="cw-b" data-act="openTitle" data-id="${i.titleId}" aria-label="${esc(i.label)}">${libCover(titleById(i.titleId)||{title:i.label},74)}</button>`).join('')}${Array.from({length:show},(_,k)=>`<div class="cw-slot" aria-hidden="true">${it.length+k+1}</div>`).join('')}${empty>show?`<div class="cw-slot cw-rest">+${empty-show} to go</div>`:''}</div>`}
+  return `<h3 class="sec-h" style="margin-top:14px">Counted Books <span class="muted small">${p.v} of ${p.t}</span></h3><div class="cw">${it.map(i=>`<button type="button" class="cw-b" data-act="openTitle" data-id="${i.titleId}" aria-label="${esc(i.label)}">${libCover(titleById(i.titleId)||{title:i.label},74)}</button>`).join('')}${Array.from({length:show},(_,k)=>`<div class="cw-slot" aria-hidden="true">${it.length+k+1}</div>`).join('')}${empty>show?`<div class="cw-slot cw-rest">+${empty-show} to go</div>`:''}</div>`}
 function challengeCoverOrder(c,done=new Set(chCovers(c).map(item=>item.titleId))){
   const ids=listOrder(c);
   if(c.ordered)return ids;
@@ -6265,7 +6267,7 @@ function render(){
 function renderHeader(){
   const solo=!!S.settings.solo;
   document.getElementById('grpName').textContent=solo?'Just Me':GN();
-  document.getElementById('grpMenu').innerHTML=`<h3>Your Groups</h3><button class="link grp-opt" data-act="grpSel" data-v="group" aria-pressed="${!solo}">${ic('users')}<span>${esc(GN())}</span>${solo?'':ic('check')}</button><button class="link grp-opt" data-act="grpSel" data-v="solo" aria-pressed="${solo}">${ic('book')}<span>Just Me</span>${solo?ic('check'):''}</button><div class="xs muted" style="padding:6px 10px 4px">Prototype: Just Me previews what a reader without a group sees.</div>`;
+  document.getElementById('grpMenu').innerHTML=`<h3>My Groups</h3><button class="link grp-opt" data-act="grpSel" data-v="group" aria-pressed="${!solo}">${ic('users')}<span>${esc(GN())}</span>${solo?'':ic('check')}</button><button class="link grp-opt" data-act="grpSel" data-v="solo" aria-pressed="${solo}">${ic('book')}<span>Just Me</span>${solo?ic('check'):''}</button><div class="xs muted" style="padding:6px 10px 4px">Prototype: Just Me previews what a reader without a group sees.</div>`;
   document.getElementById('meAvatar').textContent=avInit('me');
   document.getElementById('meAvatar').style.background=avBg('me');
   document.getElementById('meName').textContent=S.me.name;
@@ -6507,7 +6509,7 @@ function renderNewResults(q){
   const row=(x,src,sub)=>`<button type="button" class="pick" data-act="pickNew" data-src="${src}" data-id="${x.id}">${cover({...x,format:x.format||'print'})}<span><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${esc(x.author)} · ${sub}</span></span></button>`;
   const len=x=>x.format==='unknown'?'Format chosen when you start':x.format==='audio'?(hasLen(x)?`audiobook, ${fmtPos(x.total)}`:'audiobook'):hasLen(x)?`${x.total} pages`:'length not set';
   document.getElementById('newResults').innerHTML=
-    `${upList().filter(hit).length?`<div class="pick-h">Reading Queue</div><div class="pick-list">${upList().filter(hit).map(x=>row(x,'want',len(x))).join('')}</div>`:''}<div class="pick-h">From Your To Read List</div><div class="pick-list">${want.filter(x=>!upList().includes(x)).length?want.filter(x=>!upList().includes(x)).map(x=>row(x,'want',len(x))).join(''):`<div class="xs muted">${q?'No matches.':'Your To Read list is empty.'}</div>`}</div>
+    `${upList().filter(hit).length?`<div class="pick-h">Reading Queue</div><div class="pick-list">${upList().filter(hit).map(x=>row(x,'want',len(x))).join('')}</div>`:''}<div class="pick-h">From My To Read List</div><div class="pick-list">${want.filter(x=>!upList().includes(x)).length?want.filter(x=>!upList().includes(x)).map(x=>row(x,'want',len(x))).join(''):`<div class="xs muted">${q?'No matches.':'Your To Read list is empty.'}</div>`}</div>
      <div class="pick-h">From the ${esc(GN())} Library</div><div class="pick-list">${lib.length?lib.map(x=>row(x,'lib',`${recSet.has(x.id)?'⭐ Recommended for you · ':''}${hasLen(x)?x.total+' pages · ':''}owned by ${ownerNames(x.id)}`)).join(''):`<div class="xs muted">${q?'No matches.':'Nothing else in the group library yet.'}</div>`}</div>`;
   if(S.settings.solo){const h=[...document.querySelectorAll('#newResults .pick-h')].find(x=>/Library$/.test(x.textContent));if(h){h.nextElementSibling?.remove();h.remove()}}
   document.getElementById('newResults').insertAdjacentHTML('beforeend',newOL(new Set([...S.books.filter(x=>['reading','paused','want'].includes(x.status)).map(x=>x.titleId),...lib.map(x=>x.id)])));
@@ -6860,7 +6862,7 @@ function pgvLocal(){const sh=!!S.settings.share;
     activity:sh?S.activity.filter(a=>a.who==='me'&&!a.fromGroup).sort((a,b)=>b.ts-a.ts).slice(0,8).map(a=>({kind:a.kind,text:a.text,book:a.book,extra:a.extra,at:new Date(a.ts).toISOString()})):[],
     readings:sh?S.books.filter(b=>['reading','paused','finished'].includes(b.status)).slice(0,30).map(b=>({title:b.title,status:b.status})):[]}}
 async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=document.createElement('dialog');d.id='pgvDlg';d.setAttribute('aria-labelledby','pgvTitle');document.body.appendChild(d)}
-  const gn=esc(S.group?.name||GN()),head=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="pgvTitle">What Your Group Sees</h2><div class="small muted">You in ${gn}, as other members see you</div></div><button type="button" class="icon-btn x" data-act="pgvClose" aria-label="Close">${ic('x')}</button></div>`;
+  const gn=esc(S.group?.name||GN()),head=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="pgvTitle">What My Group Sees</h2><div class="small muted">You in ${gn}, as other members see you</div></div><button type="button" class="icon-btn x" data-act="pgvClose" aria-label="Close">${ic('x')}</button></div>`;
   d.innerHTML=`<div class="dlg">${head}<div class="form"><p class="small muted" role="status">Checking…</p></div></div>`;if(!d.open)d.showModal();
   let v;try{v=window.RR_PREVIEW_GROUP?await RR_PREVIEW_GROUP():pgvLocal()}catch(e){d.querySelector('.form').innerHTML=`<p class="small">The preview didn’t load. Check your connection and try again.</p>`;return}
   if(v.alone){d.querySelector('.form').innerHTML=`<p class="small">You’re the only member of ${gn} so far, so nobody else sees anything yet.</p><div class="dlg-f"><button type="button" class="btn btn-primary" data-act="pgvClose">Done</button></div>`;return}
@@ -6870,8 +6872,8 @@ async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=docume
   const acts=(v.activity||[]).map(a=>`<li class="pgv-r"><span>${esc(a.text)}${a.book?` <b>${esc(a.book)}</b>`:''}${a.extra?` · ${esc(a.extra)}`:''}<br><span class="xs muted">${fmtDate(String(a.at).slice(0,10))}</span></span></li>`).join('');
   const rds=(v.readings||[]).filter(r=>r.status!=='finished').map(r=>`${esc(r.title)} (${ST[r.status]||r.status})`).join(', ');
   d.querySelector('.form').innerHTML=`
-    <div class="pgv-sec"><h3 class="pgv-h">Your Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
-    <div class="pgv-sec"><h3 class="pgv-h">Your Activity</h3>${acts?`<ul class="pgv-l">${acts}</ul>`:`<p class="small muted" style="margin:0">${S.settings.share?'Nothing posted yet.':'Hidden: Share My Activity is off.'}</p>`}
+    <div class="pgv-sec"><h3 class="pgv-h">My Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
+    <div class="pgv-sec"><h3 class="pgv-h">My Activity</h3>${acts?`<ul class="pgv-l">${acts}</ul>`:`<p class="small muted" style="margin:0">${S.settings.share?'Nothing posted yet.':'Hidden: Share My Activity is off.'}</p>`}
       ${rds?`<p class="xs muted" style="margin:0">Also shown as currently reading: ${rds}.</p>`:''}</div>
     <div class="pgv-never"><b>Never shown to your group:</b> your reading sessions and minutes, your notes, Did Not Finish, private copies, and books you keep in My Books only.</div>
     <p class="xs muted" style="margin:0">${window.RR_PREVIEW_GROUP?'Checked with the same rules the database uses for other members, so this is what they see.':'Test site: built from this device’s data.'}</p>
@@ -6888,9 +6890,9 @@ function acctOpen(){acct={name:S.me.name,full:S.me.fullName||'',color:S.me.color
   <label class="f"><span>Display Name <span class="sub">(what your groups see)</span></span><input class="inp" id="acctName" maxlength="60" autocomplete="nickname" value="${esc(acct.name)}"></label>
   <label class="f"><span>Full Name <span class="sub">(optional, private)</span></span><input class="inp" id="acctFull" maxlength="120" autocomplete="name" value="${esc(acct.full)}" placeholder="For example, Riley Emberton"></label>
   <label class="f"><span>My Library on Libby <span class="sub">(optional, only you see it)</span></span><input class="inp" id="acctLibby" maxlength="200" autocomplete="off" value="${esc(S.settings.libby||'')}" placeholder="For example, idl"></label>
-  <span class="xs muted" style="margin-top:-6px">Find at Your Library then opens a Libby search at your library. On <a href="https://libbyapp.com/" target="_blank" rel="noopener">libbyapp.com</a>, choose your library and copy the short name after /library/ in the address (libbyapp.com/library/<b>idl</b>), or paste the whole address.</span>
+  <span class="xs muted" style="margin-top:-6px">Find at My Library then opens a Libby search at your library. On <a href="https://libbyapp.com/" target="_blank" rel="noopener">libbyapp.com</a>, choose your library and copy the short name after /library/ in the address (libbyapp.com/library/<b>idl</b>), or paste the whole address.</span>
   <label class="f"><span>My Library’s Catalog <span class="sub">(optional, for print books, only you see it)</span></span><input class="inp" id="acctCatalog" type="url" maxlength="500" autocomplete="off" value="${esc(S.settings.catalog||'')}" placeholder="Paste the address of a search for readingember"></label>
-  <span class="xs muted" style="margin-top:-6px">On your library’s website, search the catalog for the word <b>readingember</b>, then copy the address of the results page and paste it here. Find at Your Library then searches your catalog for the book.</span>
+  <span class="xs muted" style="margin-top:-6px">On your library’s website, search the catalog for the word <b>readingember</b>, then copy the address of the results page and paste it here. Find at My Library then searches your catalog for the book.</span>
   ${window.RR_ACCT_EXTRA?RR_ACCT_EXTRA():''}
   <div class="err" id="acctErr" role="alert"></div></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="acctClose">Cancel</button><button type="submit" class="btn btn-primary" id="acctSave">Save Changes</button></div></form>`;
