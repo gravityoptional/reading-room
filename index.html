@@ -953,6 +953,9 @@ main section.card .card-h .ico{display:none}
 @media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
+.nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.dc-state{color:var(--primary);font-weight:600}.past-recs{display:grid;gap:10px}.past-rec{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}.past-t{display:grid;gap:2px;min-width:0}.past-n{justify-self:start;padding:0;font-weight:600;text-align:left}
+.nx-ri .nx-ns{margin:0 0 14px}
+.nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
 .imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
 .ser-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 8px}
 .lib-sel-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.bk-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bk-opt{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.bk-opt:hover{border-color:var(--primary)}.bk-opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);font-weight:600}.bk-opt svg.i{width:16px;height:16px;color:var(--primary);flex:none}.bk-prev{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface-alt)}@media (max-width:360px){.bk-opts{grid-template-columns:1fr}}
@@ -2948,7 +2951,7 @@ function mbCard(t){
   else if(st==='owned')act=`<button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">${ic('play')}Start Reading</button>`;
   else if(st==='finished')act=`<button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">Read Again</button>`;
   else if(st==='dnf')act=`<div class="two"><button class="btn btn-ghost sm" data-act="pickup" data-book="${r.id}">Pick Up Again</button><button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">Start Over</button></div>`;
-  const when=st==='finished'&&r.finished?`Finished ${fmtDateY(r.finished)}`:st==='finished'?finUnknown(r):st==='dnf'?`Stopped at ${r.format==='audio'?fmtPos(r.pos):'page '+r.pos}${r.dnfOn?` · ${fmtDateY(r.dnfOn)}`:''}${r.dnfWhy?` · ${dnfWhyL(r.dnfWhy)}`:''}`:'';
+  const when=st==='finished'&&r.finished?`Finished ${finText(r)}`:st==='finished'?finUnknown(r):st==='dnf'?`Stopped at ${r.format==='audio'?fmtPos(r.pos):'page '+r.pos}${r.dnfOn?` · ${fmtDateY(r.dnfOn)}`:''}${r.dnfWhy?` · ${dnfWhyL(r.dnfWhy)}`:''}`:'';
   /* Nov 10 (James): status, percent, and rating sit beside the cover with short labels; the heart marks a favorite;
      a finished book's rating can be set right on the card (the star bar). "Not owned" is left unsaid. */
   const sh=st==='want'&&(S.upNext||[]).includes(r?.id)?'Queued':MB_SHORT[st],full=MB_FULL[st];
@@ -3644,9 +3647,17 @@ function dcard(it){
   const main=wa?wa.btn:`<button class="btn btn-primary sm" data-act="discWant" data-k="${esc(k)}">Add to To Read</button>`;
   const open=t?`data-act="openTitle" data-id="${t.id}" data-tab="about"`:`data-act="discOpen" data-k="${esc(k)}"`;
   const nfm=it.rule==='toread'?'':it.rule==='rec'?`<button class="dc-nfm" data-act="dismissRec" data-id="${t.id}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`:`<button class="dc-nfm" data-act="discHide" data-k="${esc(k)}" aria-label="Not for Me: ${esc(look.title)}">Not for Me</button>`;
+  if(it.rule==='rec'&&t&&r&&r.status!=='want'){   // a recommended book you're reading, or had already finished or set aside
+    const st=r.status,line=st==='reading'||st==='paused'?`${st==='paused'?'Paused':'You’re reading this'}${hasLen(r)?` · ${pct(r)}%`:''}`
+      :st==='finished'?`You finished this · ${finText(r)||'date unknown'}${r.rating?` · ${r.rating}★`:''}`:`You set this aside${r.dnfOn?` · ${fmtDateY(r.dnfOn)}`:''}`;
+    const act=st==='reading'||st==='paused'?`<button class="btn btn-primary sm" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`:`<button class="btn btn-primary sm" data-act="startTitle" data-id="${t.id}">${ic('play')}Read Again</button>`;
+    const quiet=st==='finished'||st==='dnf'?`<div class="dc-quiet"><button class="dc-nfm" data-act="recDone" data-id="${t.id}" aria-label="Done: clear ${esc(look.title)} from Recommended">Done</button></div>`:'';
+    return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
+    <div class="dc-why">${it.reason}</div><div class="dc-state xs">${esc(line)}</div>${quiet}</div>${st==='finished'||st==='dnf'?`<div class="dc-get"><button class="dc-get-a" data-act="editBook" data-book="${r.id}">${ic('pencil')}Edit</button></div>`:'<div></div>'}<div class="dc-acts">${act}</div></div>`}
+  const onTR=it.rule==='rec'&&r&&r.status==='want'?`<div class="dc-state xs">On your To Read</div>`:'';
   const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Mark as read: ${esc(look.title)}">Read It</button>`:'';   // James, Dec 2: below Not for Me, and just "Read It" on the card
   return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
-  <div class="dc-why">${it.reason}</div>${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
+  <div class="dc-why">${it.reason}</div>${onTR}${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
 }
 /* Compact row (finish window, and Your Next Read on phones): small cover, title and reason, one small button. */
 function drow(it){
@@ -3663,7 +3674,7 @@ const dcRow=(id,h,items,extra='')=>items.length?`<section class="dc-row" aria-la
 function ruleRecs(max=6){
   if(S.settings.solo)return [];
   const by={};myRecs().forEach(r=>{(by[r.titleId]=by[r.titleId]||[]).push(r)});
-  return Object.keys(by).map(id=>({t:titleById(id),rs:by[id].sort((a,b)=>(b.ts||0)-(a.ts||0))})).filter(x=>x.t&&!readIt(x.t.id))
+  return Object.keys(by).map(id=>({t:titleById(id),rs:by[id].sort((a,b)=>(b.ts||0)-(a.ts||0))})).filter(x=>x.t&&!recDealt(x.t))
     .sort((a,b)=>(b.rs[0].ts||0)-(a.rs[0].ts||0)).slice(0,max)
     .map(({t,rs})=>{const r=rs[0],more=rs.length>1?` and ${rs.length-1} other${rs.length>2?'s':''}`:'';
       return {rule:'rec',reason:esc(r.note?`${recWho(r)}${more}: “${r.note}”`:`Recommended by ${recWho(r)}${more}`),t}});
@@ -3672,13 +3683,24 @@ function ruleRecs(max=6){
    person who sent it sees no change. */
 const myRecs=()=>S.recs.filter(r=>{const t=titleById(r.titleId);return t&&!hiddenT(t)});
 /* What Recommended to You shows and counts: also leaves out books marked Already Read It. */
-const recsShown=()=>myRecs().filter(r=>!readIt(r.titleId));
-const recTools=(n)=>S.settings.solo?'':`<span class="dc-rtools"><button class="link-btn sm dc-sent" data-act="recView" data-v="from">Sent by Me (${n})</button></span>`;
+/* Recommended to You by the book's state (James, Dec 3; principle 9). A recommendation stays until you've dealt with
+   it: finished it (or recorded it read, or set it aside) after it arrived, tapped Done, or Not for Me. Dealt-with ones
+   are under Past Recommendations. */
+const recDay=tid=>{const ts=Math.max(0,...S.recs.filter(r=>r.titleId===tid).map(r=>r.ts||0));return ts?new Date(ts).toISOString().slice(0,10):''};
+function recDealt(t){if(!t)return true;if((S.recDone||[]).includes(t.id))return true;const d=recDay(t.id);
+  return S.books.some(b=>b.titleId===t.id&&((b.status==='finished'&&((b.finished&&b.finished>=d)||(b.markedOn&&b.markedOn>=d)))||(b.status==='dnf'&&b.dnfOn&&b.dnfOn>=d)))}
+const recsShown=()=>myRecs().filter(r=>!recDealt(titleById(r.titleId)));
+const pastRecs=()=>[...new Set(S.recs.map(r=>r.titleId))].map(titleById).filter(t=>t&&(hiddenT(t)||recDealt(t)));
+const recTools=(n)=>S.settings.solo?'':`<span class="dc-rtools">${(p=>p?`<button class="link-btn sm dc-past" data-act="recView" data-v="past">Past Recommendations (${p})</button>`:'')(pastRecs().length)}<button class="link-btn sm dc-sent" data-act="recView" data-v="from">Sent by Me (${n})</button></span>`;
 function discoverBody(){
   discLoad();discIdx={};
   const fromN=new Set(S.recsSent.map(r=>r.titleId)).size,back=`<button class="link-btn sm dc-back" data-act="recView" data-v="disc">${ic('chevL')}Back to Discover</button>`;
   if(lib.rv==='from'&&!S.settings.solo){const shelf=S.settings.libView==='shelf';
     return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Sent by Me</h2><span class="dc-rtools">${fromN?`<span class="vseg" role="group" aria-label="View"><button aria-pressed="${!shelf}" data-act="libView" data-v="grid">${ic('grid')}Grid</button><button aria-pressed="${shelf}" data-act="libView" data-v="shelf">${ic('shelf')}Shelf</button></span>`:''}</span></div>${fromMe()}</div>`}
+  if(lib.rv==='past'&&!S.settings.solo){const ps=pastRecs().sort((a,b)=>recDay(b.id).localeCompare(recDay(a.id)));
+    const how=t=>{if(hiddenT(t))return ['Not for Me',`<button class="link-btn sm" data-act="discUnhide" data-id="${t.id}">Bring Back</button>`];if((S.recDone||[]).includes(t.id))return ['Cleared',`<button class="link-btn sm" data-act="recUndone" data-id="${t.id}">Bring Back</button>`];
+      const b=S.books.filter(x=>x.titleId===t.id&&(x.status==='finished'||x.status==='dnf')).pop();return [b&&b.status==='dnf'?'You set it aside':b&&b.finished?`You finished it · ${finText(b)}`:'You read it','']};
+    return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Past Recommendations</h2></div><p class="small muted" style="margin:0 0 12px">Recommendations you’ve read, cleared, or said weren’t for you.</p>${ps.length?`<div class="past-recs">${ps.map(t=>{const rs=S.recs.filter(r=>r.titleId===t.id),[h,a]=how(t);return `<div class="past-rec"><button class="dl-cover" data-act="openTitle" data-id="${t.id}" data-tab="about" tabindex="-1" aria-hidden="true">${libCover(t,48)}</button><div class="past-t"><button class="link-btn past-n" data-act="openTitle" data-id="${t.id}" data-tab="about">${esc(dispT(t.title))}</button><span class="xs muted">${esc(t.author)}</span><span class="xs">${rs.map(r=>esc(`${nameOf(r.from)}${r.note?`: “${r.note}”`:''}`)).join(' · ')}</span><span class="xs muted">${esc(h)} ${a}</span></div></div>`}).join('')}</div>`:`<p class="small muted">Nothing here yet.</p>`}</div>`}
   if(lib.rv==='to'&&!S.settings.solo){const ids=[...new Set(myRecs().map(r=>r.titleId))],items=ruleRecs(99);
     return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Recommended to You</h2>${recTools(fromN)}</div>${items.length?`<div class="dc-scroll dc-wrap">${items.map(dcard).join('')}</div>`:`<div class="empty">${ic('send')}<h3>No Recommendations Yet</h3><p>When someone in your group recommends a book to you, it shows up here.</p></div>`}</div>`}
   const because=ruleBecause(),award=ruleAward(),shelf=ruleShelf(),recs=ruleRecs(),nRecs=S.settings.solo?0:new Set(recsShown().map(r=>r.titleId)).size,author=ruleAuthor(),series=ruleSeries(),toRead=ruleToRead(),want=wantList().filter(b=>!hiddenT(titleById(b.titleId))),quick=ruleQuick([...recs,...author,...because,...award]);
@@ -3710,7 +3732,10 @@ const nextDlg=document.getElementById('nextDlg'),nextBody=document.getElementByI
 nextDlg.addEventListener('cancel',()=>nextAfter());   // Escape closes it too
 let nextDone=null;
 /* Closing the You Finished window leaves a short Undo, for "I tapped Done and then realized". */
-function nextAfter(){const u=nextDone?.undo,t=nextDone?.title;if(!u||nextDone.said)return;nextDone.said=true;setTimeout(()=>toast(`Finished ${t}.`,()=>{if(u()!==false){render();toast('Undone.')}}),60)}
+function nextAfter(){const u=nextDone?.undo,t=nextDone?.title;if(!u||nextDone.said)return;nextDone.said=true;
+  if(nextDone.readIt){const b=book(nextDone.bookId),f=b&&finText(b);try{refreshLib();if(bookDlg.open)renderBD()}catch(e){}
+    setTimeout(()=>toast(f?`Recorded ${t} as finished ${b.finPrec==='month'?'in':'on'} ${f}.`:`Recorded ${t} as finished, date unknown.`,()=>{if(u()!==false){render();if(bookDlg.open)renderBD();toast('Undone.')}},f?'':'Add the date any time in My Reading.'),60);return}
+  setTimeout(()=>toast(`Finished ${t}.`,()=>{if(u()!==false){render();toast('Undone.')}}),60)}
 function nextMore(tid){
   const queued=new Set(upList().map(b=>b.titleId)),out=[],seen=new Set();
   const add=it=>{if(!it||out.length>=2)return;const k=discKey(it);if(seen.has(k)||it.t&&queued.has(it.t.id))return;seen.add(k);out.push(it)};
@@ -3721,6 +3746,24 @@ function nextMore(tid){
   for(let i=0;out.length<2&&lists.some(l=>l[i]);i++)lists.forEach(l=>add(l[i]));
   return out;
 }
+/* Read It (James, Dec 3; principles 2, 3 and 9): recording a book you've read opens the finish window in a quiet mode
+   right there: when you finished (a date, a month and year, or I don't remember), rating, Favorite, a note, thanks and
+   Recommend. The book is recorded as finished at once (date unknown); the window fills in the rest. Closing says what
+   was recorded, with Undo. */
+document.addEventListener('input',e=>{if(e.target.id==='nxNote'&&nextDone&&nextDone.readIt){const id=nextDone.tid,v=e.target.value;if(v.trim())S.notes[id]=v;else delete S.notes[id];save()}});   // Read It's note is the book note
+function openReadIt(b,undo){if(!b)return;openNextDlg(b,undo);nextDone.readIt=true;nextDone.when=b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
+const finText=b=>b.finished?(b.finPrec==='month'?`${MONF[+b.finished.slice(5,7)-1]} ${b.finished.slice(0,4)}`:fmtDateY(b.finished)):'';
+function readItBody(){const b=book(nextDone.bookId),t=titleById(nextDone.tid);if(!b||!t)return '';const w=nextDone.when,y=new Date().getFullYear();
+  const seg=[['date','On a Date'],['month','Month and Year'],['unknown','I Don’t Remember']].map(([k,l])=>`<button type="button" class="tab sm" data-act="nxWhen" data-v="${k}" aria-pressed="${w===k}">${l}</button>`).join('');
+  const m=b.finished?+b.finished.slice(5,7):'',yy=b.finished?b.finished.slice(0,4):'';
+  const pick=w==='date'?`<input type="date" class="inp sm" id="nxFinDate" max="${today()}" value="${b.finished&&b.finPrec!=='month'?b.finished:''}" aria-label="Date you finished">`
+    :w==='month'?`<span class="nx-my"><select class="inp sm" id="nxFinMonth" aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}" ${m===i+1?'selected':''}>${n}</option>`).join('')}</select><input type="number" class="inp sm" id="nxFinYear" min="1900" max="${y}" placeholder="Year" value="${yy}" aria-label="Year" inputmode="numeric"></span>`
+    :`<span class="xs muted">Saved as finished, date unknown. It counts as read, but not toward any year.</span>`;
+  return `<div class="nx-when"><div class="small" style="font-weight:600">When did you finish?</div><div class="chips" role="group" aria-label="When did you finish?">${seg}</div>${pick}</div>
+  <div class="nx-rate">${starsFor(b)}<span class="xs muted">Your rating, optional · ${rateWho()}</span></div>
+  <label class="chk xs nx-fav"><input type="checkbox" data-nxfav="${esc(t.id)}" ${isFav(t.id)?'checked':''}> <span>Favorite</span></label>
+  <label class="f nx-note"><span class="small" style="font-weight:600">Your note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" id="nxNote" rows="2" maxlength="5000" placeholder="What you remember about it">${esc(S.notes[t.id]||'')}</textarea></label>
+  <label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`}
 function openNextDlg(b,undo){
   // Undo still works after rating in this window: the reading goes back to how it was when the window opened, then the finish is undone
   const rec0=JSON.stringify(b),undo2=undo&&(()=>{const i=S.books.findIndex(x=>x.id===b.id);if(i>=0&&JSON.stringify(S.books[i])!==rec0){S.books[i]=JSON.parse(rec0);if(!save())return false}return undo()});
@@ -3729,7 +3772,7 @@ function openNextDlg(b,undo){
 }
 /* Rate it (optional, private), thank whoever recommended it, and recommend it on. Each is independent; solo
    readers see only the rating. */
-function nxShare(){
+function nxShare(noRate){
   const b=book(nextDone.bookId),t=titleById(nextDone.tid),solo=!!S.settings.solo;if(!b||!t)return '';
   const rate=`<div class="nx-rate">${starsFor(b)}<span class="xs muted">Your rating, optional · ${rateWho()}</span></div><label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`;
   const froms=solo?[]:[...new Set(S.recs.filter(r=>r.titleId===t.id).map(r=>r.from))];
@@ -3741,7 +3784,7 @@ function nxShare(){
     else if(nextDone.sent.length)rec=`<div class="nx-line"><span class="small muted nx-sent" tabindex="-1">${ic('check')}Recommended to ${esc(nextDone.sent.map(nameOf).join(', '))}</span><button class="link-btn sm" data-act="nxRec">Recommend to Someone Else</button></div>`;
     else rec=`<div class="nx-line"><button class="btn btn-ghost sm" data-act="nxRec">${ic('send')}Recommend to Someone</button></div>`;
   }
-  return `<div class="nx-share">${rate}${thank}${rec}</div>`;
+  return `<div class="nx-share">${noRate?'':rate}${thank}${rec}</div>`;
 }
 function renderNextDlg(){
   if(!nextDone)return;const n=yearFinished(),q=upList()[0],qt=q&&titleById(q.titleId);
@@ -3750,6 +3793,8 @@ function renderNextDlg(){
     body=`<h3 class="dc-h">What’s Next?</h3><div class="nx-q"><button class="dl-cover" data-act="openTitle" data-id="${qt.id}" data-tab="about" tabindex="-1" aria-hidden="true">${libCover(qt,64)}</button><div class="dl-txt"><button class="dl-t" data-act="openTitle" data-id="${qt.id}" data-tab="about">${esc(dispT(qt.title))}</button><div class="dc-why">First in your Reading Queue</div>${(()=>{const w=wantActs(qt,q);return `<div class="nx-q-acts">${w.btn}${w.line.replace('<div class="dc-get">','<div class="dc-get nx-start">')}</div>`})()}</div></div>
       ${more.length?`<h3 class="dc-h">Discover More</h3><div class="dc-lines">${more.map(drow).join('')}</div>`:''}`}
   else{const picks=nextPicks();body=picks.length?`<h3 class="dc-h">What’s Next?</h3><div class="dc-lines">${picks.map(drow).join('')}</div>`:''}
+  if(nextDone.readIt){nextBody.innerHTML=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="nxTitle">You’ve Read ${ti(nextDone.title)}</h2><div class="muted small">Recorded as finished. Add what you remember.${nextDone.undo?' <button class="btn btn-ghost sm nx-undo" data-act="nextUndo">Undo</button>':''}</div></div><button type="button" class="icon-btn x" data-act="nextClose" aria-label="Close">${ic('x')}</button></div>
+  <div class="nx-ri">${readItBody()}${nxShare(true)}</div><div class="nx-f"><span></span><button class="btn btn-primary" data-act="nextClose">Done</button></div>`;return}
   nextBody.innerHTML=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="nxTitle">🎉 You finished ${ti(nextDone.title)}!</h2><div class="muted small">That’s ${n} book${n===1?'':'s'} this year.${nextDone.undo?' <button class="btn btn-ghost sm nx-undo" data-act="nextUndo">Undo</button>':''}</div></div><button type="button" class="icon-btn x" data-act="nextClose" aria-label="Close">${ic('x')}</button></div>
   ${nxShare()}${body}
   <div class="nx-f"><button class="link-btn" data-go="discover">See More in Discover</button><button class="btn btn-primary" data-act="nextClose" autofocus>Done</button></div>`;
@@ -4054,7 +4099,7 @@ function bdQuiet(t,r){
   if(hiddenT(t))return `<div class="bd-quiet xs muted">Hidden from your suggestions. <button class="link-btn sm" data-act="discUnhide" data-id="${t.id}">Undo</button></div>`;
   if(r||copiesOf(t.id).some(c=>c.owner==='me'))return '';
   const rec=myRecs().some(x=>x.titleId===t.id);
-  return `<div class="bd-quiet">${rec?'':`<button class="link-btn sm" data-act="discHide" data-k="${esc(k)}">Not for Me</button><span aria-hidden="true" class="muted">·</span>`}<button class="link-btn sm" data-act="readIt" data-id="${t.id}">Already Read It</button></div>`;
+  return `<div class="bd-quiet">${rec?'':`<button class="link-btn sm" data-act="discHide" data-k="${esc(k)}">Not for Me</button><span aria-hidden="true" class="muted">·</span>`}<button class="link-btn sm" data-act="readIt" data-id="${t.id}">Read It</button></div>`;
 }
 function renderBD(keepAll){
   const kept=keepAll?bdFields():null;
@@ -4112,7 +4157,7 @@ function renderBD0(){
       body=`<div class="bd-st"><div class="chips st-btns" role="group" aria-label="Move to">${[['reading','Reading','Currently Reading'],['paused','Paused'],['want','To Read'],['queue','Queued','Reading Queue'],['finished','Finished'],['dnf','DNF','Did Not Finish']].map(([k,l,full])=>`<button type="button" class="tab sm" aria-pressed="${cur===k}" ${cur===k?'disabled':''} data-act="setStatus" data-v="${k}" data-book="${r.id}"${full?` aria-label="${full}" title="${full}"`:''}>${cur===k?ic('check'):''}${l}</button>`).join('')}</div>
         <button class="link-btn sm" data-act="editBook" data-book="${r.id}">${ic('pencil')}Edit Reading</button></div>
       ${r.status!=='want'&&r.format!=='unknown'?(hasLen(r)?`<div class="bar" style="margin-top:12px"><span style="width:${pct(r)}%"></span></div><div class="xs muted">${prog} · ${pct(r)}%</div>`:`<div class="len-box"><div class="small">${prog}</div><div class="xs muted">${addLenLink(r)}</div></div>`):''}
-      <div class="xs muted" style="margin-top:6px">${[r.started?`Started ${fmtDateY(r.started)}`:'',r.finished?`Finished ${fmtDateY(r.finished)}`:r.status==='finished'?finUnknown(r):'',r.dnfOn?`Set aside ${fmtDateY(r.dnfOn)}`:''].filter(Boolean).join(' · ')}</div>${(r.with||[]).length?`<div class="xs muted">Read with ${esc((n=>n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0])(r.with.map(nameOf)))}</div>`:''}
+      <div class="xs muted" style="margin-top:6px">${[r.started?`Started ${fmtDateY(r.started)}`:'',r.finished?`Finished ${finText(r)}`:r.status==='finished'?finUnknown(r):'',r.dnfOn?`Set aside ${fmtDateY(r.dnfOn)}`:''].filter(Boolean).join(' · ')}</div>${(r.with||[]).length?`<div class="xs muted">Read with ${esc((n=>n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0])(r.with.map(nameOf)))}</div>`:''}
       ${lastNoteBox(r)}
       ${(()=>{const ss=S.sessions.filter(x=>x.bookId===r.id).reverse().sort((a,b)=>(b.date+(b.from||'')).localeCompare(a.date+(a.from||'')));if(!ss.length)return '';
         const row=x=>`<div class="bd-sess"><span class="small">${esc(sessLine(x,r))}${x.note?` <span class="muted">· “${esc(x.note.length>60?x.note.slice(0,60)+'…':x.note)}”</span>`:''}</span><button type="button" class="link-btn sm" data-act="sessEdit" data-id="${x.id}" aria-label="Edit the session on ${esc(fmtDate(x.date))}">Edit</button></div>`;
@@ -4785,6 +4830,12 @@ document.addEventListener('change',e=>{
   if(e.target.dataset?.nswhen!==undefined&&ns){ns.w=e.target.value;nsRender();return}
   if(e.target.dataset?.nsone){noSugSet(e.target.dataset.nsone,e.target.checked);save();return}
   if(e.target.dataset?.ns&&ns){const id=e.target.dataset.ns;if(e.target.checked)ns.sel.add(id);else ns.sel.delete(id);const c=document.querySelector('#nsDlg .ns-tools .muted');if(c)c.textContent=`${nsBooks().filter(t=>ns.sel.has(t.id)).length} left out`;return}
+  if(nextDone&&nextDone.readIt&&['nxFinDate','nxFinMonth','nxFinYear'].includes(e.target.id)){const b=book(nextDone.bookId);if(!b)return;
+    if(e.target.id==='nxFinDate'){const d=e.target.value;if(d&&d<=today()){b.finished=d;delete b.finPrec}else delete b.finished}
+    else{const mo=+document.getElementById('nxFinMonth').value,yr=+document.getElementById('nxFinYear').value,cy=new Date().getFullYear();
+      if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today()){b.finished=d;b.finPrec='month'}}else{delete b.finished;delete b.finPrec}}
+    save();return}
+  if(e.target.dataset?.nxfav){const id=e.target.dataset.nxfav;S.favs=e.target.checked?[...new Set([...(S.favs||[]),id])]:(S.favs||[]).filter(x=>x!==id);save();return}
   if(e.target.dataset?.gsel&&lib.gsel){const id=e.target.dataset.gsel;if(e.target.checked)lib.gsel.add(id);else lib.gsel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(e.target.dataset?.sel){const id=e.target.dataset.sel;if(e.target.checked)lib.sel.add(id);else lib.sel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(gi&&gi.items&&(e.target.name==='grOld'||e.target.name==='grShare')){gi[e.target.name==='grOld'?'old':'share']=e.target.value;const y=document.querySelector('.gr-list')?.scrollTop;renderAdd();document.querySelector(`[name=${e.target.name}][value=${e.target.value}]`)?.focus();return}
@@ -7111,7 +7162,7 @@ document.addEventListener('click',e=>{
     case 'discUnhide':{const t=titleById(a.dataset.id),ks=[t&&'t:'+t.id,t?.olKey].filter(Boolean);S.discHide=(S.discHide||[]).filter(k=>!ks.includes(k));save();refreshLib();break}
     case 'discOpen':{const it=discIdx[a.dataset.k];if(!it)break;let t=it.t;if(!t){const n=S.titles.length;t=olTitleFrom(it.x);if(S.titles.length>n)t.fromDisc=true}if(nextDlg.open)nextDlg.close();openTitle(t.id,'about');break}
     // Quiet, like Not for Me: the line in the window confirms it and offers Undo.
-    case 'readIt':{const t=titleById(a.dataset.id);if(!t)break;const r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);quickReadUndo.set(t.id,{id:r.id,original:JSON.stringify(r)});save();refreshLib();bookBody.querySelector('[data-act=readItUndo]')?.focus();break}
+    case 'readIt':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot(),r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();renderBD();openReadIt(r,restoreTo(snap));break}
     case 'readItUndo':{const b=undoableQuickRead(a.dataset.id);if(!b){toast('This reading has been saved or changed. Use Edit Reading to update it.');break;}S.books=S.books.filter(x=>x.id!==b.id);quickReadUndo.delete(a.dataset.id);save();refreshLib();break;}
     case 'finDateOpen':finDateFor=a.dataset.book||null;refreshLib();if(finDateFor)setTimeout(()=>[...document.querySelectorAll('[data-finish-date]')].find(x=>x.getClientRects().length)?.focus(),30);break;
     case 'finDateSave':{const b=book(a.dataset.book),v=a.closest('.fin-date')?.querySelector('[data-finish-date]')?.value;if(!b||!v)break;if(!validReadingDate(v)){toast('Choose a valid date that isn’t in the future.');break}if(b.started&&v<b.started){toast('The finish date cannot be before the start date.');break}
@@ -7121,6 +7172,7 @@ document.addEventListener('click',e=>{
     case 'goRecs':view='library';lib.tab='discover';lib.rv='to';render();window.scrollTo(0,0);break;
     case 'surpriseClear':surprise=null;refreshLib();document.querySelector('[data-act=surprise]')?.focus();break;
     case 'nextClose':nextAfter();nextDlg.close();break;
+    case 'nxWhen':{if(!nextDone)break;nextDone.when=a.dataset.v;const b=book(nextDone.bookId);if(b&&a.dataset.v==='unknown'){delete b.finished;delete b.finPrec;save()}renderNextDlg();nextBody.querySelector('#nxFinDate,#nxFinMonth')?.focus();break}
     case 'dnfWhy':{dnfSel.note=document.getElementById('dnfNote').value;dnfSel.why=dnfSel.why.includes(a.dataset.v)?dnfSel.why.filter(x=>x!==a.dataset.v):[...dnfSel.why,a.dataset.v];renderDnf();dnfBody.querySelector(`[data-act=dnfWhy][data-v="${a.dataset.v}"]`)?.focus();break}
     case 'dnfSave':{const b=book(dnfSel.id),note=document.getElementById('dnfNote').value.trim(),had=!!(b.dnfWhy||b.dnfNote),u=!dnfSel.edit&&dnfSel.undo,nAct=S.activity.length;
       if(dnfSel.why.length)b.dnfWhy=DNF_WHY.map(x=>x[0]).filter(k=>dnfSel.why.includes(k));else delete b.dnfWhy;if(note)b.dnfNote=note;else delete b.dnfNote;
@@ -7262,6 +7314,8 @@ document.addEventListener('click',e=>{
     case 'ownerAll':lib.f.owner='all';refreshLib();break;
     case 'impAll':lib.only=null;refreshLib();break;
     case 'impHide':delete S.lastImport;save();refreshLib();toast('Hidden.');break;
+    case 'recDone':{const t=titleById(a.dataset.id);if(!t)break;const snap=snapshot();S.recDone=[...new Set([...(S.recDone||[]),t.id])];save();refreshLib();toast(`Cleared ${t.title} from Recommended. It’s in Past Recommendations.`,restoreTo(snap));break}
+    case 'recUndone':{S.recDone=(S.recDone||[]).filter(x=>x!==a.dataset.id);save();refreshLib();break}
     case 'serRest':{const x=mySeries().find(y=>y.sn===a.dataset.sn);if(!x)break;const snap=snapshot(),T=today(),q=a.dataset.v==='queue';S.upNext=S.upNext||[];let n=0,full=0;
       for(const t of x.ts){const k=x.st(t);if(q?!['none','owned','want'].includes(k):!['none','owned'].includes(k))continue;let r=myReading(t.id);
         if(!r||!['want'].includes(r.status)){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:T};S.books.push(r)}
@@ -7317,7 +7371,7 @@ document.addEventListener('click',e=>{
       toast(its.length>1?'Posts Removed from Group Activity':'Post Removed from Group Activity',()=>{its.forEach(x=>S.activity.push({...x,id:uid(),r:{}}));save();render();return true},'Your group no longer sees '+(its.length>1?'them':'it')+'. Your reading isn’t changed.');break}
     case 'react':{const it=S.activity.find(x=>x.id===a.dataset.id);if(!it)break;it.r=it.r||{};if(it.r.me===a.dataset.r)delete it.r.me;else it.r.me=a.dataset.r;save();render();if(bookDlg.open)renderBD(true);break}
     case 'actWant':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot();S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});save();render();toast(`Added ${t.title} to your To Read list.`,restoreTo(snap));break}
-    case 'discRead':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x);if(!t||myReading(t.id))break;S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()});save();refreshLib();toast(`Marked ${t.title} as read. It won’t be suggested again.`,restoreTo(snap));break}
+    case 'discRead':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x);if(!t||myReading(t.id))break;const r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();openReadIt(r,restoreTo(snap));break}
     case 'share':S.settings.share=!S.settings.share;save();render();if(!document.getElementById('meMenu').hidden||a.closest('.menu'))document.getElementById('meMenu').hidden=false;toast(S.settings.share?'Your activity is now shared with your groups.':'Your activity is now private.');break;
     case 'theme':S.settings.theme=a.dataset.v;save();renderHeader();document.getElementById('meMenu').hidden=false;break;
     case 'notifGo':{const n=S.notifs.find(x=>x.id===a.dataset.id);n.read=true;save();closeMenus();const L=n.link;
