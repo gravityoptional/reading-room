@@ -7368,10 +7368,10 @@ document.addEventListener('click',e=>{
     case 'shareAll':{lib.sel=new Set(a.dataset.v==='1'?libTitles().map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
     case 'impReview':{const L=S.lastImport;if(!L)break;const ids=L.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.sel=new Set(ids);render();window.scrollTo(0,0);break}
     case 'datesOpen':{const v=a.dataset.v;let ids=undatedTids();if(v==='import'&&S.lastImport)ids=S.lastImport.ids.filter(id=>ids.includes(id));if(v==='yir'){try{ids=yirData(yirOpenYear()).undatedList.map(b=>b.titleId)}catch(e){}}openDatesFor([...new Set(ids)]);break}
-    case 'datesHide':S.settings.datesHid=undatedTids().length;save();refreshLib();toast('Hidden. It comes back if more finished books have no date.');break;
+    case 'datesHide':{const was=S.settings.datesHid;S.settings.datesHid=undatedTids().length;save();refreshLib();toast('Hidden. It comes back if more finished books have no date.',()=>{if(was==null)delete S.settings.datesHid;else S.settings.datesHid=was;save();refreshLib();return true});break}
     case 'ownerAll':lib.f.owner='all';refreshLib();break;
     case 'impAll':lib.only=null;refreshLib();break;
-    case 'impHide':delete S.lastImport;save();refreshLib();toast('Hidden.');break;
+    case 'impHide':{const was=S.lastImport;delete S.lastImport;save();refreshLib();toast('Hidden.',()=>{S.lastImport=was;save();refreshLib();return true});break}
     case 'recDone':{const t=titleById(a.dataset.id);if(!t)break;const snap=snapshot();S.recDone=[...new Set([...(S.recDone||[]),t.id])];save();refreshLib();toast(`Cleared ${t.title} from Recommended. It’s in Past Recommendations.`,restoreTo(snap));break}
     case 'recThank':{(S.thanks=S.thanks||[]).push({id:uid(),titleId:a.dataset.id,to:a.dataset.w,ts:Date.now()});save();if(bookDlg.open)renderBD();toast(`Thanks sent to ${nameOf(a.dataset.w)}.`);break}
     case 'recUndone':{S.recDone=(S.recDone||[]).filter(x=>x!==a.dataset.id);save();refreshLib();break}
