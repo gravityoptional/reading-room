@@ -206,7 +206,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 40px}
 .act-txt{font-size:14px;line-height:1.35}
 .act-txt em{font-family:var(--serif);font-style:italic}
 .act-when{font-size:12px;color:var(--text-2);white-space:nowrap}
-.reacts{display:flex;flex-wrap:nowrap;gap:6px;margin:8px 0 0}
+.reacts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .react{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:3px 8px;font-size:12px;display:inline-flex;gap:5px;align-items:center;color:var(--text-2)}
 .react:hover:not(:disabled){border-color:var(--primary)}
 .react[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--primary);font-weight:600}
@@ -955,7 +955,8 @@ main section.card .card-h .ico{display:none}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
 .dates-list{display:grid;gap:0;margin:2px 0}#bkDlg .dlg-f{position:sticky;bottom:-20px;z-index:2;background:var(--surface);box-shadow:-24px 0 0 var(--surface),24px 0 0 var(--surface);margin-bottom:-20px;padding-bottom:20px}@media (max-width:360px){#bkDlg .bk-opts{grid-template-columns:repeat(2,minmax(0,1fr))}#bkDlg .bk-opt{padding:10px;font-size:13px}}.dates-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}.dates-main{display:grid;gap:6px;min-width:0}.dates-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dates-ctl .inp{width:auto}.dates-ctl .dates-mode{flex:0 1 auto;max-width:150px;min-width:0}.dates-ctl .dates-yr{width:92px}@media (max-width:380px){.dates-row{grid-template-columns:minmax(0,1fr)}.dates-row>:first-child{display:none}}.dates-in[hidden]{display:none!important}
-.nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.act-book{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.act-book:hover{text-decoration-color:currentColor}.nx-post{margin-top:2px}.nx-post[hidden]{display:none!important}
+.nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.pre-warn{display:block;flex-basis:100%;margin-top:6px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--orange) 35%,transparent);line-height:1.45}.pre-flash{outline:2px solid var(--primary);outline-offset:2px}.fin-date{flex-wrap:wrap}
+.act-book{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.act-book:hover{text-decoration-color:currentColor}.nx-post{margin-top:2px}.nx-post[hidden]{display:none!important}
 .dc-state{color:var(--primary);font-weight:600}.past-recs{display:grid;gap:10px}.past-rec{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}.past-t{display:grid;gap:2px;min-width:0}.past-n{justify-self:start;padding:0;font-weight:600;text-align:left}
 .nx-ri .nx-ns{margin:0 0 14px}
 .nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
@@ -3217,10 +3218,12 @@ document.addEventListener('input',e=>{const row=e.target.closest?.('#bkDlg .date
   if(e.target.matches('[data-bkdm]')){c.mode=e.target.value;const ins=row.querySelectorAll('.dates-in'),k={date:0,month:1,year:2};ins.forEach((x,i)=>x.hidden=k[c.mode]!==i);if(c.mode in k)ins[k[c.mode]].querySelector('input,select')?.focus()}
   if(e.target.matches('[data-bkyo]'))c.yo=e.target.value;
   if(e.target.matches('[data-bkd]'))c.d=e.target.value;if(e.target.matches('[data-bkmo]'))c.m=e.target.value;if(e.target.matches('[data-bky]'))c.y=e.target.value;
-  const er=document.getElementById('bkErr');if(er)er.textContent=''});
+  const er=document.getElementById('bkErr');if(er)er.textContent='';if(bk)bk.anyway=false});
 function bkOpen(kind){bk={kind,v:null,dates:{}};let d=document.getElementById('bkDlg');if(!d){d=document.createElement('dialog');d.id='bkDlg';d.setAttribute('aria-labelledby','bkTitle');document.body.appendChild(d)}bkDraw();if(!d.open)d.showModal()}
 function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const fd=bk.kind==='move'&&bk.v==='finished'||bk.kind==='more'&&bk.v==='dates'?bkDatePlan():{out:{},bad:''};
   if(fd.bad){const er=document.getElementById('bkErr');if(er)er.textContent=`Check the date for ${fd.bad}: it can’t be in the future, and a month needs a year from 1900 on.`;return}
+  {const early=Object.entries(fd.out).map(([tid,f])=>[tid,preYear(tid,f.date)]).filter(([,y])=>y);
+    if(early.length&&!bk.anyway){const er=document.getElementById('bkErr');if(er)er.innerHTML=`<span class="pre-warn xs">${early.length===1?esc(preMsg(early[0][0],early[0][1])):`${early.map(([tid,y])=>`${esc(titleById(tid).title)} was published in ${y}`).join('; ')}. Check the dates, or tap Save Anyway.`} <button type="button" class="link-btn sm" data-act="bkAnyway">Save Anyway</button></span>`;return}}
   const snap=snapshot(),v=bk.v,T=today();let msg='',sub='',dated=0,undated=0;
   const fresh=(t,status)=>{const nb={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status,c:t.c,wantSince:T};S.books.push(nb);return nb};
   if(bk.kind==='move'){
@@ -3453,7 +3456,12 @@ const hiddenIt=it=>it.t?hiddenT(it.t):discHidden(it.x.key);
    Continue a Series. Kept apart from your reading records, so it never counts in stats. */
 let finDateFor=null;
 /* "Finished · date unknown" with Add Date, or the date picker when it's open. */
-const finUnknown=b=>finDateFor===b.id?`<span class="fin-date"><input type="date" class="inp sm" data-finish-date max="${today()}" aria-label="Finish date for ${esc(b.title)}"><button class="btn btn-primary sm" data-act="finDateSave" data-book="${b.id}">Save</button><button class="link-btn sm" data-act="finDateOpen" data-book="">Cancel</button></span>`
+/* A finish before the book came out (James, Dec 3): warn, don't block. Advance copies happen, and Open Library's first
+   published year can be off, so the reader can Save Anyway. Year only: the publication month isn't known. */
+const pubYear=tid=>+(titleById(tid)?.year)||0;
+const preYear=(tid,date)=>{const y=pubYear(tid);return y&&date&&+String(date).slice(0,4)<y?y:0};
+const preMsg=(tid,y)=>`${titleById(tid)?.title||'This book'} was published in ${y}. Check the date, or tap Save Anyway.`;
+const finUnknown=b=>finDateFor===b.id?`<span class="fin-date"><input type="date" class="inp sm" data-finish-date name="finishOn" max="${today()}" aria-label="Finish date for ${esc(b.title)}"><button class="btn btn-primary sm" data-act="finDateSave" data-book="${b.id}">Save</button><button class="link-btn sm" data-act="finDateOpen" data-book="">Cancel</button></span>`
   :`Finished · date unknown <button class="link-btn sm fin-add" data-act="finDateOpen" data-book="${b.id}">Add Date</button>`;
 /* Already Read It adds a Finished record with no finish date ("Finished, date unknown"): it counts wherever "ever
    read" matters (the Finished filter, lifetime totals, book-count badges, reread detection, ratings Discover uses)
@@ -3790,6 +3798,7 @@ function nextMore(tid){
    right there: when you finished (a date, a month and year, or I don't remember), rating, Favorite, a note, thanks and
    Recommend. The book is recorded as finished at once (date unknown); the window fills in the rest. Closing says what
    was recorded, with Undo. */
+document.addEventListener('input',e=>{if(e.target.matches?.('[data-finish-date]'))e.target.closest('.fin-date')?.querySelector('.pre-warn')?.remove()});
 document.addEventListener('input',e=>{if(e.target.id==='nxNote'&&nextDone&&nextDone.readIt){const id=nextDone.tid,v=e.target.value;if(v.trim())S.notes[id]=v;else delete S.notes[id];save()}});   // Read It's note is the book note
 function openReadIt(b,undo,ask){if(!b)return;openNextDlg(b,undo);nextDone.readIt=true;nextDone.post=true;nextDone.when=ask?null:b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
 const finText=b=>b.finished?(b.finPrec==='month'?`${MONF[+b.finished.slice(5,7)-1]} ${b.finished.slice(0,4)}`:b.finPrec==='year'?b.finished.slice(0,4):fmtDateY(b.finished)):'';
@@ -4148,13 +4157,14 @@ function bdQuiet(t,r){
   return `<div class="bd-quiet">${rec?'':`<button class="link-btn sm" data-act="discHide" data-k="${esc(k)}">Not for Me</button><span aria-hidden="true" class="muted">·</span>`}<button class="link-btn sm" data-act="readIt" data-id="${t.id}">Read It</button></div>`;
 }
 function renderBD(keepAll){
-  const kept=keepAll?bdFields():null;
+  const kept=keepAll?bdFields():null,preW=keepAll?bookBody.querySelector('.fin-date .pre-warn')?.outerHTML:null;   // a publication-year warning survives the redraw too
   // Redraws (a description arriving, a rating) keep what's been chosen and typed in the Recommend form.
   const fa=document.activeElement,fk=fa&&fa!==bookBody&&bookBody.contains(fa)?(fa.id?'#'+CSS.escape(fa.id):fa.dataset?.act?`[data-act="${fa.dataset.act}"]${fa.dataset.v!=null?`[data-v="${fa.dataset.v}"]`:''}${fa.dataset.id?`[data-id="${fa.dataset.id}"]`:''}`:null):null;
   const range=keepAll&&fk&&typeof fa?.selectionStart==='number'?{key:fk,start:fa.selectionStart,end:fa.selectionEnd,direction:fa.selectionDirection,top:fa.scrollTop,left:fa.scrollLeft}:null;
   const keep=bookBody.querySelector('.recf')?{to:[...bookBody.querySelectorAll('[name=recTo]:checked')].map(x=>x.value),note:document.getElementById('recNote')?.value||'',rate:!!document.getElementById('recRate')?.checked,focus:document.activeElement?.id||''}:null;
   renderBD0();
   if(kept)bdRestore(kept);
+  if(preW)bookBody.querySelector('.fin-date')?.insertAdjacentHTML('beforeend',preW);
   if(fk&&(!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected))bookBody.querySelector(fk)?.focus({preventScroll:true});
   if(keep&&bd.rec){keep.to.forEach(v=>{const c=bookBody.querySelector(`[name=recTo][value="${v}"]`);if(c&&!c.disabled)c.checked=true});const n=document.getElementById('recNote');if(n)n.value=keep.note;const r=document.getElementById('recRate');if(r&&r.type==='checkbox'&&keep.rate)r.checked=true;if(keep.focus)document.getElementById(keep.focus)?.focus()}
   if(range){const e=bookBody.querySelector(range.key);if(e){e.focus({preventScroll:true});e.setSelectionRange(range.start,range.end,range.direction);e.scrollTop=range.top;e.scrollLeft=range.left}}
@@ -4884,9 +4894,10 @@ document.addEventListener('change',e=>{
   if(e.target.dataset?.nsone){noSugSet(e.target.dataset.nsone,e.target.checked);save();return}
   if(e.target.dataset?.ns&&ns){const id=e.target.dataset.ns;if(e.target.checked)ns.sel.add(id);else ns.sel.delete(id);const c=document.querySelector('#nsDlg .ns-tools .muted');if(c)c.textContent=`${nsBooks().filter(t=>ns.sel.has(t.id)).length} left out`;return}
   if(nextDone&&nextDone.readIt&&['nxFinDate','nxFinMonth','nxFinYear'].includes(e.target.id)){const b=book(nextDone.bookId);if(!b)return;
-    if(e.target.id==='nxFinDate'){const d=e.target.value;if(d&&d<=today()){b.finished=d;delete b.finPrec}else delete b.finished}
+    nextBody.querySelector('.pre-warn')?.remove();nextDone.pending=null;
+    if(e.target.id==='nxFinDate'){const d=e.target.value;if(d&&d<=today()){const py=preYear(b.titleId,d);if(py){nextDone.pending={d,prec:null};delete b.finished;e.target.closest('.nx-when').insertAdjacentHTML('beforeend',`<span class="pre-warn xs" role="alert">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="nxAnyway">Save Anyway</button></span>`)}else{b.finished=d;delete b.finPrec}}else delete b.finished}
     else{const mo=+document.getElementById('nxFinMonth').value,yr=+document.getElementById('nxFinYear').value,cy=new Date().getFullYear();
-      if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today()){b.finished=d;b.finPrec='month'}}else{delete b.finished;delete b.finPrec}}
+      if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today()){const py=preYear(b.titleId,d);if(py){nextDone.pending={d,prec:'month'};delete b.finished;delete b.finPrec;e.target.closest('.nx-when').insertAdjacentHTML('beforeend',`<span class="pre-warn xs" role="alert">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="nxAnyway">Save Anyway</button></span>`)}else{b.finished=d;b.finPrec='month'}}}else{delete b.finished;delete b.finPrec}}
     save();nxPostVis();return}
   if(e.target.dataset&&'nxpost' in e.target.dataset&&nextDone){nextDone.post=e.target.checked;return}
   if(e.target.dataset?.nxfav){const id=e.target.dataset.nxfav;S.favs=e.target.checked?[...new Set([...(S.favs||[]),id])]:(S.favs||[]).filter(x=>x!==id);save();return}
@@ -7221,14 +7232,17 @@ document.addEventListener('click',e=>{
     case 'readIt':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot(),r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();renderBD();openReadIt(r,restoreTo(snap));break}
     case 'readItUndo':{const b=undoableQuickRead(a.dataset.id);if(!b){toast('This reading has been saved or changed. Use Edit Reading to update it.');break;}S.books=S.books.filter(x=>x.id!==b.id);quickReadUndo.delete(a.dataset.id);save();refreshLib();break;}
     case 'finDateOpen':finDateFor=a.dataset.book||null;refreshLib();if(finDateFor)setTimeout(()=>[...document.querySelectorAll('[data-finish-date]')].find(x=>x.getClientRects().length)?.focus(),30);break;
+    case 'logAnyway':logForm.dataset.anyway=a.dataset.v||'';logForm.requestSubmit();break;
     case 'finDateSave':{const b=book(a.dataset.book),v=a.closest('.fin-date')?.querySelector('[data-finish-date]')?.value;if(!b||!v)break;if(!validReadingDate(v)){toast('Choose a valid date that isn’t in the future.');break}if(b.started&&v<b.started){toast('The finish date cannot be before the start date.');break}
-      const snap=snapshot();b.finished=v;delete b.readIt;finDateFor=null;save();refreshLib();toast(`Finished date saved for ${b.title}.`,restoreTo(snap));break}
+      {const py=preYear(b.titleId,v),box=a.closest('.fin-date');if(py&&!a.dataset.anyway){box.querySelector('.pre-warn')?.remove();box.insertAdjacentHTML('beforeend',`<span class="pre-warn xs" role="alert">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="finDateSave" data-book="${b.id}" data-anyway="1">Save Anyway</button></span>`);break}}
+      const snap=snapshot();b.finished=v;delete b.finPrec;delete b.readIt;finDateFor=null;save();refreshLib();if(bookDlg.open)renderBD();toast(`Finished date saved for ${b.title}.`,restoreTo(snap));break}
     case 'surprise':{const w=wantList().filter(b=>b.id!==surprise&&!hiddenT(titleById(b.titleId)));if(w.length)surprise=w[Math.floor(Math.random()*w.length)].id;refreshLib();document.getElementById('dcSurprise')?.closest('.dc-row')?.querySelector('.lc-open')?.focus();break}
     case 'getBorrow':{if(nextDlg.open)nextDlg.close();if(!bookDlg.open||bd.id!==a.dataset.id)openTitle(a.dataset.id);bd.tab='copies';bd.reqNote=a.dataset.c;renderBD();setTimeout(()=>document.getElementById('reqNoteTx')?.focus(),30);break}
     case 'goRecs':view='library';lib.tab='discover';lib.rv='to';render();window.scrollTo(0,0);break;
     case 'surpriseClear':surprise=null;refreshLib();document.querySelector('[data-act=surprise]')?.focus();break;
-    case 'nextClose':nextAfter();nextDlg.close();break;
-    case 'nxWhen':{if(!nextDone)break;nextDone.when=a.dataset.v;const b=book(nextDone.bookId);if(b&&a.dataset.v==='unknown'){delete b.finished;delete b.finPrec;save()}if(b&&a.dataset.v==='today'){b.finished=today();delete b.finPrec;save()}renderNextDlg();nextBody.querySelector('#nxFinDate,#nxFinMonth')?.focus();break}
+    case 'nextClose':{if(nextDone&&nextDone.pending){const w=nextBody.querySelector('.pre-warn');if(w){w.classList.add('pre-flash');w.querySelector('button')?.focus();setTimeout(()=>w.classList.remove('pre-flash'),900)}break}nextAfter();nextDlg.close();break}   // an early date waits: fix it or Save Anyway
+    case 'nxAnyway':{const b=nextDone&&book(nextDone.bookId),pd=nextDone&&nextDone.pending;if(!b||!pd)break;b.finished=pd.d;if(pd.prec)b.finPrec=pd.prec;else delete b.finPrec;nextDone.pending=null;save();nextBody.querySelector('.pre-warn')?.remove();nxPostVis();break}
+    case 'nxWhen':{if(!nextDone)break;nextDone.when=a.dataset.v;nextDone.pending=null;const b=book(nextDone.bookId);if(b&&a.dataset.v==='unknown'){delete b.finished;delete b.finPrec;save()}if(b&&a.dataset.v==='today'){b.finished=today();delete b.finPrec;save()}renderNextDlg();nextBody.querySelector('#nxFinDate,#nxFinMonth')?.focus();break}
     case 'dnfWhy':{dnfSel.note=document.getElementById('dnfNote').value;dnfSel.why=dnfSel.why.includes(a.dataset.v)?dnfSel.why.filter(x=>x!==a.dataset.v):[...dnfSel.why,a.dataset.v];renderDnf();dnfBody.querySelector(`[data-act=dnfWhy][data-v="${a.dataset.v}"]`)?.focus();break}
     case 'dnfSave':{const b=book(dnfSel.id),note=document.getElementById('dnfNote').value.trim(),had=!!(b.dnfWhy||b.dnfNote),u=!dnfSel.edit&&dnfSel.undo,nAct=S.activity.length;
       if(dnfSel.why.length)b.dnfWhy=DNF_WHY.map(x=>x[0]).filter(k=>dnfSel.why.includes(k));else delete b.dnfWhy;if(note)b.dnfNote=note;else delete b.dnfNote;
@@ -7262,7 +7276,7 @@ document.addEventListener('click',e=>{
     case 'yirOpen':yirOpen();break;
     case 'yirClose':document.getElementById('yirDlg')?.close();break;
     case 'yirUndated':yirShowUndated=!yirShowUndated;yirOpen();if(yirShowUndated)setTimeout(()=>document.getElementById('yirUndated')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);break;
-    case 'yirDate':{const id=a.dataset.id;openEdit(id);setTimeout(()=>editForm.querySelector('[name=finished]')?.focus(),60);break}
+    case 'yirDate':{const id=a.dataset.id;openEdit(id);setTimeout(()=>logForm.querySelector('[name=finDate]')?.focus(),60);break}
     case 'yirBook':document.getElementById('yirDlg')?.close();openTitle(a.dataset.id);break;
     case 'acctOpen':closeMenus();acctOpen();break;
     case 'acctClose':document.getElementById('acctDlg')?.close();break;
@@ -7383,6 +7397,7 @@ document.addEventListener('click',e=>{
     case 'bkOpen':if(lib.sel&&lib.sel.size)bkOpen(a.dataset.v);break;
     case 'bkPick':if(bk){bk.v=a.dataset.v;bkDraw()}break;
     case 'bkClose':document.getElementById('bkDlg')?.close();bk=null;break;
+    case 'bkAnyway':if(bk&&bk.v){bk.anyway=true;bkApply()}break;
     case 'bkGo':if(bk&&bk.v)bkApply();break;
     case 'gselOn':lib.gsel=new Set();refreshLib();break;
     case 'gselOff':lib.gsel=null;refreshLib();break;
@@ -7662,6 +7677,8 @@ document.addEventListener('submit',e=>{
   const F=logForm,b=findB(F.dataset.book),er=m=>{document.getElementById('logErr').textContent=m;e.preventDefault();e.stopImmediatePropagation()};
   pend=null;const p=readDetails(F,b);if(p.err)return er(p.err);
   const r=readLog(),range=r.end!=null&&!isNaN(r.end),mins=r.minutes!=null;
+  {const fin=F.status.value==='finished'||F.finished?.checked,finD=!fin?'':p.finCh?p.finDate:b.status!=='finished'?r.f?.date:'',py=preYear(b.titleId,finD),k=b.id+'|'+finD;   // finished before it was published?
+    if(py&&F.dataset.anyway!==k){const el=document.getElementById('logErr');el.innerHTML=`<span class="pre-warn xs">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="logAnyway" data-v="${esc(k)}">Save Anyway</button></span>`;e.preventDefault();e.stopImmediatePropagation();return}}
   const v=F.status.value,base=b.status==='want'&&(S.upNext||[]).includes(b.id)?'queue':b.status;
   if(['want','queue'].includes(v)){p.status=v;if(!range&&!mins)return finishDetails(e,b,p)}
   const logRuns=range||mins||(F.finished.checked&&b.status!=='finished')||(['reading','paused','dnf','finished'].includes(v)&&v!==base);
