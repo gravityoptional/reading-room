@@ -356,6 +356,7 @@ main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid 
 .cw-actions{display:flex;flex-wrap:wrap;gap:4px 6px}
 .cw-actions .btn{min-height:44px}
 .cw-actions .btn:disabled{opacity:.5;cursor:default}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none;box-shadow:none}   /* a button that can't be used looks it (James, Dec 3: Apply looked ready with nothing to change) */
 .cw-reorder-help{margin:4px 0 8px}
 .cw-move{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:5px 7px;border:1px solid var(--border);border-radius:9px;background:var(--surface-alt)}
 .cw-selected{flex:1 1 105px}
