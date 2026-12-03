@@ -955,7 +955,8 @@ main section.card .card-h .ico{display:none}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
 .dates-list{display:grid;gap:0;margin:2px 0}#bkDlg .dlg-f{position:sticky;bottom:-20px;z-index:2;background:var(--surface);box-shadow:-24px 0 0 var(--surface),24px 0 0 var(--surface);margin-bottom:-20px;padding-bottom:20px}@media (max-width:360px){#bkDlg .bk-opts{grid-template-columns:repeat(2,minmax(0,1fr))}#bkDlg .bk-opt{padding:10px;font-size:13px}}.dates-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}.dates-main{display:grid;gap:6px;min-width:0}.dates-in[hidden]{display:none!important}
-.nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.dc-state{color:var(--primary);font-weight:600}.past-recs{display:grid;gap:10px}.past-rec{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}.past-t{display:grid;gap:2px;min-width:0}.past-n{justify-self:start;padding:0;font-weight:600;text-align:left}
+.nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.act-book{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.act-book:hover{text-decoration-color:currentColor}.nx-post{margin-top:2px}.nx-post[hidden]{display:none!important}
+.dc-state{color:var(--primary);font-weight:600}.past-recs{display:grid;gap:10px}.past-rec{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}.past-t{display:grid;gap:2px;min-width:0}.past-n{justify-self:start;padding:0;font-weight:600;text-align:left}
 .nx-ri .nx-ns{margin:0 0 14px}
 .nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
 .imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
@@ -2235,7 +2236,7 @@ function activityCard(){
     const txt=a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:a.text;
     const counts=a.noReact?'':REACTS.map(([k,e,l])=>{const n=Object.values(a.r).filter(v=>v===k).length;const on=a.r.me===k;
       return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('');
-    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?` <em>${esc(a.book)}</em>`:''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
+    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?(t=>t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
   }).join(''):`<div class="empty">${ic('users')}<h3>${hide.length?'Nothing to Show':'No Group Activity Yet'}</h3><p>${hide.length?'You’ve hidden some kinds of activity. Choose What Shows to bring them back.':'Group members who share their reading will show up here.'}</p></div>`;
   const filt=actOpen?`<div class="act-f"><div class="xs muted">Show activity about:</div><div class="chips">${ACT_LBL.map(([k,l])=>`<button class="tab sm" aria-pressed="${!hide.includes(k)}" data-act="actCat" data-v="${k}">${l}</button>`).join('')}</div></div>`:'';
   const note=S.settings.share?'':`<div class="privacy-note"><span>${ic('lock')} Your activity is private, so your group doesn’t see it here.</span><button data-act="share">Share with My Groups</button></div>`;
@@ -3177,44 +3178,49 @@ function bkPlan(kind,v){
       if(v==='private'){const open=mine.filter(c=>!c.private);if(!open.length)return no('already private');return open.some(c=>!copyHasCommitment(c))?yes():no('on loan or requested: it stays shared for now')}}
     if(kind==='more'){
       if(v==='leave')return noSug(t.id)?no('already left out'):yes();
+      if(v==='dates')return S.books.some(b=>b.titleId===t.id&&b.status==='finished'&&!b.finished)?yes():no(S.books.some(b=>b.titleId===t.id&&b.status==='finished')?'already has a finish date':'not finished');
       if(v==='remove'){if(S.timer&&S.books.some(b=>b.titleId===t.id&&b.id===S.timer.bookId))return no('its timer is running');if(mine.some(copyHasCommitment))return no('on loan or requested');return yes()}}
     return no('')})}
 function bkSay(plan){const ok=plan.filter(x=>x.ok).length,by={};plan.filter(x=>!x.ok).forEach(x=>(by[x.why]=by[x.why]||[]).push(x.t.title));
   const names=a=>a.length>4?`${a.slice(0,4).map(esc).join(', ')} and ${a.length-4} more`:a.map(esc).join(', ');
   return `<div class="bk-prev" role="status"><div class="small"><b>${ok} of ${plan.length} book${plan.length===1?'':'s'} will change</b></div>${Object.entries(by).map(([w,a])=>`<div class="xs muted">${names(a)} · ${esc(w)}</div>`).join('')}</div>`}
 function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;const n=[...lib.sel].filter(id=>titleById(id)).length,solo=S.settings.solo;
-  const opts=bk.kind==='move'?BK_MOVE:bk.kind==='own'?[['owned','Owned'],...(solo?[]:[['share',`Share in ${GN()} Library`],['private','Keep Private']])]:[['leave','Leave Out of My Suggestions'],['remove','Remove from My Books']];
+  const opts=bk.kind==='move'?BK_MOVE:bk.kind==='own'?[['owned','Owned'],...(solo?[]:[['share',`Share in ${GN()} Library`],['private','Keep Private']])]:[['dates','Add Finish Dates'],['leave','Leave Out of My Suggestions'],['remove','Remove from My Books']];
   const title={move:'Move To',own:solo?'Own':'Own & Share',more:'More Actions'}[bk.kind],plan=bk.v?bkPlan(bk.kind,bk.v):null,ok=plan?plan.filter(x=>x.ok).length:0,rm=bk.kind==='more'&&bk.v==='remove';
   const help=bk.kind==='own'?(solo?'Owned adds a copy you own.':`Owned adds a copy you own. Share in Library shows your copies in the ${esc(GN())} Library; Keep Private keeps them to yourself.`)
     :bk.kind==='move'&&bk.v==='finished'?'Books you were reading finish today. For the others, add the date if you remember it. Books with no date count as read, but not toward any year.'
     :bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')?'Finished books start a new read-through; your earlier one stays in History.'
+    :bk.kind==='more'&&bk.v==='dates'?'For finished books with no date. Fill in the ones you remember; the rest stay as date unknown.'
     :rm?'This removes each book and all of its read-throughs, sessions, ratings, notes and your copies from My Books. Group activity stays.':bk.kind==='more'&&bk.v==='leave'?'Discover stops using these books to work out what you like. They still count everywhere else.':'';
   d.innerHTML=`<div class="dlg"><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="bkTitle">${rm?'Remove from My Books':title}</h2><div class="small muted">${n} selected</div></div><button type="button" class="icon-btn x" data-act="bkClose" aria-label="Close">${ic('x')}</button></div>
   <div class="form">${rm?'':`<div class="bk-opts" role="group" aria-label="${esc(title)}">${opts.map(([k,l])=>`<button type="button" class="bk-opt" data-act="bkPick" data-v="${k}" aria-pressed="${bk.v===k}">${esc(l)}${bk.v===k?ic('check'):''}</button>`).join('')}</div>`}
-    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan?bkSay(plan):''}${plan&&bk.kind==='move'&&bk.v==='finished'?bkDateRows(plan):''}<div class="err" id="bkErr" role="alert"></div></div>
+    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan?bkSay(plan):''}${plan&&(bk.kind==='move'&&bk.v==='finished'||bk.kind==='more'&&bk.v==='dates')?bkDateRows(plan):''}<div class="err" id="bkErr" role="alert"></div></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="bkClose">Cancel</button><button type="button" class="btn ${rm?'btn-del':'btn-primary'}" data-act="bkGo" ${plan&&ok?'':'disabled'}>${rm?'Remove':'Apply'}</button></div></div>`}
 /* Finished in bulk: the date for each book right in the window (James, Dec 3; principle 9). Choices live in bk.dates
    by title so they survive a redraw. */
 function bkDateRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';const y=new Date().getFullYear();
   return `<div class="dates-list" role="group" aria-label="Finish dates">${ok.map(({t})=>{const r=myReading(t.id),now=r&&(r.status==='reading'||r.status==='paused'),c=bk.dates[t.id]||{mode:'unknown'};
     return `<div class="dates-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b></div>${now?`<span class="xs muted">Finishes today</span>`:`
-      <select class="inp sm" data-bkdm aria-label="When did you finish ${esc(t.title)}?"><option value="unknown" ${c.mode==='unknown'?'selected':''}>I don’t remember</option><option value="date" ${c.mode==='date'?'selected':''}>On a date</option><option value="month" ${c.mode==='month'?'selected':''}>Month and year</option></select>
+      <select class="inp sm" data-bkdm aria-label="When did you finish ${esc(t.title)}?"><option value="unknown" ${c.mode==='unknown'?'selected':''}>I don’t remember</option><option value="date" ${c.mode==='date'?'selected':''}>On a date</option><option value="month" ${c.mode==='month'?'selected':''}>Month and year</option><option value="year" ${c.mode==='year'?'selected':''}>Year only</option></select>
       <span class="dates-in" ${c.mode==='date'?'':'hidden'}><input type="date" class="inp sm" data-bkd max="${today()}" value="${esc(c.d||'')}" aria-label="Date you finished ${esc(t.title)}"></span>
-      <span class="dates-in nx-my" ${c.mode==='month'?'':'hidden'}><select class="inp sm" data-bkmo aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}" ${+c.m===i+1?'selected':''}>${n}</option>`).join('')}</select><input type="number" class="inp sm" data-bky min="1900" max="${y}" placeholder="Year" inputmode="numeric" value="${esc(c.y||'')}" aria-label="Year"></span>`}</div></div>`}).join('')}</div>`}
+      <span class="dates-in nx-my" ${c.mode==='month'?'':'hidden'}><select class="inp sm" data-bkmo aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}" ${+c.m===i+1?'selected':''}>${n}</option>`).join('')}</select><input type="number" class="inp sm" data-bky min="1900" max="${y}" placeholder="Year" inputmode="numeric" value="${esc(c.y||'')}" aria-label="Year"></span>
+      <span class="dates-in" ${c.mode==='year'?'':'hidden'}><input type="number" class="inp sm" data-bkyo min="1900" max="${y}" placeholder="Year" inputmode="numeric" value="${esc(c.yo||'')}" aria-label="Year you finished ${esc(t.title)}" style="max-width:140px"></span>`}</div></div>`}).join('')}</div>`}
 /* what each chosen date comes to: {date, prec} or null (no date); bad: a title to fix */
 function bkDatePlan(){const out={},cy=new Date().getFullYear();let bad='';
   for(const [tid,c] of Object.entries(bk.dates||{})){if(!lib.sel.has(tid))continue;const t=titleById(tid);
     if(c.mode==='date'&&c.d){if(c.d<=today())out[tid]={date:c.d,prec:null};else bad=bad||t.title}
+    if(c.mode==='year'&&c.yo){const yr=+c.yo;if(yr>=1900&&yr<=cy)out[tid]={date:`${yr}-01-01`,prec:'year'};else bad=bad||t.title}
     if(c.mode==='month'&&(c.m||c.y)){const mo=+c.m,yr=+c.y;if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today())out[tid]={date:d,prec:'month'};else bad=bad||t.title}else bad=bad||t.title}}
   return {out,bad}}
 document.addEventListener('input',e=>{const row=e.target.closest?.('#bkDlg .dates-row');if(!row||!bk)return;const tid=row.dataset.tid,c=bk.dates[tid]=bk.dates[tid]||{mode:'unknown'};
-  if(e.target.matches('[data-bkdm]')){c.mode=e.target.value;const ins=row.querySelectorAll('.dates-in');ins[0].hidden=c.mode!=='date';ins[1].hidden=c.mode!=='month';if(c.mode!=='unknown')(c.mode==='date'?ins[0]:ins[1]).querySelector('input,select')?.focus()}
+  if(e.target.matches('[data-bkdm]')){c.mode=e.target.value;const ins=row.querySelectorAll('.dates-in'),k={date:0,month:1,year:2};ins.forEach((x,i)=>x.hidden=k[c.mode]!==i);if(c.mode in k)ins[k[c.mode]].querySelector('input,select')?.focus()}
+  if(e.target.matches('[data-bkyo]'))c.yo=e.target.value;
   if(e.target.matches('[data-bkd]'))c.d=e.target.value;if(e.target.matches('[data-bkmo]'))c.m=e.target.value;if(e.target.matches('[data-bky]'))c.y=e.target.value;
   const er=document.getElementById('bkErr');if(er)er.textContent=''});
 function bkOpen(kind){bk={kind,v:null,dates:{}};let d=document.getElementById('bkDlg');if(!d){d=document.createElement('dialog');d.id='bkDlg';d.setAttribute('aria-labelledby','bkTitle');document.body.appendChild(d)}bkDraw();if(!d.open)d.showModal()}
-function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const fd=bk.kind==='move'&&bk.v==='finished'?bkDatePlan():{out:{},bad:''};
+function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const fd=bk.kind==='move'&&bk.v==='finished'||bk.kind==='more'&&bk.v==='dates'?bkDatePlan():{out:{},bad:''};
   if(fd.bad){const er=document.getElementById('bkErr');if(er)er.textContent=`Check the date for ${fd.bad}: it can’t be in the future, and a month needs a year from 1900 on.`;return}
-  const snap=snapshot(),v=bk.v,T=today();let msg='',dated=0,undated=0;
+  const snap=snapshot(),v=bk.v,T=today();let msg='',sub='',dated=0,undated=0;
   const fresh=(t,status)=>{const nb={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status,c:t.c,wantSince:T};S.books.push(nb);return nb};
   if(bk.kind==='move'){
     for(const {t} of plan){let r=myReading(t.id);const st=r?r.status:null;
@@ -3227,11 +3233,13 @@ function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.leng
     if(v==='owned'){const sh=shareDefault()&&!S.settings.solo;for(const {t} of plan)S.copies.push({id:'c'+uid(),titleId:t.id,owner:'me',format:'physical',edition:'',loanTo:null,private:!sh||undefined});msg=`Marked ${plan.length} book${plan.length===1?'':'s'} as owned${sh?` and shared in the ${GN()} Library`:''}.`}
     else if(v==='share'){for(const {t} of plan)S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me')delete c.private});post('library',`added ${plan.length} book${plan.length===1?'':'s'} to the group library`);msg=`Shared ${plan.length} book${plan.length===1?'':'s'} in the ${GN()} Library.`}
     else{for(const {t} of plan)S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me'&&!c.private&&!copyHasCommitment(c))c.private=true});msg=`${plan.length} book${plan.length===1?' is':'s are'} now private.`}}
-  else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`}
+  else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`;sub='Bring them back any time in Discover → Leave books out of your suggestions.'}
+  else if(v==='dates'){for(const {t} of plan){const r=S.books.filter(b=>b.titleId===t.id&&b.status==='finished'&&!b.finished).pop(),f=fd.out[t.id];if(r&&f){r.finished=f.date;if(f.prec)r.finPrec=f.prec;else delete r.finPrec;dated++}}
+    msg=dated?`Added finish dates to ${dated} book${dated===1?'':'s'}.`:'No dates added. Those books stay as date unknown.'}
   else if(v==='remove'){for(const {t} of plan){const ids=S.books.filter(b=>b.titleId===t.id).map(b=>b.id);S.books=S.books.filter(b=>!ids.includes(b.id));S.sessions=S.sessions.filter(x=>!ids.includes(x.bookId));S.upNext=(S.upNext||[]).filter(id=>!ids.includes(id));S.copies=S.copies.filter(c=>!(c.titleId===t.id&&c.owner==='me'));delete S.notes[t.id];lib.sel.delete(t.id);if(ids.includes(selBook))selBook=null}
     msg=`Removed ${plan.length} book${plan.length===1?'':'s'} from My Books.`}
   lib.selActed=(lib.selActed|0)+1;save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();const u=restoreTo(snap);
-  toast(msg,()=>{const r=u();if(r!==false){lib.selActed=Math.max(0,(lib.selActed|0)-1);try{refreshLib()}catch(e){}}return r})}   // Undo takes the bar back to Cancel when nothing applied is left (James, Dec 3)
+  toast(msg,()=>{const r=u();if(r!==false){lib.selActed=Math.max(0,(lib.selActed|0)-1);try{refreshLib()}catch(e){}}return r},sub)}   // Undo takes the bar back to Cancel when nothing applied is left (James, Dec 3)
 /* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
    didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
 const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
@@ -3756,8 +3764,8 @@ nextDlg.addEventListener('cancel',()=>nextAfter());   // Escape closes it too
 let nextDone=null;
 /* Closing the You Finished window leaves a short Undo, for "I tapped Done and then realized". */
 function nextAfter(){const u=nextDone?.undo,t=nextDone?.title;if(!u||nextDone.said)return;nextDone.said=true;
-  if(nextDone.readIt){const b=book(nextDone.bookId),f=b&&finText(b);try{refreshLib();if(bookDlg.open)renderBD()}catch(e){}
-    setTimeout(()=>toast(f?`Recorded ${t} as finished ${b.finPrec==='month'?'in':'on'} ${f}.`:`Recorded ${t} as finished, date unknown.`,()=>{if(u()!==false){render();if(bookDlg.open)renderBD();toast('Undone.')}},f?'':'Add the date any time in My Reading.'),60);return}
+  if(nextDone.readIt){const b=book(nextDone.bookId),f=b&&finText(b);if(nxRecent(b)&&nextDone.post!==false){postBook('finished','finished',b);save()}try{refreshLib();if(bookDlg.open)renderBD()}catch(e){}
+    setTimeout(()=>toast(f?`Recorded ${t} as finished ${b.finPrec?'in':'on'} ${f}.`:`Recorded ${t} as finished, date unknown.`,()=>{if(u()!==false){render();if(bookDlg.open)renderBD();toast('Undone.')}},f?'':'Add the date any time in My Reading.'),60);return}
   setTimeout(()=>toast(`Finished ${t}.`,()=>{if(u()!==false){render();toast('Undone.')}}),60)}
 function nextMore(tid){
   const queued=new Set(upList().map(b=>b.titleId)),out=[],seen=new Set();
@@ -3774,15 +3782,21 @@ function nextMore(tid){
    Recommend. The book is recorded as finished at once (date unknown); the window fills in the rest. Closing says what
    was recorded, with Undo. */
 document.addEventListener('input',e=>{if(e.target.id==='nxNote'&&nextDone&&nextDone.readIt){const id=nextDone.tid,v=e.target.value;if(v.trim())S.notes[id]=v;else delete S.notes[id];save()}});   // Read It's note is the book note
-function openReadIt(b,undo){if(!b)return;openNextDlg(b,undo);nextDone.readIt=true;nextDone.when=b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
-const finText=b=>b.finished?(b.finPrec==='month'?`${MONF[+b.finished.slice(5,7)-1]} ${b.finished.slice(0,4)}`:fmtDateY(b.finished)):'';
+function openReadIt(b,undo,ask){if(!b)return;openNextDlg(b,undo);nextDone.readIt=true;nextDone.post=true;nextDone.when=ask?null:b.finished?(b.finPrec==='month'?'month':'date'):'unknown';renderNextDlg();setTimeout(()=>nextBody.querySelector('[data-act=nxWhen][aria-pressed=true]')?.focus(),30)}
+const finText=b=>b.finished?(b.finPrec==='month'?`${MONF[+b.finished.slice(5,7)-1]} ${b.finished.slice(0,4)}`:b.finPrec==='year'?b.finished.slice(0,4):fmtDateY(b.finished)):'';
+/* a recent finish (today or in the last two weeks, an exact day) can be shared like any finish; older ones never are */
+const nxRecent=b=>!!(b&&b.finished&&!b.finPrec&&daysBetween(b.finished,today())<=14&&!S.settings.solo&&S.settings.share);
+const nxPostVis=()=>{const l=nextBody.querySelector('.nx-post'),b=nextDone&&book(nextDone.bookId);if(l)l.hidden=!nxRecent(b)};
 function readItBody(){const b=book(nextDone.bookId),t=titleById(nextDone.tid);if(!b||!t)return '';const w=nextDone.when,y=new Date().getFullYear();
-  const seg=[['date','On a Date'],['month','Month and Year'],['unknown','I Don’t Remember']].map(([k,l])=>`<button type="button" class="tab sm" data-act="nxWhen" data-v="${k}" aria-pressed="${w===k}">${l}</button>`).join('');
+  const seg=[['today','Today'],['date','On a Date'],['month','Month and Year'],['unknown','I Don’t Remember']].map(([k,l])=>`<button type="button" class="tab sm" data-act="nxWhen" data-v="${k}" aria-pressed="${w===k}">${l}</button>`).join('');
   const m=b.finished?+b.finished.slice(5,7):'',yy=b.finished?b.finished.slice(0,4):'';
   const pick=w==='date'?`<input type="date" class="inp sm" id="nxFinDate" max="${today()}" value="${b.finished&&b.finPrec!=='month'?b.finished:''}" aria-label="Date you finished">`
     :w==='month'?`<span class="nx-my"><select class="inp sm" id="nxFinMonth" aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}" ${m===i+1?'selected':''}>${n}</option>`).join('')}</select><input type="number" class="inp sm" id="nxFinYear" min="1900" max="${y}" placeholder="Year" value="${yy}" aria-label="Year" inputmode="numeric"></span>`
-    :`<span class="xs muted">Saved as finished, date unknown. It counts as read, but not toward any year.</span>`;
-  return `<div class="nx-when"><div class="small" style="font-weight:600">When did you finish?</div><div class="chips" role="group" aria-label="When did you finish?">${seg}</div>${pick}</div>
+    :w==='today'?`<span class="xs muted">Finished today, ${fmtDateY(today())}.</span>`
+    :w==='unknown'?`<span class="xs muted">Saved as finished, date unknown. It counts as read, but not toward any year.</span>`
+    :`<span class="xs muted">Choose one. If you close without choosing, it’s saved as date unknown.</span>`;
+  return `<div class="nx-when"><div class="small" style="font-weight:600">When did you finish?</div><div class="chips" role="group" aria-label="When did you finish?">${seg}</div>${pick}
+    <label class="chk xs nx-post" ${nxRecent(b)?'':'hidden'}><input type="checkbox" data-nxpost ${nextDone.post!==false?'checked':''}> <span>Share with your group <span class="muted">(“finished ${esc(t.title)}” in Group Activity)</span></span></label></div>
   <div class="nx-rate">${starsFor(b)}<span class="xs muted">Your rating, optional · ${rateWho()}</span></div>
   <label class="chk xs nx-fav"><input type="checkbox" data-nxfav="${esc(t.id)}" ${isFav(t.id)?'checked':''}> <span>Favorite</span></label>
   <label class="f nx-note"><span class="small" style="font-weight:600">Your note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" id="nxNote" rows="2" maxlength="5000" placeholder="What you remember about it">${esc(S.notes[t.id]||'')}</textarea></label>
@@ -4200,7 +4214,14 @@ function renderBD0(){
   bookBody.innerHTML=`<div class="dlg-h bd-h">${libCover(t,84)}<div style="flex:1;min-width:0"><h2 id="bdTitle">${esc(dispT(t.title))}</h2><div class="muted">${esc(t.author)}</div><div class="xs muted" style="margin-top:4px">${[t.series?`${esc(t.series)} #${t.seriesNo??'?'}`:'',t.genre?esc(t.genre):'',t.pages?`${t.pages} pages`:''].filter(Boolean).join(' · ')}</div>
  ${dsc&&dsc.src!=='gb'&&bd.tab!=='about'?`<div class="bd-prev"><span class="bd-prev-t">${esc(dsc.text.replace(/\s+/g,' '))}</span><button class="link-btn sm" data-act="bdTab" data-v="about">More</button></div>`:''}
  <div class="bd-acts">${prim}</div>${getLine(t)}${bdQuiet(t,r)}</div><button type="button" class="icon-btn x" data-act="closeBD" aria-label="Close">${ic('x')}</button></div>
-    ${(()=>{const rs=myRecs().filter(r=>r.titleId===t.id);return rs.length?`<div class="rec-box">${rs.map(r=>`<div class="small"><b>${esc(nameOf(r.from))}</b>${r.rating?` (${r.rating}★)`:''} recommended this to you${r.note?`: “${esc(r.note)}”`:'.'}</div>`).join('')}<div class="rec-acts"><button class="link-btn sm" data-act="dismissRec" data-id="${t.id}">Not for Me</button><span class="xs muted">Only you see this; ${esc([...new Set(rs.map(r=>nameOf(r.from)))].join(' and '))} won’t be told.</span></div></div>`:''})()}
+    ${(()=>{const rs=myRecs().filter(r=>r.titleId===t.id);if(!rs.length)return '';const who=[...new Set(rs.map(r=>r.from))],names=esc(who.map(nameOf).join(' and ')),r0=myReading(t.id),st=r0&&r0.status,cleared=(S.recDone||[]).includes(t.id),after=!cleared&&recDealt(t);   // follows the card (walk-through 2, Dec 3)
+      const thanked=w=>(S.thanks||[]).some(x=>x.titleId===t.id&&x.to===w);
+      const acts=after?`<span class="small">You finished it after ${names} recommended it.</span>${who.map(w=>thanked(w)?`<span class="xs muted">${ic('check')}Thanks sent to ${esc(nameOf(w))}</span>`:`<button class="link-btn sm" data-act="recThank" data-id="${t.id}" data-w="${w}">${ic('heart')}Thank ${esc(nameOf(w))}</button>`).join('')}`
+        :cleared?`<span class="xs muted">Cleared from Recommended.</span><button class="link-btn sm" data-act="recUndone" data-id="${t.id}">Bring Back</button>`
+        :st==='finished'||st==='dnf'?`<button class="link-btn sm" data-act="recDone" data-id="${t.id}">Done</button><span class="xs muted">Clears it from Recommended; ${names} won’t be told.</span>`
+        :st==='reading'||st==='paused'?`<span class="xs muted">You’re reading it.</span>`
+        :`<button class="link-btn sm" data-act="dismissRec" data-id="${t.id}">Not for Me</button><span class="xs muted">Only you see this; ${names} won’t be told.</span>`;
+      return `<div class="rec-box">${rs.map(r=>`<div class="small"><b>${esc(nameOf(r.from))}</b>${r.rating?` (${r.rating}★)`:''} recommended this to you${r.note?`: “${esc(r.note)}”`:'.'}</div>`).join('')}<div class="rec-acts">${acts}</div></div>`})()}
     ${bd.rec?`<div class="recf"><div class="small" style="font-weight:600">Recommend To</div><div class="chips">${Object.entries(S.members).map(([k,m])=>{const done=S.recsSent.some(r=>r.titleId===t.id&&r.to===k);return `<label class="chk ${done?'dim':''}"><input type="checkbox" name="recTo" value="${k}" ${done?'disabled':''}> ${esc(m.name)}${done?' <span class="xs muted">(already recommended)</span>':''}</label>`}).join('')}</div><input class="inp sm" id="recNote" maxlength="140" placeholder="Add a note (optional)" aria-label="Note">${recRateOpt(t,'recRate')}<div class="err" id="recErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost sm" data-act="bdRec">Cancel</button><button class="btn btn-primary sm" data-act="bdRecGo">Send Recommendation</button></div></div>`:''}
     <div class="bd-tabs" role="tablist" aria-label="Book details">${tabs.map(([k,l])=>`<button class="bd-tab" role="tab" id="tab-bd-${k}" aria-controls="bdPanel" tabindex="${bd.tab===k?0:-1}" aria-selected="${bd.tab===k}" data-act="bdTab" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="bd-body" role="tabpanel" id="bdPanel" aria-labelledby="tab-bd-${bd.tab}">${body}</div>`;
@@ -4857,7 +4878,8 @@ document.addEventListener('change',e=>{
     if(e.target.id==='nxFinDate'){const d=e.target.value;if(d&&d<=today()){b.finished=d;delete b.finPrec}else delete b.finished}
     else{const mo=+document.getElementById('nxFinMonth').value,yr=+document.getElementById('nxFinYear').value,cy=new Date().getFullYear();
       if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today()){b.finished=d;b.finPrec='month'}}else{delete b.finished;delete b.finPrec}}
-    save();return}
+    save();nxPostVis();return}
+  if(e.target.dataset&&'nxpost' in e.target.dataset&&nextDone){nextDone.post=e.target.checked;return}
   if(e.target.dataset?.nxfav){const id=e.target.dataset.nxfav;S.favs=e.target.checked?[...new Set([...(S.favs||[]),id])]:(S.favs||[]).filter(x=>x!==id);save();return}
   if(e.target.dataset?.gsel&&lib.gsel){const id=e.target.dataset.gsel;if(e.target.checked)lib.gsel.add(id);else lib.gsel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(e.target.dataset?.sel){const id=e.target.dataset.sel;if(e.target.checked)lib.sel.add(id);else lib.sel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
@@ -6911,11 +6933,13 @@ document.addEventListener('click',e=>{
       if(v==='reading'){if(prev==='want'){if(wasQ)b.fromQueue=true;if(b.wantSince&&daysBetween(b.wantSince,today())>=365)b.rescued=today()}b.status='reading';if(!b.started)b.started=today()}
       else if(v==='paused'){b.status='paused';b.pausedOn=today()}
       else if(v==='want'||v==='queue'){b.status='want';if(!b.wantSince)b.wantSince=today();if(!has){delete b.started;b.pos=0}if(v==='queue')S.upNext.push(b.id)}
+      else if(v==='finished'&&prev==='want'){b.status='finished';delete b.finished;delete b.finPrec;delete b.wantSince;b.markedOn=today()}   // not being read: the date comes from the Read It window (walk-through 2, Dec 3)
       else if(v==='finished'){b.status='finished';b.finished=today();if(hasLen(b))b.pos=b.total;if(!b.started)b.started=today();if(prev!=='finished')postBook('finished','finished',b);if(S.timer?.bookId===b.id&&!S.timer.stop)S.timer.stop=Date.now()}
       else if(v==='dnf'){b.status='dnf';b.dnfOn=today()}
       if(selBook===b.id)selBook=null;
       save();if(editDlg.open)editDlg.close();render();if(bookDlg.open)renderBD();
       if(v==='dnf'&&prev!=='dnf'){openDnf(b,restoreTo(snap));break}
+      if(v==='finished'&&prev==='want'){openReadIt(b,restoreTo(snap),true);break}
       if(v==='finished'&&prev!=='finished'&&openNextDlg(b,restoreTo(snap)))break;
       toast(`Moved ${b.title} to ${{reading:'Currently Reading',paused:'Paused',want:'To Read',queue:'your Reading Queue',finished:'Finished',dnf:'Did Not Finish'}[v]}.`,restoreTo(snap));break}
     case 'actFilter':actOpen=!actOpen;{const y=window.scrollY;render();window.scrollTo(0,y)}break;
@@ -7195,7 +7219,7 @@ document.addEventListener('click',e=>{
     case 'goRecs':view='library';lib.tab='discover';lib.rv='to';render();window.scrollTo(0,0);break;
     case 'surpriseClear':surprise=null;refreshLib();document.querySelector('[data-act=surprise]')?.focus();break;
     case 'nextClose':nextAfter();nextDlg.close();break;
-    case 'nxWhen':{if(!nextDone)break;nextDone.when=a.dataset.v;const b=book(nextDone.bookId);if(b&&a.dataset.v==='unknown'){delete b.finished;delete b.finPrec;save()}renderNextDlg();nextBody.querySelector('#nxFinDate,#nxFinMonth')?.focus();break}
+    case 'nxWhen':{if(!nextDone)break;nextDone.when=a.dataset.v;const b=book(nextDone.bookId);if(b&&a.dataset.v==='unknown'){delete b.finished;delete b.finPrec;save()}if(b&&a.dataset.v==='today'){b.finished=today();delete b.finPrec;save()}renderNextDlg();nextBody.querySelector('#nxFinDate,#nxFinMonth')?.focus();break}
     case 'dnfWhy':{dnfSel.note=document.getElementById('dnfNote').value;dnfSel.why=dnfSel.why.includes(a.dataset.v)?dnfSel.why.filter(x=>x!==a.dataset.v):[...dnfSel.why,a.dataset.v];renderDnf();dnfBody.querySelector(`[data-act=dnfWhy][data-v="${a.dataset.v}"]`)?.focus();break}
     case 'dnfSave':{const b=book(dnfSel.id),note=document.getElementById('dnfNote').value.trim(),had=!!(b.dnfWhy||b.dnfNote),u=!dnfSel.edit&&dnfSel.undo,nAct=S.activity.length;
       if(dnfSel.why.length)b.dnfWhy=DNF_WHY.map(x=>x[0]).filter(k=>dnfSel.why.includes(k));else delete b.dnfWhy;if(note)b.dnfNote=note;else delete b.dnfNote;
@@ -7338,6 +7362,7 @@ document.addEventListener('click',e=>{
     case 'impAll':lib.only=null;refreshLib();break;
     case 'impHide':delete S.lastImport;save();refreshLib();toast('Hidden.');break;
     case 'recDone':{const t=titleById(a.dataset.id);if(!t)break;const snap=snapshot();S.recDone=[...new Set([...(S.recDone||[]),t.id])];save();refreshLib();toast(`Cleared ${t.title} from Recommended. It’s in Past Recommendations.`,restoreTo(snap));break}
+    case 'recThank':{(S.thanks=S.thanks||[]).push({id:uid(),titleId:a.dataset.id,to:a.dataset.w,ts:Date.now()});save();if(bookDlg.open)renderBD();toast(`Thanks sent to ${nameOf(a.dataset.w)}.`);break}
     case 'recUndone':{S.recDone=(S.recDone||[]).filter(x=>x!==a.dataset.id);save();refreshLib();break}
     case 'serRest':{const x=mySeries().find(y=>y.sn===a.dataset.sn);if(!x)break;const snap=snapshot(),T=today(),q=a.dataset.v==='queue';S.upNext=S.upNext||[];let n=0,full=0;
       for(const t of x.ts){const k=x.st(t);if(q?!['none','owned','want'].includes(k):!['none','owned'].includes(k))continue;let r=myReading(t.id);
