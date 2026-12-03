@@ -3151,8 +3151,8 @@ function bulkView(list){
     return `<span class="xs muted">${r?(q?'Reading Queue':MB_LABEL[r.status]):own?'Own but Not Started':''}${own&&!S.settings.solo?` · ${myShared(t)?'Shared':'Owned'}`:''}${noSug(t.id)?' · Left out of suggestions':''}</span>`};
   return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Select Books</h3><p class="small muted" style="margin:2px 0 0">Tick books, then choose what to do with them. Showing ${list.length} book${list.length===1?'':'s'}; change the shelf, search or filters to see others.</p></div></div>
   ${list.length?`<div class="sel-grid" style="padding-bottom:150px">${list.map(t=>{const on=lib.sel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-sel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span>${tag(t)}</span></label>`}).join('')}</div>`:libEmpty()}
-  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span>${list.length?`<button class="link-btn sm" data-act="shareAll" data-v="${all?0:1}">${all?'Clear':'Select All Shown'}</button>`:''}
-    <span class="sel-acts"><button class="btn btn-primary sm" data-act="bkOpen" data-v="move" ${n?'':'disabled'}>Move To</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="own" ${n?'':'disabled'}>${ic('users')}Own &amp; Share</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="more" ${n?'':'disabled'}>More</button><button class="btn btn-ghost sm" data-act="shareSel">Done</button></span></div>`;
+  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span>${list.length&&!all?`<button class="link-btn sm" data-act="shareAll" data-v="1">Select All Shown</button>`:''}${n?`<button class="link-btn sm" data-act="shareAll" data-v="0">Clear</button>`:''}
+    <span class="sel-acts"><button class="btn btn-primary sm" data-act="bkOpen" data-v="move" ${n?'':'disabled'}>Move To</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="own" ${n?'':'disabled'}>${ic('users')}Own &amp; Share</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="more" ${n?'':'disabled'}>More</button><button class="btn btn-ghost sm" data-act="shareSel">${lib.selActed?'Done':'Cancel'}</button></span></div>`;
 }
 let bk=null;   // {kind:'move'|'own'|'more', v}
 const BK_MOVE=[['reading','Currently Reading'],['paused','Paused'],['want','To Read'],['queue','Reading Queue'],['finished','Finished'],['dnf','Did Not Finish']];
@@ -3230,7 +3230,7 @@ function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.leng
   else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`}
   else if(v==='remove'){for(const {t} of plan){const ids=S.books.filter(b=>b.titleId===t.id).map(b=>b.id);S.books=S.books.filter(b=>!ids.includes(b.id));S.sessions=S.sessions.filter(x=>!ids.includes(x.bookId));S.upNext=(S.upNext||[]).filter(id=>!ids.includes(id));S.copies=S.copies.filter(c=>!(c.titleId===t.id&&c.owner==='me'));delete S.notes[t.id];lib.sel.delete(t.id);if(ids.includes(selBook))selBook=null}
     msg=`Removed ${plan.length} book${plan.length===1?'':'s'} from My Books.`}
-  save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap))}
+  lib.selActed=true;save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap))}
 /* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
    didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
 const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
@@ -3240,9 +3240,9 @@ function groupSelView(list){
   return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Your Books in the ${G} Library</h3><p class="small muted" style="margin:2px 0 0">Select the ones to keep private. They leave the ${G} Library; your reading stays yours. Other members’ books can’t be selected.</p></div></div>
   ${mine.length?`<div class="sel-grid" style="padding-bottom:180px">${mine.map(t=>{const on=lib.gsel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-gsel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span><span class="xs share-st is-sh">${ic('users')}Shared${gselHeld(t)?' · on loan or requested':''}</span></span></label>`}).join('')}</div>`
     :`<p class="small muted">None of your books match. Clear the search or filters to see them all.</p>`}
-  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${pick.length}</b> selected</span>${mine.length?`<button class="link-btn sm" data-act="gselAll" data-v="${pick.length===mine.length?0:1}">${pick.length===mine.length?'Clear':'Select All'}</button>`:''}
+  <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${pick.length}</b> selected</span>${mine.length&&pick.length<mine.length?`<button class="link-btn sm" data-act="gselAll" data-v="1">Select All</button>`:''}${pick.length?`<button class="link-btn sm" data-act="gselAll" data-v="0">Clear</button>`:''}
     ${pick.length?`<span class="xs muted gsel-prev" role="status">${go?`${go} book${go===1?'':'s'} will leave the ${G} Library.`:''}${held.length?` ${held.map(t=>esc(t.title)).join(', ')} ${held.length===1?'is':'are'} on loan or requested, so ${held.length===1?'it stays':'they stay'} shared for now.`:''}</span>`:''}
-    <span class="sel-acts"><button class="btn btn-primary sm" data-act="gselGo" ${go?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="gselOff">Done</button></span></div>`;
+    <span class="sel-acts"><button class="btn btn-primary sm" data-act="gselGo" ${go?'':'disabled'}>Keep Private</button><button class="btn btn-ghost sm" data-act="gselOff">Cancel</button></span></div>`;
 }
 /* Review These Books (Dec 2): after an import, a note in My Books opens just the imported books, already selected,
    for Move To and Own & Share. The note stays 30 days or until hidden. */
@@ -7330,7 +7330,7 @@ document.addEventListener('click',e=>{
       save();shDlg.close();render();if(bookDlg.open)renderBD(true);toast(v==='shared'?'Your books will show in the group library.':'Your books will stay private. Share any of them later.');break}
     case 'shareStart':{if(addDlg.open)addDlg.close();if(bookDlg.open)bookDlg.close();view='library';lib.tab='mybooks';lib.sel=new Set();render();window.scrollTo(0,0);break}
     case 'shNudge':{if(a.dataset.v==='off')S.settings.shareNudgeOff=true;else S.settings.shareNudgeAt=Date.now();save();refreshLib();toast(a.dataset.v==='off'?'Got it. That reminder won’t show again.':'We’ll remind you in a month.');break}
-    case 'shareSel':lib.sel=lib.sel?null:new Set();refreshLib();if(!lib.sel)window.scrollTo(0,0);break;
+    case 'shareSel':lib.sel=lib.sel?null:new Set();lib.selActed=false;refreshLib();if(!lib.sel)window.scrollTo(0,0);break;   // Cancel until something's applied, then Done (James, Dec 3)
     case 'shareAll':{lib.sel=new Set(a.dataset.v==='1'?libTitles().map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
     case 'impReview':{const L=S.lastImport;if(!L)break;const ids=L.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.sel=new Set(ids);render();window.scrollTo(0,0);break}
     case 'ownerAll':lib.f.owner='all';refreshLib();break;
