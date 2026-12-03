@@ -3230,7 +3230,8 @@ function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.leng
   else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`}
   else if(v==='remove'){for(const {t} of plan){const ids=S.books.filter(b=>b.titleId===t.id).map(b=>b.id);S.books=S.books.filter(b=>!ids.includes(b.id));S.sessions=S.sessions.filter(x=>!ids.includes(x.bookId));S.upNext=(S.upNext||[]).filter(id=>!ids.includes(id));S.copies=S.copies.filter(c=>!(c.titleId===t.id&&c.owner==='me'));delete S.notes[t.id];lib.sel.delete(t.id);if(ids.includes(selBook))selBook=null}
     msg=`Removed ${plan.length} book${plan.length===1?'':'s'} from My Books.`}
-  lib.selActed=true;save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap))}
+  lib.selActed=(lib.selActed|0)+1;save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();const u=restoreTo(snap);
+  toast(msg,()=>{const r=u();if(r!==false){lib.selActed=Math.max(0,(lib.selActed|0)-1);try{refreshLib()}catch(e){}}return r})}   // Undo takes the bar back to Cancel when nothing applied is left (James, Dec 3)
 /* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
    didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
 const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
