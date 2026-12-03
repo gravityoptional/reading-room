@@ -954,13 +954,13 @@ main section.card .card-h .ico{display:none}
 @media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
-.dates-list{display:grid;gap:10px;max-height:60vh;overflow:auto}.dates-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}.dates-main{display:grid;gap:6px;min-width:0}.dates-in[hidden]{display:none!important}
+.dates-list{display:grid;gap:0;margin:2px 0}#bkDlg .dlg-f{position:sticky;bottom:-20px;z-index:2;background:var(--surface);box-shadow:-24px 0 0 var(--surface),24px 0 0 var(--surface);margin-bottom:-20px;padding-bottom:20px}@media (max-width:360px){#bkDlg .bk-opts{grid-template-columns:repeat(2,minmax(0,1fr))}#bkDlg .bk-opt{padding:10px;font-size:13px}}.dates-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}.dates-main{display:grid;gap:6px;min-width:0}.dates-in[hidden]{display:none!important}
 .nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.dc-state{color:var(--primary);font-weight:600}.past-recs{display:grid;gap:10px}.past-rec{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card)}.past-t{display:grid;gap:2px;min-width:0}.past-n{justify-self:start;padding:0;font-weight:600;text-align:left}
 .nx-ri .nx-ns{margin:0 0 14px}
 .nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
 .imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
 .ser-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 8px}
-.lib-sel-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.bk-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bk-opt{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.bk-opt:hover{border-color:var(--primary)}.bk-opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);font-weight:600}.bk-opt svg.i{width:16px;height:16px;color:var(--primary);flex:none}.bk-prev{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface-alt)}@media (max-width:360px){.bk-opts{grid-template-columns:1fr}}
+.lib-sel-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.bk-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bk-opt{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.bk-opt:hover{border-color:var(--primary)}.bk-opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);font-weight:600}.bk-opt svg.i{width:16px;height:16px;color:var(--primary);flex:none}.bk-prev{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface-alt)}
 .sel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding-bottom:80px}
 .selc{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
 .selc.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
@@ -3186,23 +3186,43 @@ function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;con
   const opts=bk.kind==='move'?BK_MOVE:bk.kind==='own'?[['owned','Owned'],...(solo?[]:[['share',`Share in ${GN()} Library`],['private','Keep Private']])]:[['leave','Leave Out of My Suggestions'],['remove','Remove from My Books']];
   const title={move:'Move To',own:solo?'Own':'Own & Share',more:'More Actions'}[bk.kind],plan=bk.v?bkPlan(bk.kind,bk.v):null,ok=plan?plan.filter(x=>x.ok).length:0,rm=bk.kind==='more'&&bk.v==='remove';
   const help=bk.kind==='own'?(solo?'Owned adds a copy you own.':`Owned adds a copy you own. Share in Library shows your copies in the ${esc(GN())} Library; Keep Private keeps them to yourself.`)
-    :bk.kind==='move'&&bk.v==='finished'?'Books you were reading are marked finished today. Books you hadn’t started are marked finished with no date, so they won’t count toward this year’s books. Right after, you can add the dates you remember.'
+    :bk.kind==='move'&&bk.v==='finished'?'Books you were reading finish today. For the others, add the date if you remember it. Books with no date count as read, but not toward any year.'
     :bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')?'Finished books start a new read-through; your earlier one stays in History.'
     :rm?'This removes each book and all of its read-throughs, sessions, ratings, notes and your copies from My Books. Group activity stays.':bk.kind==='more'&&bk.v==='leave'?'Discover stops using these books to work out what you like. They still count everywhere else.':'';
   d.innerHTML=`<div class="dlg"><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="bkTitle">${rm?'Remove from My Books':title}</h2><div class="small muted">${n} selected</div></div><button type="button" class="icon-btn x" data-act="bkClose" aria-label="Close">${ic('x')}</button></div>
   <div class="form">${rm?'':`<div class="bk-opts" role="group" aria-label="${esc(title)}">${opts.map(([k,l])=>`<button type="button" class="bk-opt" data-act="bkPick" data-v="${k}" aria-pressed="${bk.v===k}">${esc(l)}${bk.v===k?ic('check'):''}</button>`).join('')}</div>`}
-    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan?bkSay(plan):''}</div>
+    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan?bkSay(plan):''}${plan&&bk.kind==='move'&&bk.v==='finished'?bkDateRows(plan):''}<div class="err" id="bkErr" role="alert"></div></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="bkClose">Cancel</button><button type="button" class="btn ${rm?'btn-del':'btn-primary'}" data-act="bkGo" ${plan&&ok?'':'disabled'}>${rm?'Remove':'Apply'}</button></div></div>`}
-function bkOpen(kind){bk={kind,v:kind==='move'||kind==='more'?null:null};let d=document.getElementById('bkDlg');if(!d){d=document.createElement('dialog');d.id='bkDlg';d.setAttribute('aria-labelledby','bkTitle');document.body.appendChild(d)}bkDraw();if(!d.open)d.showModal()}
-function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const snap=snapshot(),v=bk.v,T=today(),undated=[];let msg='';
+/* Finished in bulk: the date for each book right in the window (James, Dec 3; principle 9). Choices live in bk.dates
+   by title so they survive a redraw. */
+function bkDateRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';const y=new Date().getFullYear();
+  return `<div class="dates-list" role="group" aria-label="Finish dates">${ok.map(({t})=>{const r=myReading(t.id),now=r&&(r.status==='reading'||r.status==='paused'),c=bk.dates[t.id]||{mode:'unknown'};
+    return `<div class="dates-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b></div>${now?`<span class="xs muted">Finishes today</span>`:`
+      <select class="inp sm" data-bkdm aria-label="When did you finish ${esc(t.title)}?"><option value="unknown" ${c.mode==='unknown'?'selected':''}>I don’t remember</option><option value="date" ${c.mode==='date'?'selected':''}>On a date</option><option value="month" ${c.mode==='month'?'selected':''}>Month and year</option></select>
+      <span class="dates-in" ${c.mode==='date'?'':'hidden'}><input type="date" class="inp sm" data-bkd max="${today()}" value="${esc(c.d||'')}" aria-label="Date you finished ${esc(t.title)}"></span>
+      <span class="dates-in nx-my" ${c.mode==='month'?'':'hidden'}><select class="inp sm" data-bkmo aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}" ${+c.m===i+1?'selected':''}>${n}</option>`).join('')}</select><input type="number" class="inp sm" data-bky min="1900" max="${y}" placeholder="Year" inputmode="numeric" value="${esc(c.y||'')}" aria-label="Year"></span>`}</div></div>`}).join('')}</div>`}
+/* what each chosen date comes to: {date, prec} or null (no date); bad: a title to fix */
+function bkDatePlan(){const out={},cy=new Date().getFullYear();let bad='';
+  for(const [tid,c] of Object.entries(bk.dates||{})){if(!lib.sel.has(tid))continue;const t=titleById(tid);
+    if(c.mode==='date'&&c.d){if(c.d<=today())out[tid]={date:c.d,prec:null};else bad=bad||t.title}
+    if(c.mode==='month'&&(c.m||c.y)){const mo=+c.m,yr=+c.y;if(mo&&yr>=1900&&yr<=cy){const d=`${yr}-${String(mo).padStart(2,'0')}-01`;if(d<=today())out[tid]={date:d,prec:'month'};else bad=bad||t.title}else bad=bad||t.title}}
+  return {out,bad}}
+document.addEventListener('input',e=>{const row=e.target.closest?.('#bkDlg .dates-row');if(!row||!bk)return;const tid=row.dataset.tid,c=bk.dates[tid]=bk.dates[tid]||{mode:'unknown'};
+  if(e.target.matches('[data-bkdm]')){c.mode=e.target.value;const ins=row.querySelectorAll('.dates-in');ins[0].hidden=c.mode!=='date';ins[1].hidden=c.mode!=='month';if(c.mode!=='unknown')(c.mode==='date'?ins[0]:ins[1]).querySelector('input,select')?.focus()}
+  if(e.target.matches('[data-bkd]'))c.d=e.target.value;if(e.target.matches('[data-bkmo]'))c.m=e.target.value;if(e.target.matches('[data-bky]'))c.y=e.target.value;
+  const er=document.getElementById('bkErr');if(er)er.textContent=''});
+function bkOpen(kind){bk={kind,v:null,dates:{}};let d=document.getElementById('bkDlg');if(!d){d=document.createElement('dialog');d.id='bkDlg';d.setAttribute('aria-labelledby','bkTitle');document.body.appendChild(d)}bkDraw();if(!d.open)d.showModal()}
+function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.length)return;const fd=bk.kind==='move'&&bk.v==='finished'?bkDatePlan():{out:{},bad:''};
+  if(fd.bad){const er=document.getElementById('bkErr');if(er)er.textContent=`Check the date for ${fd.bad}: it can’t be in the future, and a month needs a year from 1900 on.`;return}
+  const snap=snapshot(),v=bk.v,T=today();let msg='',dated=0,undated=0;
   const fresh=(t,status)=>{const nb={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status,c:t.c,wantSince:T};S.books.push(nb);return nb};
   if(bk.kind==='move'){
     for(const {t} of plan){let r=myReading(t.id);const st=r?r.status:null;
       if(v==='reading'||v==='paused'){delete r.pausedOn;if(v==='reading'){r.status='reading';if(!r.started)r.started=T;S.upNext=(S.upNext||[]).filter(x=>x!==r.id)}else{r.status='paused';r.pausedOn=T}}
       else if(v==='want'||v==='queue'){if(!r||st==='finished'||st==='dnf')r=fresh(t,'want');S.upNext=(S.upNext||[]).filter(x=>x!==r.id);if(v==='queue')S.upNext.push(r.id)}
-      else if(v==='finished'){if(st==='reading'||st==='paused'){r.status='finished';r.finished=T;if(hasLen(r))r.pos=r.total;delete r.pausedOn}else{if(!r)r=fresh(t,'finished');r.status='finished';delete r.finished;delete r.wantSince;S.upNext=(S.upNext||[]).filter(x=>x!==r.id);undated.push(r.id)}}
+      else if(v==='finished'){if(st==='reading'||st==='paused'){r.status='finished';r.finished=T;if(hasLen(r))r.pos=r.total;delete r.pausedOn}else{if(!r)r=fresh(t,'finished');r.status='finished';delete r.wantSince;S.upNext=(S.upNext||[]).filter(x=>x!==r.id);const f=fd.out[t.id];if(f){r.finished=f.date;if(f.prec)r.finPrec=f.prec;else delete r.finPrec;dated++}else{delete r.finished;delete r.finPrec;undated++}}}
       else if(v==='dnf'){r.status='dnf';r.dnfOn=T;delete r.pausedOn}}
-    msg=`Moved ${plan.length} book${plan.length===1?'':'s'} to ${{reading:'Currently Reading',paused:'Paused',want:'To Read',queue:'your Reading Queue',finished:'Finished',dnf:'Did Not Finish'}[v]}.`}
+    msg=`Moved ${plan.length} book${plan.length===1?'':'s'} to ${{reading:'Currently Reading',paused:'Paused',want:'To Read',queue:'your Reading Queue',finished:'Finished',dnf:'Did Not Finish'}[v]}${v==='finished'&&(dated||undated)?`: ${[plan.length-dated-undated?`${plan.length-dated-undated} today`:'',dated?`${dated} with ${dated===1?'a date':'dates'}`:'',undated?`${undated} with no date`:''].filter(Boolean).join(', ')}`:''}.`}
   else if(bk.kind==='own'){
     if(v==='owned'){const sh=shareDefault()&&!S.settings.solo;for(const {t} of plan)S.copies.push({id:'c'+uid(),titleId:t.id,owner:'me',format:'physical',edition:'',loanTo:null,private:!sh||undefined});msg=`Marked ${plan.length} book${plan.length===1?'':'s'} as owned${sh?` and shared in the ${GN()} Library`:''}.`}
     else if(v==='share'){for(const {t} of plan)S.copies.forEach(c=>{if(c.titleId===t.id&&c.owner==='me')delete c.private});post('library',`added ${plan.length} book${plan.length===1?'':'s'} to the group library`);msg=`Shared ${plan.length} book${plan.length===1?'':'s'} in the ${GN()} Library.`}
@@ -3210,30 +3230,7 @@ function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.leng
   else if(v==='leave'){for(const {t} of plan)noSugSet(t.id,true);msg=`Left ${plan.length} book${plan.length===1?'':'s'} out of your suggestions.`}
   else if(v==='remove'){for(const {t} of plan){const ids=S.books.filter(b=>b.titleId===t.id).map(b=>b.id);S.books=S.books.filter(b=>!ids.includes(b.id));S.sessions=S.sessions.filter(x=>!ids.includes(x.bookId));S.upNext=(S.upNext||[]).filter(id=>!ids.includes(id));S.copies=S.copies.filter(c=>!(c.titleId===t.id&&c.owner==='me'));delete S.notes[t.id];lib.sel.delete(t.id);if(ids.includes(selBook))selBook=null}
     msg=`Removed ${plan.length} book${plan.length===1?'':'s'} from My Books.`}
-  if(undated.length)lib.undated=[...new Set([...(lib.undated||[]),...undated])];   // Add Dates (James, Dec 3: complete it right there)
-  save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap),undated.length?`${undated.length} ${undated.length===1?'has':'have'} no finish date yet.`:'',false,undated.length?{label:'Add Dates',act:'datesOpen'}:null)}
-/* Add Dates: the books a bulk Finished left without a date, each with When did you finish? (a date, a month and year,
-   or I don't remember). A note in My Books keeps the way back until they're dated or the note is hidden. */
-const undatedNow=()=>(lib.undated||[]).map(book).filter(b=>b&&b.status==='finished'&&!b.finished);
-function datesNote(){if(lib.tab!=='mybooks'||lib.sel)return '';const n=undatedNow().length;if(!n)return '';
-  return `<div class="imp-note" role="status"><span class="small">${n} book${n===1?' was':'s were'} marked finished with no date.</span><button class="btn btn-ghost sm" data-act="datesOpen">Add Dates</button><button class="icon-btn" data-act="datesHide" aria-label="Hide this note">${ic('x')}</button></div>`}
-function datesDraw(){const d=document.getElementById('datesDlg');if(!d)return;const bs=undatedNow(),y=new Date().getFullYear();
-  d.innerHTML=`<form class="dlg" id="datesForm" novalidate><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="datesTitle">Add Finish Dates</h2><div class="small muted">Fill in the ones you remember. The rest stay as date unknown.</div></div><button type="button" class="icon-btn x" data-act="datesClose" aria-label="Close">${ic('x')}</button></div>
-  <div class="form dates-list">${bs.map(b=>{const t=titleById(b.titleId)||b;return `<div class="dates-row" data-id="${b.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b></div>
-    <select class="inp sm" data-dmode aria-label="When did you finish ${esc(t.title)}?"><option value="unknown">I don’t remember</option><option value="date">On a date</option><option value="month">Month and year</option></select>
-    <span class="dates-in" hidden><input type="date" class="inp sm" data-dd max="${today()}" aria-label="Date you finished ${esc(t.title)}"></span>
-    <span class="dates-in nx-my" hidden><select class="inp sm" data-dm aria-label="Month"><option value="">Month</option>${MONF.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('')}</select><input type="number" class="inp sm" data-dy min="1900" max="${y}" placeholder="Year" inputmode="numeric" aria-label="Year"></span></div></div>`}).join('')}</div>
-  <div class="err" id="datesErr" role="alert"></div>
-  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="datesClose">Cancel</button><button type="submit" class="btn btn-primary">Save Dates</button></div></form>`;
-  d.querySelector('#datesForm').onsubmit=e=>{e.preventDefault();const snap=snapshot(),cy=new Date().getFullYear(),plan=[];let bad='';
-    d.querySelectorAll('.dates-row').forEach(row=>{const b=book(row.dataset.id);if(!b)return;const m=row.querySelector('[data-dmode]').value;
-      if(m==='date'){const v=row.querySelector('[data-dd]').value;if(v&&v<=today())plan.push([b,v,null]);else if(v)bad=bad||b.title}
-      if(m==='month'){const mo=+row.querySelector('[data-dm]').value,yr=+row.querySelector('[data-dy]').value;if(mo&&yr>=1900&&yr<=cy){const v=`${yr}-${String(mo).padStart(2,'0')}-01`;if(v<=today())plan.push([b,v,'month']);else bad=bad||b.title}else if(mo||yr)bad=bad||b.title}});
-    if(bad){document.getElementById('datesErr').textContent=`Check the date for ${bad}: it can’t be in the future, and a month needs a year from 1900 on.`;return}
-    plan.forEach(([b,v,pr])=>{b.finished=v;if(pr)b.finPrec=pr;else delete b.finPrec});const n=plan.length;
-    save();d.close();refreshLib();toast(n?`Added finish dates to ${n} book${n===1?'':'s'}.`:'No dates added. Those books stay as date unknown.',n?restoreTo(snap):null)};
-  d.querySelectorAll('[data-dmode]').forEach(sel=>sel.onchange=()=>{const ins=sel.parentNode.querySelectorAll('.dates-in');ins[0].hidden=sel.value!=='date';ins[1].hidden=sel.value!=='month';(sel.value==='date'?ins[0]:ins[1]).querySelector('input,select')?.focus()})}
-function datesOpen(){try{hideT(document.getElementById('toast'))}catch(e){}let d=document.getElementById('datesDlg');if(!d){d=document.createElement('dialog');d.id='datesDlg';d.setAttribute('aria-labelledby','datesTitle');document.body.appendChild(d)}if(!undatedNow().length){toast('Those books all have dates now.');return}datesDraw();if(!d.open)d.showModal()}
+  save();document.getElementById('bkDlg')?.close();bk=null;refreshLib();toast(msg,restoreTo(snap))}
 /* Group Library Select (James, Dec 2: act where you notice it). You see your own books in the group library that you
    didn't mean to share; select them right here and keep them private. Only your own books can be selected. */
 const myShared=t=>S.copies.some(c=>c.titleId===t.id&&c.owner==='me'&&!c.private);
@@ -3256,7 +3253,7 @@ function impNote(){if(lib.tab!=='mybooks')return '';const L=S.lastImport;
 function setShared(ids,on){
   let n=0;S.copies.forEach(c=>{if(c.owner==='me'&&ids.includes(c.titleId)){const was=!c.private;if(on){if(!was)n++;delete c.private}else{if(was)n++;c.private=true}}});return n;
 }
-function libResults(){return (lib.tab==='mybooks'&&lib.mb!=='series'?impNote()+datesNote():'')+ownerNote()+libResults0()}
+function libResults(){return (lib.tab==='mybooks'&&lib.mb!=='series'?impNote():'')+ownerNote()+libResults0()}
 /* A member's shared books (James, Dec 2): Members links here; the Owner filter shows one person's books, said plainly. */
 function ownerNote(){if(lib.tab!=='family'||S.settings.solo||(lib.f.owner||'all')==='all'||lib.gsel)return '';const o=lib.f.owner;
   return `<div class="imp-note" role="status"><span class="small">Showing ${o==='me'?'your':`${esc(nameOf(o))}’s`} books.</span><button class="link-btn sm" data-act="ownerAll">Show Everyone</button></div>`}
@@ -7336,9 +7333,6 @@ document.addEventListener('click',e=>{
     case 'shareSel':lib.sel=lib.sel?null:new Set();refreshLib();if(!lib.sel)window.scrollTo(0,0);break;
     case 'shareAll':{lib.sel=new Set(a.dataset.v==='1'?libTitles().map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
     case 'impReview':{const L=S.lastImport;if(!L)break;const ids=L.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.sel=new Set(ids);render();window.scrollTo(0,0);break}
-    case 'datesOpen':datesOpen();break;
-    case 'datesClose':document.getElementById('datesDlg')?.close();break;
-    case 'datesHide':lib.undated=[];refreshLib();break;
     case 'ownerAll':lib.f.owner='all';refreshLib();break;
     case 'impAll':lib.only=null;refreshLib();break;
     case 'impHide':delete S.lastImport;save();refreshLib();toast('Hidden.');break;
