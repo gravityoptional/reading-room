@@ -4351,9 +4351,9 @@ function rwbRender(){const el=document.getElementById('rwbRes');if(!el||!rwb)ret
   const local=S.titles.filter(t=>t.id!==rwb.from&&(t.title+' '+t.author).toLowerCase().includes(q)).slice(0,8);
   const o=rwb.ol,ols=o&&o.state==='done'?o.items.map((x,i)=>({x,i})).filter(({x})=>{const e=olExisting(x);return !(e&&(e.id===rwb.from||local.includes(e)))}):[];
   el.innerHTML=(local.length?`<div class="pick-h">Results</div><div class="pick-list">${local.map(t=>`<button type="button" class="pick addb-choice" data-act="rwbPick" data-id="${esc(t.id)}">${libCover(t)}<span class="addb-choice-info"><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}${t.pages?` · ${t.pages} pages`:''}</span>${findWhere(t)?`<span class="xs addb-existing">${esc(findWhere(t))}</span>`:''}</span></button>`).join('')}</div>`:'')
-   +(q.length<3?'':!o||o.state==='loading'?'<div class="pick-h">From Open Library</div><p class="xs muted" role="status">Searching Open Library…</p>':o.state==='error'?'<p class="xs muted">Open Library didn’t answer. Check your connection and try again.</p>':ols.length?`<div class="pick-h">${local.length?'More from':'From'} Open Library</div><div class="pick-list">${ols.map(({x,i})=>`<button type="button" class="pick addb-choice" data-act="rwbPickOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span class="addb-choice-info"><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year,x.pages?`${x.pages} pages`:''].filter(Boolean).join(' · ')}</span></span></button>`).join('')}</div>`:local.length?'':'<p class="xs muted">No matches. Check the spelling, or try the author or ISBN.</p>')}
+   +(q.length<3?'':!o||o.state==='loading'?'<div class="pick-h">From Open Library</div><p class="xs muted" role="status">Searching Open Library…</p>':o.state==='error'?`<div class="pick-h">From Open Library</div><p class="xs muted" role="status">${olDownMsg} ${olRetryBtn('rwb')}</p>`:ols.length?`<div class="pick-h">${local.length?'More from':'From'} Open Library</div><div class="pick-list">${ols.map(({x,i})=>`<button type="button" class="pick addb-choice" data-act="rwbPickOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span class="addb-choice-info"><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year,x.pages?`${x.pages} pages`:''].filter(Boolean).join(' · ')}</span></span></button>`).join('')}</div>`:local.length?'':'<p class="xs muted">No matches. Check the spelling, or try the author or ISBN.</p>')}
 function rwbSearch(){clearTimeout(rwbTimer);const raw=rwb.q.trim();if(raw.length<3){rwbCtl?.abort();rwb.ol=null;rwbRender();return}rwb.ol={state:'loading',items:[]};rwbRender();
-  rwbTimer=setTimeout(async()=>{rwbCtl?.abort();rwbCtl=new AbortController();const mine=rwb;try{const items=await olSearch(raw,rwbCtl.signal);if(rwb===mine&&rwb.q.trim()===raw){rwb.ol={state:'done',items};rwbRender()}}catch(e){if(e.name!=='AbortError'&&rwb===mine){rwb.ol={state:'error',items:[]};rwbRender()}}},350)}
+  rwbTimer=setTimeout(async()=>{rwbCtl?.abort();rwbCtl=new AbortController();const mine=rwb;try{const items=await olSearch(raw,rwbCtl.signal);if(rwb===mine&&rwb.q.trim()===raw){rwb.ol={state:'done',items};rwbRender()}}catch(e){if(e.name!=='AbortError'&&rwb===mine){rwb.ol={state:'error',items:[]};rwbRender();if(!e.final)olKeep('rwb',raw,()=>rwb===mine&&rwb.q.trim()===raw&&rwb.ol?.state==='error'&&!!document.getElementById('rwbDlg')?.open,items=>{rwb.ol={state:'done',items};rwbRender()})}}},350)}
 function rwbReplace(){const from=titleById(rwb.from),er=m=>{document.getElementById('rwbErr').textContent=m};
   const cs=S.copies.filter(c=>c.titleId===rwb.from&&c.owner==='me');if(cs.some(copyHasCommitment))return er('Resolve this book’s loan, hold, or requests first.');
   const snap=snapshot(),to=rwb.pick.t||olTitleFrom(rwb.pick.x);if(!rwb.pick.t&&!S.titles.includes(to))S.titles.push(to);if(to.id===rwb.from)return er('That’s the same book.');
@@ -4735,17 +4735,33 @@ function olQueue(){
    A failed search quietly tries again once a second for five seconds before the reader sees the message. A new search
    (the caller's signal) or closing the window stops it. Each try waits up to 10 seconds; a 4xx other than 429 isn't retried. */
 const olWait=(ms,signal)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);signal?.addEventListener('abort',()=>{clearTimeout(t);no(new DOMException('Aborted','AbortError'))},{once:true})});
-async function olGetJSON(url,signal){let first=0;
+async function olGetJSON(url,signal,once){let first=0;
   for(;;){const ctl=new AbortController(),stop=()=>ctl.abort(),tm=setTimeout(stop,10000);signal?.addEventListener('abort',stop,{once:true});
     try{const r=await fetch(url,{signal:ctl.signal,headers:{Accept:'application/json'}});if(r.ok)return await r.json();
       const e=new Error('Open Library '+r.status);if(r.status<500&&r.status!==429)e.final=true;throw e}
     catch(e){if(signal?.aborted)throw new DOMException('Aborted','AbortError');first=first||Date.now();
-      if(e.final||Date.now()-first>=5000||!document.querySelector('dialog[open]'))throw e}
+      if(once||e.final||Date.now()-first>=5000||!document.querySelector('dialog[open]'))throw e}
     finally{clearTimeout(tm);signal?.removeEventListener('abort',stop)}
     await olWait(1000,signal)}}
-async function olSearch(raw,signal){
+/* Still down after that (James, Dec 4: "I would prefer it continue trying"): the message shows with its buttons, and the
+   window keeps trying quietly, every 5 seconds for the first minute, every 15 to five minutes, then every 30, for as long as
+   it's open with that search. Nothing is tried while the page is out of view (a phone put down, another tab); coming back
+   tries at once. When Open Library answers, the results replace the message. Each try is one small request. */
+const olBg={};
+function olKeep(id,raw,still,done){clearTimeout(olBg[id]?.t);const k={raw,still,done,since:Date.now()};olBg[id]=k;olBgNext(id,k)}
+function olBgNext(id,k){const age=Date.now()-k.since;k.t=setTimeout(()=>olBgTry(id,k),age<60000?5000:age<300000?15000:30000)}
+async function olBgTry(id,k){if(olBg[id]!==k)return;if(!k.still()){delete olBg[id];return}if(document.hidden){k.paused=true;return}
+  try{const items=await olSearch(k.raw,null,true);if(olBg[id]!==k)return;delete olBg[id];if(k.still())k.done(items)}
+  catch(e){if(olBg[id]!==k)return;if(e.final||!k.still()){delete olBg[id];return}olBgNext(id,k)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;Object.entries(olBg).forEach(([id,k])=>{if(k.paused){k.paused=false;olBgTry(id,k)}})});
+/* Enter in a search box retries a search that isn't working (James, Dec 4: "Pressing enter doesn't seem to do anything"). */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches?.('input[type=search],input[type=text],input:not([type])'))return;
+  const b=(e.target.closest('dialog')||document).querySelector('[data-act=olRetry],[data-act=adRetry]');if(!b)return;e.preventDefault();e.stopPropagation();b.click()},true);
+const olRetryBtn=w=>`<button type="button" class="link-btn sm" data-act="olRetry" data-w="${w}">Try Again</button>`;
+const olDownMsg='Open Library isn’t answering right now. Still trying; results will appear here when it’s back.';
+async function olSearch(raw,signal,once){
   const k=olKey(raw),isbn=olIsbn(raw);
-  const j=await olGetJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(isbn?'isbn:'+isbn:k)}&fields=${OL_FIELDS}&limit=12&lang=en`,signal);
+  const j=await olGetJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(isbn?'isbn:'+isbn:k)}&fields=${OL_FIELDS}&limit=12&lang=en`,signal,once);
   return (j.docs||[]).filter(d=>d.title).map(d=>({key:d.key,title:d.title,author:(d.author_name||[]).slice(0,2).join(', ')||'Unknown author',authorKeys:(d.author_key||[]).slice(0,2),ebook:olEbook(d),...olFree(d),year:d.first_publish_year||'',pages:d.number_of_pages_median||0,coverId:d.cover_i||0,isbn}));
 }
 async function olFetch(raw){
@@ -4754,7 +4770,7 @@ async function olFetch(raw){
   try{
     const items=await olSearch(raw,olCtl.signal);
     if(ad.ol?.q===k)ad.ol={q:k,state:'done',items};
-  }catch(e){if(e.name==='AbortError')return;if(ad.ol?.q===k)ad.ol={q:k,state:'error',items:[]}}
+  }catch(e){if(e.name==='AbortError')return;if(ad.ol?.q===k){ad.ol={q:k,state:'error',items:[]};if(!e.final)olKeep('ad',raw,()=>addDlg.open&&ad.ol?.q===k&&ad.ol.state==='error',items=>{ad.ol={q:k,state:'done',items};const el=document.getElementById('adRes');if(el&&ad.tab==='search')el.innerHTML=adResults()})}}
   const el=document.getElementById('adRes');if(el&&addDlg.open&&ad.tab==='search')el.innerHTML=adResults();
 }
 function olSection(res){
@@ -4762,7 +4778,7 @@ function olSection(res){
   const manual=`<button class="btn btn-ghost sm" data-act="adTab" data-v="manual">Add It Yourself</button>`;
   if(raw.length<3)return res.length?'':`<p class="xs muted" style="margin:0">Keep typing to search Open Library.</p>`;
   if(!o||o.q!==olKey(raw)||o.state==='loading')return h+`<p class="xs muted" role="status">Searching Open Library…</p>`;
-  if(o.state==='error')return h+`<div class="empty"><h3>Search Isn’t Working Right Now</h3><p>Open Library didn’t answer. Check your connection and try again, or add the book yourself.</p><button class="btn btn-ghost" data-act="adRetry">Try Again</button> ${manual}</div>`;
+  if(o.state==='error')return h+`<div class="empty"><h3>Search Isn’t Working Right Now</h3><p>Open Library isn’t answering. Still trying every few seconds, and results will appear here when it’s back. You can also add the book yourself.</p><button class="btn btn-ghost" data-act="adRetry">Try Again</button> ${manual}</div>`;
   const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||!res.includes(t)});
   if(!items.length)return res.length?`<p class="xs muted">Not the book you want? ${manual}</p>`:`<div class="empty"><h3>No Matches Found</h3><p>Open Library doesn’t have a match. Check the spelling, try the author or ISBN, or add the book yourself.</p>${manual}</div>`;
   return h+`<div class="pick-list">${items.map(({x,i})=>{
@@ -5937,7 +5953,7 @@ function cfResults(){const raw=cf.q.trim(),q=raw.toLowerCase();if(!q)return '';
   const o=cf.ol;let ol='';
   if(raw.length<3)ol=here?'':'<span class="xs muted">Keep typing to search Open Library.</span>';
   else if(!o||o.q!==olKey(raw)||o.state==='loading')ol='<div class="pick-h">From Open Library</div><span class="xs muted" role="status">Searching Open Library…</span>';
-  else if(o.state==='error')ol='<div class="pick-h">From Open Library</div><span class="xs muted">Open Library didn’t answer. Check your connection and try again.</span>';
+  else if(o.state==='error')ol=`<div class="pick-h">From Open Library</div><span class="xs muted" role="status">${olDownMsg} ${olRetryBtn('cf')}</span>`;
   else{const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||(!cf.titleIds.includes(t.id)&&!mine.includes(t))}).slice(0,6);
     ol=items.length?'<div class="pick-h">From Open Library</div>'+items.map(({x,i})=>`<button type="button" class="pick" data-act="cfAddOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year].filter(Boolean).join(' · ')}</span></span></button>`).join('')
       :here?'':'<span class="xs muted">No matches. Check the spelling, or try the author’s name.</span>'}
@@ -5948,7 +5964,7 @@ function cfOlQueue(){clearTimeout(cfOlTimer);const raw=cf.q.trim(),k=olKey(raw);
   if(cf.ol&&cf.ol.q===k&&cf.ol.state!=='error')return;
   cf.ol={q:k,state:'loading',items:[]};const mine=cf;
   cfOlTimer=setTimeout(async()=>{cfOlCtl?.abort();cfOlCtl=new AbortController();
-    try{const items=await olSearch(raw,cfOlCtl.signal);if(cf===mine&&cf.ol?.q===k)cf.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(cf===mine&&cf.ol?.q===k)cf.ol={q:k,state:'error',items:[]}}
+    try{const items=await olSearch(raw,cfOlCtl.signal);if(cf===mine&&cf.ol?.q===k)cf.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(cf===mine&&cf.ol?.q===k){cf.ol={q:k,state:'error',items:[]};if(!e.final)olKeep('cf',raw,()=>cf===mine&&cf.ol?.q===k&&cf.ol.state==='error'&&!!document.getElementById('cfRes'),items=>{cf.ol={q:k,state:'done',items};const el=document.getElementById('cfRes');if(el)el.innerHTML=cfResults()})}}
     const el=document.getElementById('cfRes');if(el&&cf===mine)el.innerHTML=cfResults()},350)}
 function saveCf(){
   captureCf();const er=m=>{document.getElementById('cfErr').textContent=m};
@@ -6236,7 +6252,7 @@ function bResults(b){const raw=bv.q.trim(),q=raw.toLowerCase();if(!q)return '<sp
   const o=bv.ol;let ol='';
   if(raw.length<3)ol=here?'':'<span class="xs muted">Keep typing to search Open Library.</span>';
   else if(!o||o.q!==olKey(raw)||o.state==='loading')ol='<div class="pick-h">From Open Library</div><span class="xs muted" role="status">Searching Open Library…</span>';
-  else if(o.state==='error')ol='<div class="pick-h">From Open Library</div><span class="xs muted">Open Library didn’t answer. Check your connection and try again.</span>';
+  else if(o.state==='error')ol=`<div class="pick-h">From Open Library</div><span class="xs muted" role="status">${olDownMsg} ${olRetryBtn('bv')}</span>`;
   else{const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||(!taken.has(t.id)&&!mine.includes(t))}).slice(0,6);
     ol=items.length?'<div class="pick-h">From Open Library</div>'+items.map(({x,i})=>{const t=olExisting(x);if(t&&taken.has(t.id))return '';
       const cv=libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''});
@@ -6249,7 +6265,7 @@ function bOlQueue(){clearTimeout(bOlTimer);const raw=bv.q.trim(),k=olKey(raw);
   if(bv.ol&&bv.ol.q===k&&bv.ol.state!=='error')return;
   bv.ol={q:k,state:'loading',items:[]};
   bOlTimer=setTimeout(async()=>{bOlCtl?.abort();bOlCtl=new AbortController();
-    try{const items=await olSearch(raw,bOlCtl.signal);if(bv.ol?.q===k)bv.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(bv.ol?.q===k)bv.ol={q:k,state:'error',items:[]}}
+    try{const items=await olSearch(raw,bOlCtl.signal);if(bv.ol?.q===k)bv.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(bv.ol?.q===k){bv.ol={q:k,state:'error',items:[]};if(!e.final)olKeep('bv',raw,()=>bv.ol?.q===k&&bv.ol.state==='error'&&!!document.getElementById('bRes'),items=>{bv.ol={q:k,state:'done',items};const el=document.getElementById('bRes'),b=S.battles.find(x=>x.id===bv.id);if(el&&b)el.innerHTML=bResults(b)})}}
     const el=document.getElementById('bRes'),b=S.battles.find(x=>x.id===bv.id);if(el&&b)el.innerHTML=bResults(b)},350)}
 function openBForm(b,dup){chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.name,dup.readStart,dup.event):null;chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">${ed?'Edit Battle of the Books':d?'Duplicate Battle of the Books':'Create a Battle of the Books'}</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><label class="f">Name<input class="inp" id="bfName" maxlength="80" autocomplete="off" value="${ed?esc(b.name):d?esc(d.name):''}"></label>${(()=>{const md=ed?(b.mode||'picks'):d?(dup.mode||'picks'):'picks',locked=ed&&Object.keys(b.readers).some(w=>w!=='me');   // free to change until someone else joins
@@ -6563,14 +6579,14 @@ function nwQueue(raw){
   if(nw.ol&&nw.ol.q===k&&nw.ol.state!=='error')return;
   nw.ol={q:k,state:'loading',items:[]};
   nwTimer=setTimeout(async()=>{nwCtl?.abort();nwCtl=new AbortController();
-    try{const items=await olSearch(raw,nwCtl.signal);if(nw.ol?.q===k)nw.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(nw.ol?.q===k)nw.ol={q:k,state:'error',items:[]}}
+    try{const items=await olSearch(raw,nwCtl.signal);if(nw.ol?.q===k)nw.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(nw.ol?.q===k){nw.ol={q:k,state:'error',items:[]};if(!e.final)olKeep('nw',raw,()=>nw.ol?.q===k&&nw.ol.state==='error'&&logDlg.open&&logForm.dataset.mode==='new',items=>{nw.ol={q:k,state:'done',items};renderNewResults(document.getElementById('newQ')?.value||'')})}}
     if(logDlg.open&&logForm.dataset.mode==='new')renderNewResults(document.getElementById('newQ')?.value||'')},350);
 }
 function newOL(shown){
   const raw=nw.q,o=nw.ol;if(raw.length<3)return '';
   const h='<div class="pick-h">From Open Library</div>';
   if(!o||o.q!==olKey(raw)||o.state==='loading')return h+'<p class="xs muted" role="status">Searching Open Library…</p>';
-  if(o.state==='error')return h+'<p class="xs muted" role="status">Open Library didn’t answer. Check your connection, or add the book yourself.</p>';
+  if(o.state==='error')return h+`<p class="xs muted" role="status">${olDownMsg} ${olRetryBtn('nw')}</p>`;
   const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||!shown.has(t.id)});
   if(!items.length)return h+'<p class="xs muted" role="status">No other matches on Open Library.</p>';
   return h+`<div class="pick-list">${items.map(({x,i})=>`<button type="button" class="pick" data-act="pickOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year,x.pages?`${x.pages} pages`:''].filter(Boolean).join(' · ')}</span></span></button>`).join('')}</div>`;
@@ -7383,7 +7399,13 @@ document.addEventListener('click',e=>{
     case 'adViewCopies':{const tid=ad.detail.t?.id||olExisting(ad.detail.x)?.id;if(tid){addDlg.close();openTitle(tid,'copies')}break}
     case 'adOpenReading':{const id=ad.detail.t.id;addDlg.close();openTitle(id,'mine');break}
     case 'adReread':adCaptureDetail();Object.assign(ad.detail,{reread:true,status:'reading',format:ad.detail.format==='unknown'?'print':ad.detail.format,pos:'',started:'',finished:'',stopped:'',rating:''});renderAdd();document.getElementById('adStatus')?.focus();break;
-    case 'adRetry':ad.ol=null;olQueue();renderAdd(true);break;
+    case 'adRetry':delete olBg.ad;ad.ol=null;olQueue();renderAdd(true);break;
+    case 'olRetry':{const w=a.dataset.w;clearTimeout(olBg[w]?.t);delete olBg[w];
+      if(w==='rwb')rwbSearch();
+      else if(w==='cf'){cf.ol=null;cfOlQueue();const el=document.getElementById('cfRes');if(el)el.innerHTML=cfResults()}
+      else if(w==='bv'){bv.ol=null;bOlQueue();const el=document.getElementById('bRes'),b=S.battles.find(x=>x.id===bv.id);if(el&&b)el.innerHTML=bResults(b)}
+      else if(w==='nw'){const q=document.getElementById('newQ')?.value||'';nw.ol=null;nwQueue(q);renderNewResults(q)}
+      break}
     case 'adManualNext':addManual();break;
     case 'closeBD':bookDlg.close();break;
     case 'bdTab':bd.tab=a.dataset.v;renderBD();break;
