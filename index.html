@@ -4731,11 +4731,21 @@ function olQueue(){
   ad.ol={q:k,state:'loading',items:[]};olTimer=setTimeout(()=>olFetch(raw),350);
 }
 /* Search Open Library by title, author, or ISBN; used by Add a Book and Start a Book. */
+/* Open Library has short outages often (James, Dec 4: "Search Isn't Working Right Now", then working moments later).
+   A failed search quietly tries again once a second for five seconds before the reader sees the message. A new search
+   (the caller's signal) or closing the window stops it. Each try waits up to 10 seconds; a 4xx other than 429 isn't retried. */
+const olWait=(ms,signal)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);signal?.addEventListener('abort',()=>{clearTimeout(t);no(new DOMException('Aborted','AbortError'))},{once:true})});
+async function olGetJSON(url,signal){let first=0;
+  for(;;){const ctl=new AbortController(),stop=()=>ctl.abort(),tm=setTimeout(stop,10000);signal?.addEventListener('abort',stop,{once:true});
+    try{const r=await fetch(url,{signal:ctl.signal,headers:{Accept:'application/json'}});if(r.ok)return await r.json();
+      const e=new Error('Open Library '+r.status);if(r.status<500&&r.status!==429)e.final=true;throw e}
+    catch(e){if(signal?.aborted)throw new DOMException('Aborted','AbortError');first=first||Date.now();
+      if(e.final||Date.now()-first>=5000||!document.querySelector('dialog[open]'))throw e}
+    finally{clearTimeout(tm);signal?.removeEventListener('abort',stop)}
+    await olWait(1000,signal)}}
 async function olSearch(raw,signal){
   const k=olKey(raw),isbn=olIsbn(raw);
-  const r=await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(isbn?'isbn:'+isbn:k)}&fields=${OL_FIELDS}&limit=12&lang=en`,{signal,headers:{Accept:'application/json'}});
-  if(!r.ok)throw new Error('Open Library '+r.status);
-  const j=await r.json();
+  const j=await olGetJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(isbn?'isbn:'+isbn:k)}&fields=${OL_FIELDS}&limit=12&lang=en`,signal);
   return (j.docs||[]).filter(d=>d.title).map(d=>({key:d.key,title:d.title,author:(d.author_name||[]).slice(0,2).join(', ')||'Unknown author',authorKeys:(d.author_key||[]).slice(0,2),ebook:olEbook(d),...olFree(d),year:d.first_publish_year||'',pages:d.number_of_pages_median||0,coverId:d.cover_i||0,isbn}));
 }
 async function olFetch(raw){
