@@ -3207,7 +3207,7 @@ function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;con
 /* Rows in order of series, then author (James, Dec 4): a series of two or more books, or an author's other books,
    get a header with one Year box that fills the empty year boxes below it ("I read the whole series that summer").
    A year typed in a row stays that row's own. "Group by series and author" off keeps the order the books came in. */
-const bkAu=t=>String(t.author||'').split(/,|;| & | and /)[0].trim(),bkSur=a=>(a.split(/\s+/).pop()||'').toLowerCase()+' '+a.toLowerCase();
+const bkAu=t=>String(t.author||'').split(/,|;| & | and /)[0].trim(),bkSur=a=>{const w=a.split(/\s+/).filter(x=>!/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x));let i=w.length-1;while(i>0&&/^(le|la|de|du|da|di|del|des|van|von|der|den|ten|ter)$/i.test(w[i-1]))i--;return (w.slice(i).join(' ')||'').toLowerCase()+' '+a.toLowerCase()};
 function bkGroups(ok){const now=[],rest=[];ok.forEach(x=>{const r=myReading(x.t.id);(r&&(r.status==='reading'||r.status==='paused')?now:rest).push(x)});
   const ser={};rest.forEach(x=>{if(x.t.series)(ser[x.t.series]=ser[x.t.series]||[]).push(x)});const inSer=x=>x.t.series&&ser[x.t.series].length>1;
   const any=Object.values(ser).some(a=>a.length>1)||(()=>{const c={};return rest.some(x=>!inSer(x)&&bkAu(x.t)&&(c[bkAu(x.t).toLowerCase()]=(c[bkAu(x.t).toLowerCase()]||0)+1)>1)})();
