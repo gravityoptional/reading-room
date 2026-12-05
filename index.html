@@ -412,7 +412,7 @@ main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid 
 .from-list{display:grid;gap:12px}
 .from{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:16px;align-items:start}
 .from-b{display:flex;gap:12px;align-items:flex-start}.from-b .cover{width:56px;margin:0}
-.from-rows{display:grid;gap:8px}.from-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-txt{flex:1;min-width:160px}
+.from-rows{display:grid;gap:8px}.recf .rec-all{flex-basis:100%}.rec-grp-av{background:var(--primary-light);color:var(--primary)}.rec-grp-av svg{width:16px;height:16px}.rec-grp-who{display:block;margin-top:2px}.from-grp .fr-txt{flex:1 1 calc(100% - 52px)}.from-grp .fr-acts{margin-left:46px}.from-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-txt{flex:1;min-width:160px}
 .hstats{grid-template-columns:repeat(6,1fr)}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -2986,7 +2986,11 @@ function fromMe(){
   }
   return `<div class="lib-count"><span class="small muted">${ids.length} book${ids.length===1?'':'s'} recommended</span></div><div class="from-list">${ids.map(id=>{const t=titleById(id);if(!t)return '';
     return `<div class="from card"><button class="lc-open from-b" data-act="openTitle" data-id="${id}">${libCover(t,56)}<span><span class="lc-t" style="display:block">${esc(t.title)}</span><span class="bk-a">${esc(t.author)}</span></span></button>
-    <div class="from-rows">${byT[id].map(r=>{const vis=S.members[r.to]?.share!==false,st=vis?(r.status||'sent'):'sent';
+    <div class="from-rows">${byT[id].filter(r=>{if(!r.batch)return true;const b=byT[id].filter(x=>x.batch===r.batch);return b.length<2||b[0]===r}).map(r=>{const vis=S.members[r.to]?.share!==false,st=vis?(r.status||'sent'):'sent';
+      const grp=r.batch?byT[id].filter(x=>x.batch===r.batch):[];
+      if(grp.length>1){const stOf=x=>S.members[x.to]?.share!==false?(x.status||'sent'):'sent';
+        if(recEdit===r.id)return `<div class="from-row rec-edit"><span class="avatar rec-grp-av">${ic('users')}</span><input class="inp sm" id="recEditIn" maxlength="140" value="${esc(r.note||'')}" placeholder="Add a note (optional)" aria-label="Note for everyone in ${esc(r.bg||GN())}"><button class="btn btn-primary sm" data-act="recEditSave" data-id="${r.id}">Save</button><button class="link-btn sm" data-act="recEditCancel">Cancel</button></div>`;
+        return `<div class="from-row from-grp"><span class="avatar rec-grp-av">${ic('users')}</span><span class="small fr-txt"><b>Everyone in ${esc(r.bg||GN())}</b> <span class="xs muted">(${grp.length})</span>${r.note?` <span class="muted">“${esc(r.note)}”</span>`:''}${r.rating?` <span class="xs muted">· your rating (${r.rating}★) included</span>`:''} <span class="xs muted">· ${ago(r.ts)}</span><span class="xs muted rec-grp-who">${(()=>{const by={};grp.forEach(x=>{(by[stOf(x)]=by[stOf(x)]||[]).push(nameOf(x.to))});return ['finished','reading','want','sent'].filter(k=>by[k]).concat(Object.keys(by).filter(k=>!['finished','reading','want','sent'].includes(k))).map(k=>`${REC_ST[k]}: ${esc(by[k].join(', '))}`).join(' · ')})()}</span></span><span class="fr-acts"><button class="link-btn sm" data-act="recEdit" data-id="${r.id}">${r.note?'Edit Note':'Add Note'}</button><button class="link-btn sm" data-act="recWithdraw" data-id="${r.id}" data-all="1">Withdraw</button></span></div>`}
       if(recEdit===r.id)return `<div class="from-row rec-edit"><span class="avatar" style="background:${avBg(r.to)}">${avInit(r.to)}</span><input class="inp sm" id="recEditIn" maxlength="140" value="${esc(r.note||'')}" placeholder="Add a note (optional)" aria-label="Note for ${esc(nameOf(r.to))}">${(()=>{const rt=r.rating||myRating(r.titleId);return rt?`<label class="chk xs"><input type="checkbox" id="recEditRate" ${r.rating?'checked':''}> Include my rating (${rt}★)</label>`:''})()}<button class="btn btn-primary sm" data-act="recEditSave" data-id="${r.id}">Save</button><button class="link-btn sm" data-act="recEditCancel">Cancel</button></div>`;
       return `<div class="from-row"><span class="avatar" style="background:${avBg(r.to)}">${avInit(r.to)}</span><span class="small fr-txt"><b>${esc(nameOf(r.to))}</b>${r.note?` <span class="muted">“${esc(r.note)}”</span>`:''}${r.rating?` <span class="xs muted">· your rating (${r.rating}★) included</span>`:''} <span class="xs muted">· ${ago(r.ts)}</span></span><span class="st ${st==='finished'?'st-finished':st==='reading'?'st-reading':st==='want'?'st-want':''}">${REC_ST[st]}</span><span class="fr-acts"><button class="link-btn sm" data-act="recEdit" data-id="${r.id}">${r.note?'Edit Note':'Add Note'}</button><button class="link-btn sm" data-act="recWithdraw" data-id="${r.id}">Withdraw</button></span></div>`}).join('')}</div></div>`}).join('')}</div>
     <p class="xs muted" style="margin-top:12px">Progress shows only for group members who share their activity; otherwise it stays at Sent. Withdrawing a recommendation takes it off their list without notifying them.</p>`;
@@ -3891,8 +3895,8 @@ function nxShare(noRate){
   const thank=froms.map(w=>`<div class="nx-line">${thanked(w)?`<span class="small muted nx-thanked" tabindex="-1">${ic('check')}Thanks sent to ${esc(nameOf(w))}</span>`:`<span class="small">${esc(nameOf(w))} recommended this.</span><button class="link-btn sm" data-act="nxThank" data-w="${w}">${ic('heart')}Thank ${esc(nameOf(w))}</button>`}</div>`).join('');
   let rec='';
   if(!solo){
-    if(nextDone.rec)rec=`<div class="recf nx-recf"><div class="small" style="font-weight:600">Recommend To</div><div class="chips">${Object.entries(S.members).map(([k,m])=>{const done=S.recsSent.some(r=>r.titleId===t.id&&r.to===k);return `<label class="chk ${done?'dim':''}"><input type="checkbox" name="nxRecTo" value="${k}" ${done?'disabled':''}> ${esc(m.name)}${done?' <span class="xs muted">(already recommended)</span>':''}</label>`}).join('')}</div><input class="inp sm" id="nxRecNote" maxlength="140" placeholder="Add a note (optional)" aria-label="Note">${recRateOpt(t,'nxRecRate',false)}<div class="err" id="nxRecErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost sm" data-act="nxRec">Cancel</button><button class="btn btn-primary sm" data-act="nxRecGo">Send Recommendation</button></div></div>`;
-    else if(nextDone.sent.length)rec=`<div class="nx-line"><span class="small muted nx-sent" tabindex="-1">${ic('check')}Recommended to ${esc(nextDone.sent.map(nameOf).join(', '))}</span><button class="link-btn sm" data-act="nxRec">Recommend to Someone Else</button></div>`;
+    if(nextDone.rec)rec=`<div class="recf nx-recf"><div class="small" style="font-weight:600">Recommend To</div>${recToHTML(t,'nxRecTo')}<input class="inp sm" id="nxRecNote" maxlength="140" placeholder="Add a note (optional)" aria-label="Note">${recRateOpt(t,'nxRecRate',false)}<div class="err" id="nxRecErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost sm" data-act="nxRec">Cancel</button><button class="btn btn-primary sm" data-act="nxRecGo">Send Recommendation</button></div></div>`;
+    else if(nextDone.sent.length)rec=`<div class="nx-line"><span class="small muted nx-sent" tabindex="-1">${ic('check')}Recommended to ${esc(nextDone.sentAll||nextDone.sent.map(nameOf).join(', '))}</span><button class="link-btn sm" data-act="nxRec">Recommend to Someone Else</button></div>`;
     else rec=`<div class="nx-line"><button class="btn btn-ghost sm" data-act="nxRec">${ic('send')}Recommend to Someone</button></div>`;
   }
   return `<div class="nx-share">${noRate?'':rate}${thank}${rec}</div>`;
@@ -4193,11 +4197,24 @@ const recRateOn=id=>{const el=document.getElementById(id);return !!el&&(el.datas
 const recWho=r=>`${nameOf(r.from)}${r.rating?` (${r.rating}★)`:''}`;
 /* Sends a recommendation to each chosen member who doesn't already have it; returns their names. The rating, when
    included, is a snapshot: changing it later doesn't change what was sent. */
-function sendRec(t,to,note,withRating){
-  const names=to.map(nameOf).join(', '),rating=withRating?myRating(t.id):0;
-  to.filter(w=>!S.recsSent.some(r=>r.titleId===t.id&&r.to===w)).forEach(w=>S.recsSent.push({id:uid(),titleId:t.id,to:w,note,ts:Date.now(),...(rating?{rating}:{})}));
-  if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'rec',text:'recommended',book:t.title,titleId:t.id,extra:`to ${names}`,ts:Date.now(),r:{}});
-  return names;
+/* Recommend To, in the book window and the Read It window (James, Dec 5: "Checking 25 boxes is slow"): an Everyone in
+   [group] tick ticks every member not yet recommended to; unticking one clears it and leaves the rest. Still one
+   recommendation per person (each keeps Done, Not for Me and Thank); an Everyone send is marked as one batch so the
+   toast and Sent by You treat it as one action. */
+function recToHTML(t,nm){const ms=Object.entries(S.members),done=k=>S.recsSent.some(r=>r.titleId===t.id&&r.to===k),open=ms.filter(([k])=>!done(k)).length;
+  return `<div class="chips">${open>1?`<label class="chk rec-all"><input type="checkbox" data-recall="${nm}"> <b>Everyone in ${esc(GN())}</b> <span class="xs muted">(${open})</span></label>`:''}${ms.map(([k,m])=>{const d=done(k);return `<label class="chk ${d?'dim':''}"><input type="checkbox" name="${nm}" value="${k}" ${d?'disabled':''}> ${esc(m.name)}${d?' <span class="xs muted">(already recommended)</span>':''}</label>`}).join('')}</div>`}
+function recToSync(box){const f=box.closest('.recf');if(!f)return;const nm=box.dataset.recall||box.name,all=f.querySelector(`[data-recall="${nm}"]`),bs=[...f.querySelectorAll(`[name="${nm}"]:not([disabled])`)];
+  if(box===all)bs.forEach(b=>b.checked=all.checked);else if(all)all.checked=bs.length>0&&bs.every(b=>b.checked);
+  const n=bs.filter(b=>b.checked).length,go=f.querySelector('[data-act=bdRecGo],[data-act=nxRecGo]');if(go)go.textContent=n>1?`Send to ${n} People`:'Send Recommendation';
+  const er=f.querySelector('.err');if(er)er.textContent=''}
+document.addEventListener('change',e=>{if(e.target.matches?.('.recf [data-recall],.recf [name=recTo],.recf [name=nxRecTo]'))recToSync(e.target)});
+const recAllOn=nm=>!!document.querySelector(`.recf [data-recall="${nm}"]:checked`);
+function sendRec(t,to,note,withRating,all){
+  const names=to.map(nameOf).join(', '),rating=withRating?myRating(t.id):0,batch=all&&to.length>1?uid():null,ts=Date.now();
+  to.filter(w=>!S.recsSent.some(r=>r.titleId===t.id&&r.to===w)).forEach(w=>S.recsSent.push({id:uid(),titleId:t.id,to:w,note,ts,...(rating?{rating}:{}),...(batch?{batch,bg:GN()}:{})}));
+  const who=batch?`everyone in ${GN()}`:names;
+  if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'rec',text:'recommended',book:t.title,titleId:t.id,extra:`to ${who}`,ts,r:{}});
+  return batch?`everyone in ${GN()} (${to.length})`:names;
 }
 /* Ratings follow the Share with My Groups switch; book notes stay private either way. */
 const rateWho=()=>!S.settings.solo&&S.settings.share?'shared with your group':'only you see it';
@@ -4297,7 +4314,7 @@ function renderBD0(){
         :st==='reading'||st==='paused'?`<span class="xs muted">You’re reading it.</span>`
         :`<button class="link-btn sm" data-act="dismissRec" data-id="${t.id}">Not for Me</button><span class="xs muted">Only you see this; ${names} won’t be told.</span>`;
       return `<div class="rec-box">${rs.map(r=>`<div class="small"><b>${esc(nameOf(r.from))}</b>${r.rating?` (${r.rating}★)`:''} recommended this to you${r.note?`: “${esc(r.note)}”`:'.'}</div>`).join('')}<div class="rec-acts">${acts}</div></div>`})()}
-    ${bd.rec?`<div class="recf"><div class="small" style="font-weight:600">Recommend To</div><div class="chips">${Object.entries(S.members).map(([k,m])=>{const done=S.recsSent.some(r=>r.titleId===t.id&&r.to===k);return `<label class="chk ${done?'dim':''}"><input type="checkbox" name="recTo" value="${k}" ${done?'disabled':''}> ${esc(m.name)}${done?' <span class="xs muted">(already recommended)</span>':''}</label>`}).join('')}</div><input class="inp sm" id="recNote" maxlength="140" placeholder="Add a note (optional)" aria-label="Note">${recRateOpt(t,'recRate')}<div class="err" id="recErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost sm" data-act="bdRec">Cancel</button><button class="btn btn-primary sm" data-act="bdRecGo">Send Recommendation</button></div></div>`:''}
+    ${bd.rec?`<div class="recf"><div class="small" style="font-weight:600">Recommend To</div>${recToHTML(t,'recTo')}<input class="inp sm" id="recNote" maxlength="140" placeholder="Add a note (optional)" aria-label="Note">${recRateOpt(t,'recRate')}<div class="err" id="recErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost sm" data-act="bdRec">Cancel</button><button class="btn btn-primary sm" data-act="bdRecGo">Send Recommendation</button></div></div>`:''}
     <div class="bd-tabs" role="tablist" aria-label="Book details">${tabs.map(([k,l])=>`<button class="bd-tab" role="tab" id="tab-bd-${k}" aria-controls="bdPanel" tabindex="${bd.tab===k?0:-1}" aria-selected="${bd.tab===k}" data-act="bdTab" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="bd-body" role="tabpanel" id="bdPanel" aria-labelledby="tab-bd-${bd.tab}">${body}</div>`;
   if(bookDlg.open)descFit();
@@ -7070,10 +7087,10 @@ document.addEventListener('click',e=>{
     case 'actCat':{const h=S.settings.hideAct=S.settings.hideAct||[],k=a.dataset.v;S.settings.hideAct=h.includes(k)?h.filter(x=>x!==k):[...h,k];save();const y=window.scrollY;render();window.scrollTo(0,y);break}
     case 'recEdit':recEdit=a.dataset.id;refreshLib();setTimeout(()=>{const i=document.getElementById('recEditIn');if(i){i.focus();i.select()}},30);break;
     case 'recEditCancel':recEdit=null;refreshLib();break;
-    case 'recEditSave':{const r=S.recsSent.find(x=>x.id===a.dataset.id);r.note=document.getElementById('recEditIn').value.trim();
+    case 'recEditSave':{const r=S.recsSent.find(x=>x.id===a.dataset.id);r.note=document.getElementById('recEditIn').value.trim();if(r.batch)S.recsSent.forEach(x=>{if(x.batch===r.batch)x.note=r.note});
       const cb=document.getElementById('recEditRate');if(cb){if(!cb.checked)delete r.rating;else if(!r.rating&&myRating(r.titleId))r.rating=myRating(r.titleId)}
       recEdit=null;save();refreshLib();toast('Saved.');break}
-    case 'recWithdraw':{const snap=snapshot(),r=S.recsSent.find(x=>x.id===a.dataset.id);S.recsSent=S.recsSent.filter(x=>x!==r);save();refreshLib();toast(`Withdrew your recommendation to ${nameOf(r.to)}.`,restoreTo(snap),'They aren’t notified.');break}
+    case 'recWithdraw':{const snap=snapshot(),r=S.recsSent.find(x=>x.id===a.dataset.id),all=a.dataset.all&&r.batch,n=all?S.recsSent.filter(x=>x.batch===r.batch).length:1;S.recsSent=S.recsSent.filter(x=>all?x.batch!==r.batch:x!==r);save();refreshLib();toast(all?`Withdrew your recommendation to everyone in ${r.bg||GN()} (${n}).`:`Withdrew your recommendation to ${nameOf(r.to)}.`,restoreTo(snap),'They aren’t notified.');break}
     case 'cpShare':{const c=S.copies.find(x=>x.id===a.dataset.id);c.private=!c.private||undefined;if(!c.private)postBook('library','added a book to the group library:',titleById(c.titleId));save();renderBD();refreshLib();toast(c.private?`Only you can see this copy now. It’s hidden from the ${GN()} Library.`:`This copy now shows in the ${GN()} Library.`);break}
     case 'chDecline':{const c=S.challenges.find(x=>x.id===a.dataset.id);c.declined=[...(c.declined||[]),'me'];save();if(chDlg.open&&chMode==='ch')renderCh();else{const y=window.scrollY;render();window.scrollTo(0,y)}toast(`Declined ${c.name}.`,null,'You can still join later from Group Challenges.');break}
     case 'cfWho':captureCf();cf.who=a.dataset.v;renderChForm();break;
@@ -7411,11 +7428,11 @@ document.addEventListener('click',e=>{
     case 'bdTab':bd.tab=a.dataset.v;renderBD();break;
     case 'bdRec':bd.rec=!bd.rec;renderBD();if(bd.rec)setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
     case 'bdRecGo':{const to=[...bookBody.querySelectorAll('[name=recTo]:checked')].map(x=>x.value);if(!to.length){document.getElementById('recErr').textContent='Choose at least one person.';break}
-      const t=titleById(bd.id),names=sendRec(t,to,document.getElementById('recNote').value.trim(),recRateOn('recRate'));
-      bd.rec=false;save();renderBD();toast(`Recommended ${t.title} to ${names}.`);break}
+      const snap=snapshot(),t=titleById(bd.id),names=sendRec(t,to,document.getElementById('recNote').value.trim(),recRateOn('recRate'),recAllOn('recTo'));
+      bd.rec=false;save();renderBD();toast(`Recommended ${t.title} to ${names}.`,restoreTo(snap));break}
     case 'nxRec':nextDone.rec=!nextDone.rec;renderNextDlg();if(nextDone.rec)setTimeout(()=>nextBody.querySelector('[name=nxRecTo]:not([disabled])')?.focus(),30);break;
     case 'nxRecGo':{const to=[...nextBody.querySelectorAll('[name=nxRecTo]:checked')].map(x=>x.value);if(!to.length){document.getElementById('nxRecErr').textContent='Choose at least one person.';break}
-      const t=titleById(nextDone.tid);sendRec(t,to,document.getElementById('nxRecNote').value.trim(),recRateOn('nxRecRate'));nextDone.rec=false;nextDone.sent=to;save();renderNextDlg();nextBody.querySelector('.nx-sent')?.focus();break}
+      const t=titleById(nextDone.tid),all=recAllOn('nxRecTo'),said=sendRec(t,to,document.getElementById('nxRecNote').value.trim(),recRateOn('nxRecRate'),all);nextDone.rec=false;nextDone.sent=to;nextDone.sentAll=all&&to.length>1?said:'';save();renderNextDlg();nextBody.querySelector('.nx-sent')?.focus();break}
     case 'nxThank':{const w=a.dataset.w;(S.thanks=S.thanks||[]).push({id:uid(),titleId:nextDone.tid,to:w,ts:Date.now()});save();renderNextDlg();nextBody.querySelector('.nx-thanked')?.focus();break}
     case 'bdAddCopy':bd.addCopy=!bd.addCopy;renderBD();break;
     case 'bdAddCopyConfirm':case 'bdAddCopyGo':{const f=document.getElementById('acFmt').value,w=document.getElementById('acEdition').value.trim();if(a.dataset.act!=='bdAddCopyConfirm'&&copiesOf(bd.id).some(c=>c.owner==='me'&&c.format===f)){let warn=document.getElementById('copyDuplicate');if(!warn){warn=document.createElement('div');warn.id='copyDuplicate';warn.className='addb-notice';document.getElementById('acEdition').closest('.addcopy').append(warn)}warn.innerHTML=`You already have a ${esc(FMT[f].toLowerCase())} copy. Add another?<div class="addb-existing-acts"><button type="button" class="link-btn sm" data-act="bdAddCopy">View Existing Copies</button><button type="button" class="btn btn-ghost sm" data-act="bdAddCopyConfirm">Add Another Copy</button></div>`;break;}const sh=!S.settings.solo&&document.getElementById('acShare')?.checked!==false,had=copiesOf(bd.id).some(c=>!c.private);const nc={id:'c'+uid(),titleId:bd.id,owner:'me',format:f,edition:w,loanTo:null,private:!sh||undefined};S.copies.push(nc);setTimeout(()=>shareAsk(nc.id),0);if(sh)postBook('library',had?`added a${f==='audio'||f==='ebook'?'n':''} ${FMT[f].toLowerCase()} copy of`:'added a book to the group library:',titleById(bd.id));bd.addCopy=false;save();renderBD();toast(`Added your ${FMT[f].toLowerCase()} copy.`);break}
