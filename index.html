@@ -3909,10 +3909,10 @@ function renderNextDlg(){
       ${more.length?`<h3 class="dc-h">Discover More</h3><div class="dc-lines">${more.map(drow).join('')}</div>`:''}`}
   else{const picks=nextPicks();body=picks.length?`<h3 class="dc-h">What’s Next?</h3><div class="dc-lines">${picks.map(drow).join('')}</div>`:''}
   if(nextDone.readIt){nextBody.innerHTML=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="nxTitle">You’ve Read ${ti(nextDone.title)}</h2><div class="muted small">Recorded as finished. Add what you remember.${nextDone.undo?' <button class="btn btn-ghost sm nx-undo" data-act="nextUndo">Undo</button>':''}</div></div><button type="button" class="icon-btn x" data-act="nextClose" aria-label="Close">${ic('x')}</button></div>
-  <div class="nx-ri">${readItBody()}${nxShare(true)}</div><div class="nx-f"><span></span><button class="btn btn-primary" data-act="nextClose">Done</button></div>`;return}
+  <div class="nx-ri">${readItBody()}${nxShare(true)}</div><div class="nx-f"><span></span><button class="btn ${nextDone.rec?'btn-ghost':'btn-primary'}" data-act="nextClose">Done</button></div>`;return}
   nextBody.innerHTML=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="nxTitle">🎉 You finished ${ti(nextDone.title)}!</h2><div class="muted small">That’s ${n} book${n===1?'':'s'} this year.${nextDone.undo?' <button class="btn btn-ghost sm nx-undo" data-act="nextUndo">Undo</button>':''}</div></div><button type="button" class="icon-btn x" data-act="nextClose" aria-label="Close">${ic('x')}</button></div>
   ${nxShare()}${body}
-  <div class="nx-f"><button class="link-btn" data-go="discover">See More in Discover</button><button class="btn btn-primary" data-act="nextClose" autofocus>Done</button></div>`;
+  <div class="nx-f"><button class="link-btn" data-go="discover">See More in Discover</button><button class="btn ${nextDone.rec?'btn-ghost':'btn-primary'}" data-act="nextClose" autofocus>Done</button></div>`;
 }
 /* Books opened from Discover that aren't in Reading Ember get a title so their details can show; it's dropped
    again on close unless something now uses it (To Read, a copy, a note, Already Read It...). */
@@ -4205,9 +4205,9 @@ function recToHTML(t,nm){const ms=Object.entries(S.members),done=k=>S.recsSent.s
   return `<div class="chips">${open>1?`<label class="chk rec-all"><input type="checkbox" data-recall="${nm}"> <b>Everyone in ${esc(GN())}</b> <span class="xs muted">(${open})</span></label>`:''}${ms.map(([k,m])=>{const d=done(k);return `<label class="chk ${d?'dim':''}"><input type="checkbox" name="${nm}" value="${k}" ${d?'disabled':''}> ${esc(m.name)}${d?' <span class="xs muted">(already recommended)</span>':''}</label>`}).join('')}</div>`}
 function recToSync(box){const f=box.closest('.recf');if(!f)return;const nm=box.dataset.recall||box.name,all=f.querySelector(`[data-recall="${nm}"]`),bs=[...f.querySelectorAll(`[name="${nm}"]:not([disabled])`)];
   if(box===all)bs.forEach(b=>b.checked=all.checked);else if(all)all.checked=bs.length>0&&bs.every(b=>b.checked);
-  const n=bs.filter(b=>b.checked).length,go=f.querySelector('[data-act=bdRecGo],[data-act=nxRecGo]');if(go)go.textContent=n>1?`Send to ${n} People`:'Send Recommendation';
+  const n=bs.filter(b=>b.checked).length,go=f.querySelector('[data-act=bdRecGo],[data-act=nxRecGo]'),ig=f.querySelector('[data-act=chInvGo],[data-act=bInvGo]');if(go)go.textContent=n>1?`Send to ${n} People`:'Send Recommendation';if(ig)ig.textContent=n>1?`Send ${n} Invitations`:n===1?'Send Invitation':'Send Invitations';
   const er=f.querySelector('.err');if(er)er.textContent=''}
-document.addEventListener('change',e=>{if(e.target.matches?.('.recf [data-recall],.recf [name=recTo],.recf [name=nxRecTo]'))recToSync(e.target)});
+document.addEventListener('change',e=>{if(e.target.matches?.('.recf [data-recall],.recf [name=recTo],.recf [name=nxRecTo],.recf [name=invTo]'))recToSync(e.target)});
 const recAllOn=nm=>!!document.querySelector(`.recf [data-recall="${nm}"]:checked`);
 function sendRec(t,to,note,withRating,all){
   const names=to.map(nameOf).join(', '),rating=withRating?myRating(t.id):0,batch=all&&to.length>1?uid():null,ts=Date.now();
@@ -5667,7 +5667,7 @@ function renderCh(){
   <div class="bar" style="height:10px"><span style="width:${pc}%"></span></div><div class="chc-row"><span class="small">${c.type==='list'?`${fmtV(c,p.v)} of ${fmtV(c,p.t)} finished`:p.label}</span>${c.mode==='comp'?'':`<span class="small muted">${pc}%${c.type==='list'&&p.frac!=null?' of list read':''}</span>`}</div>
   ${c.mode==='comp'?`<div class="stats ch-stats">${stats.map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}${(t=>t?`<p class="small ch-pace" style="margin:8px 0 0">${t}</p>`:'')(chPace(c,p))}
   ${sec?`<div style="margin-top:14px">${sec}</div>`:''}
-  ${reordering?'':`<div class="bd-acts" style="margin-top:16px">${acts}</div>${confirmBox}${cv.inv&&fam&&joined?invitePicker('ch',c.participants||[],c.invited||[],c.declined||[]):''}`}`;
+  ${reordering?'':`<div class="bd-acts" style="margin-top:16px">${cv.inv&&fam&&joined?acts.replace(/btn-primary/g,'btn-ghost'):acts}</div>${confirmBox}${cv.inv&&fam&&joined?invitePicker('ch',c.participants||[],c.invited||[],c.declined||[]):''}`}`;
 }
 /* A challenge's dates: both show the year when the start and end fall in different years. */
 const chDay=(c,d)=>c.start&&c.end&&c.start.slice(0,4)!==c.end.slice(0,4)?`${fmtDate(d)}, ${d.slice(0,4)}`:fmtDateY(d);
@@ -6054,7 +6054,7 @@ function renderBattle(){
   else body=`<p class="small" style="margin-top:0">${esc(b.desc||'')}</p><div class="small muted">Reading starts ${fmtDateY(b.readStart)} · Battle on ${fmtDateY(b.event)}</div><ul class="small muted" style="padding-left:18px">${bIsList(b)?`<li>${esc(bCreator(b)==='me'?'You set':nameOf(bCreator(b))+' sets')} the book list; readers don’t add their own.</li>`:'<li>Each reader adds one or more books; no book can be picked twice.</li>'}<li>Everyone reads every book on the list.</li><li>The moderator runs the in-person battle and doesn’t pick books.</li><li>Reading progress comes from your normal reading logs.</li></ul>`;
   if(bv.tab==='books'&&bIsList(b)&&list.length)body=`<p class="xs muted" style="margin:0 0 6px">List set by ${esc(bCreator(b)==='me'?'you':nameOf(bCreator(b)))}</p>`+body;
   chBody.innerHTML=`<div class="dlg-h"><span class="chc-ic">${ic('library')}</span><div style="flex:1;min-width:0"><h2 id="chTitle">${esc(b.name)}</h2><div class="xs muted">Reading from ${fmtDateY(b.readStart)} · Battle on ${fmtDateY(b.event)}</div><div style="margin-top:6px"><span class="st ${st==='active'?'st-reading':st==='completed'?'st-finished':''}">${BST[st]}</span> <span class="xs muted">Started by ${esc(bCreator(b)==='me'?'You':nameOf(bCreator(b)))} · Moderator: ${b.moderator?esc(nameOf(b.moderator)):'none yet'}</span></div></div><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
-  ${acts?`<div class="bd-acts">${acts}</div>`:''}${confirmBox}${bv.inv&&open?invitePicker('b',[...Object.keys(b.readers),b.moderator].filter(Boolean),b.invited||[],[]):''}${adder}
+  ${acts?`<div class="bd-acts">${bv.inv&&open?acts.replace(/btn-primary/g,'btn-ghost'):acts}</div>`:''}${confirmBox}${bv.inv&&open?invitePicker('b',[...Object.keys(b.readers),b.moderator].filter(Boolean),b.invited||[],[]):''}${adder}
   <div class="bd-tabs" role="tablist" aria-label="Battle sections">${tabs.map(([k,l])=>`<button class="bd-tab" role="tab" id="tab-bt-${k}" aria-controls="btPanel" tabindex="${bv.tab===k?0:-1}" aria-selected="${bv.tab===k}" data-act="bTab" data-v="${k}">${l}</button>`).join('')}</div><div class="bd-body" role="tabpanel" id="btPanel" aria-labelledby="tab-bt-${bv.tab}">${body}</div>`;
 }
 /* Battle Day for the moderator: set up and lock the round, run it, then results. */
@@ -6256,7 +6256,8 @@ function bQuestions(b){const q=bQuiz(b),mod=b.moderator==='me',all=bq(b),mine=al
 function invitePicker(kind,inIt,invited,declined){
   const rows=Object.entries(S.members).filter(([k])=>!inIt.includes(k));
   if(!rows.length)return `<div class="recf"><span class="small">Everyone in ${esc(GN())} is already in.</span><button class="link-btn sm" data-act="${kind}Inv">Close</button></div>`;
-  return `<div class="recf"><div class="small" style="font-weight:600">Invite People</div><div class="chips">${rows.map(([k,m])=>{const was=invited.includes(k)?'Invited':declined.includes(k)?'Declined':'';
+  const open=rows.filter(([k])=>!invited.includes(k)&&!declined.includes(k)).length;   // Everyone (James, Dec 5), as in Recommend To
+  return `<div class="recf"><div class="small" style="font-weight:600">Invite People</div><div class="chips">${open>1?`<label class="chk rec-all"><input type="checkbox" data-recall="invTo"> <b>Everyone in ${esc(GN())}</b> <span class="xs muted">(${open})</span></label>`:''}${rows.map(([k,m])=>{const was=invited.includes(k)?'Invited':declined.includes(k)?'Declined':'';
     return `<label class="chk ${was?'dim':''}"><input type="checkbox" name="invTo" value="${k}" ${was?'disabled':''}> ${esc(m.name)}${was?` <span class="xs muted">(${was})</span>`:''}</label>`}).join('')}</div>
     <span class="xs muted">Each person gets a notification and can join.</span><div class="err" id="invErr" role="alert"></div>
     <div class="acts"><button class="btn btn-primary sm" data-act="${kind}InvGo">Send Invitations</button><button class="link-btn sm" data-act="${kind}Inv">Cancel</button></div></div>`}
@@ -7139,11 +7140,11 @@ document.addEventListener('click',e=>{
     case 'chInv':cv.inv=!cv.inv;renderCh();if(cv.inv)setTimeout(()=>chBody.querySelector('[name=invTo]:not([disabled])')?.focus(),30);break;
     case 'chInvGo':{const c=S.challenges.find(x=>x.id===cv.id),to=invPicked();if(!c)break;if(!to.length){document.getElementById('invErr').textContent='Choose at least one person.';break}
       c.invited=[...new Set([...(c.invited||[]),...to])];c.invitedBy={...(c.invitedBy||{}),...Object.fromEntries(to.map(w=>[w,'me']))};
-      const names=andList(to.map(nameOf));post('invite',`invited ${names} to a challenge:`,c.name,null,c.id);cv.inv=false;save();renderCh();toast(`Invited ${names} to ${c.name}.`,null,'Each gets a notification and can join.');break}
+      const names=recAllOn('invTo')&&to.length>1?`everyone in ${GN()} (${to.length})`:andList(to.map(nameOf));post('invite',`invited ${names.replace(/ \(\d+\)$/,'')} to a challenge:`,c.name,null,c.id);cv.inv=false;save();renderCh();toast(`Invited ${names} to ${c.name}.`,null,'Each gets a notification and can join.');break}
     case 'bInv':bv.inv=!bv.inv;renderBattle();if(bv.inv)setTimeout(()=>chBody.querySelector('[name=invTo]:not([disabled])')?.focus(),30);break;
     case 'bInvGo':{const b=S.battles.find(x=>x.id===bv.id),to=invPicked();if(!b)break;if(!to.length){document.getElementById('invErr').textContent='Choose at least one person.';break}
       b.invited=[...new Set([...(b.invited||[]),...to])];b.invitedBy={...(b.invitedBy||{}),...Object.fromEntries(to.map(w=>[w,'me']))};
-      const names=andList(to.map(nameOf));post('battle',`invited ${names} to read in`,b.name);bv.inv=false;save();renderBattle();toast(`Invited ${names} to ${b.name}.`,null,'Each gets a notification and can join as a reader.');break}
+      const names=recAllOn('invTo')&&to.length>1?`everyone in ${GN()} (${to.length})`:andList(to.map(nameOf));post('battle',`invited ${names.replace(/ \(\d+\)$/,'')} to read in`,b.name);bv.inv=false;save();renderBattle();toast(`Invited ${names} to ${b.name}.`,null,'Each gets a notification and can join as a reader.');break}
     case 'chDelAsk':cv.del=!cv.del;renderCh();break;
     case 'chHide':{const c=S.challenges.find(x=>x.id===cv.id),h=hiddenC();if(a.dataset.v==='1'){if(!h.includes(c.id))h.push(c.id)}else S.settings.hiddenCh=h.filter(x=>x!==c.id);save();renderCh();render();toast(a.dataset.v==='1'?`Hid ${c.name} from your lists. Its trophies stay on the Trophy Wall.`:`${c.name} is back in your lists.`);break}
     case 'chShowHidden':showHiddenC=!showHiddenC;render();break;
