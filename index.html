@@ -3182,7 +3182,7 @@ function bkPlan(kind,v){
     if(kind==='move'){
       if(timer)return no('its timer is running');
       if(v==='reading'||v==='paused'){if(st===v)return no(`already ${v==='reading'?'Currently Reading':'Paused'}`);if(st==='reading'||st==='paused')return yes();
-        if(st==='want'&&v==='reading')return r.format==='unknown'?no('start it from the book to choose its format'):yes();return no(st==='finished'?'finished: use Read Again from the book':st==='dnf'?'Did Not Finish: change it from the book':'not started: start it from the book')}
+        if(st==='want'&&v==='reading')return yes();return no(st==='finished'?'finished: use Read Again from the book':st==='dnf'?'Did Not Finish: change it from the book':'not started: start it from the book')}
       if(v==='want'||v==='queue'){if(st==='reading'||st==='paused')return no('a read-through is in progress');
         if(v==='want'&&st==='want'&&!q)return no('already To Read');if(v==='queue'&&q)return no('already in the Reading Queue');
         if(v==='queue'){if(free<=0)return no('the Reading Queue holds 10 books');free--}return yes()}
@@ -3207,10 +3207,11 @@ function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;con
   const help=bk.kind==='own'?(solo?'Owned adds a copy you own.':`Owned adds a copy you own. Share in Library shows your copies in the ${esc(GN())} Library; Keep Private keeps them to yourself.`)
     :bk.kind==='move'&&bk.v==='finished'?'Books you were reading finish today. For the others, type the year you finished, or choose Month or Exact date. Leave any you don’t remember blank: they count as read, but not toward any year.'
     :bk.kind==='more'&&bk.v==='dates'?'Type the year you finished each one, or choose Month or Exact date. Leave any you don’t remember blank.'
+    :bk.kind==='move'&&bk.v==='reading'?'Choose how you’re reading each one, and when you started if it wasn’t today. Paused books pick up where they stopped.'
     :rm?'This removes each book and all of its read-throughs, sessions, ratings, notes and your copies from My Books. Group activity stays.':bk.kind==='more'&&bk.v==='leave'?'Discover stops using these books to work out what you like. They still count everywhere else.':'';
   d.innerHTML=`<div class="dlg"><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="bkTitle">${rm?'Remove from My Books':title}</h2><div class="small muted">${only?`${n} finished book${n===1?'':'s'} with no date`:`${n} selected`}</div></div><button type="button" class="icon-btn x" data-act="bkClose" aria-label="Close">${ic('x')}</button></div>
   <div class="form">${rm||only?'':`<div class="bk-opts" role="group" aria-label="${esc(title)}">${opts.map(([k,l])=>`<button type="button" class="bk-opt" data-act="bkPick" data-v="${k}" aria-pressed="${bk.v===k}">${esc(l)}${bk.v===k?ic('check'):''}</button>`).join('')}</div>`}
-    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan&&!only?bkSay(plan):''}${plan&&(bk.kind==='move'&&bk.v==='finished'||bk.kind==='more'&&bk.v==='dates')?bkDateRows(plan):''}${plan&&bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')?bkAgainRows(plan):''}<div class="err" id="bkErr" role="alert"></div></div>
+    ${help?`<p class="xs muted" style="margin:0">${help}</p>`:''}${plan&&!only?bkSay(plan):''}${plan&&(bk.kind==='move'&&bk.v==='finished'||bk.kind==='more'&&bk.v==='dates')?bkDateRows(plan):''}${plan&&bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')?bkAgainRows(plan):''}${plan&&bk.kind==='move'&&bk.v==='reading'?bkStartRows(plan):''}<div class="err" id="bkErr" role="alert"></div></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="bkClose">Cancel</button><button type="button" class="btn ${rm?'btn-del':'btn-primary'}" data-act="bkGo" ${plan&&ok?'':'disabled'}>${rm?'Remove':'Apply'}</button></div></div>`}
 /* Finished in bulk: the date for each book right in the window (James, Dec 3; principle 9). Choices live in bk.dates
    by title so they survive a redraw. */
@@ -3239,6 +3240,23 @@ function bkDateRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';
     <label class="dates-ctl xs muted">Year for all ${n} <input type="number" class="inp sm dates-yr" data-bkgy min="1900" max="${y}" placeholder="Year" inputmode="numeric" value="${esc(bk.gy[g.key]||'')}" aria-label="Year for all ${n} books in ${esc(g.label)}"></label></div>`};
   return `${any?`<label class="chk small dates-sort"><input type="checkbox" data-bksort ${bk.sort==='list'?'':'checked'}> Group by series and author</label>`:''}<div class="dates-list" role="group" aria-label="Finish dates">${gs.map(g=>g.key?head(g)+g.items.map(x=>row(x,g)).join(''):g.items.map(x=>row(x)).join('')).join('')}</div>`}
 document.addEventListener('change',e=>{if(!e.target.matches?.('#bkDlg [data-bksort]')||!bk)return;bk.sort=e.target.checked?'':'list';bkDraw();document.querySelector('#bkDlg [data-bksort]')?.focus()});
+/* Currently Reading in bulk (James, Dec 8; walk-through 2 item 4): each To Read book gets its format right in the
+   window (Print / Ebook or Audiobook; filled from the book, or from your one copy) and when you started (Today, or On a
+   Date for a book you're partway through). A paused book just picks up where it stopped. Choices live in bk.starts. */
+const bkCopyFmt=tid=>{const cs=S.copies.filter(c=>c.titleId===tid&&c.owner==='me');return cs.length===1?(cs[0].format==='audio'?'audio':'print'):''};
+function bkStartOf(t){const r=myReading(t.id),c=(bk.starts=bk.starts||{})[t.id]=bk.starts[t.id]||{f:r&&r.format!=='unknown'?r.format:bkCopyFmt(t.id),when:'today',d:''};return c}
+function bkStartRows(plan){const ok=plan.filter(x=>x.ok);if(!ok.length)return '';
+  return `<div class="dates-list" role="group" aria-label="Format and start">${ok.map(({t})=>{const r=myReading(t.id);
+    if(r&&r.status==='paused')return `<div class="dates-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b>${t.author?` <span class="xs muted">${esc(t.author)}</span>`:''}</div><span class="xs muted">Picks up where you paused${r.started?` · started ${esc(fmtDate(r.started))}`:''}</span></div></div>`;
+    const c=bkStartOf(t),known=r&&r.format!=='unknown';
+    return `<div class="dates-row start-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${esc(dispT(t.title))}</b>${t.author?` <span class="xs muted">${esc(t.author)}</span>`:''}</div><div class="dates-ctl">
+      ${known?`<span class="xs muted">${r.format==='audio'?'Audiobook':'Print / Ebook'}</span>`:`<select class="inp sm" data-bksf aria-label="Format for ${esc(t.title)}"><option value="" ${c.f?'':'selected'} disabled>Format…</option><option value="print" ${c.f==='print'?'selected':''}>Print / Ebook</option><option value="audio" ${c.f==='audio'?'selected':''}>Audiobook</option></select>`}
+      <select class="inp sm" data-bksw aria-label="When you started ${esc(t.title)}"><option value="today" ${c.when==='today'?'selected':''}>Starting today</option><option value="date" ${c.when==='date'?'selected':''}>Started on a date</option></select>
+      <span class="dates-in" ${c.when==='date'?'':'hidden'}><input type="date" class="inp sm" data-bksd max="${today()}" value="${esc(c.d||'')}" aria-label="Date you started ${esc(t.title)}"></span></div></div></div>`}).join('')}</div>`}
+document.addEventListener('input',e=>{const row=e.target.closest?.('#bkDlg .start-row');if(!row||!bk)return;const c=bkStartOf(titleById(row.dataset.tid));
+  if(e.target.matches('[data-bksf]'))c.f=e.target.value;if(e.target.matches('[data-bksd]'))c.d=e.target.value;
+  if(e.target.matches('[data-bksw]')){c.when=e.target.value;const i=row.querySelector('.dates-in');i.hidden=c.when!=='date';if(c.when==='date')i.querySelector('input').focus()}
+  const er=document.getElementById('bkErr');if(er)er.textContent=''});
 /* To Read for a book marked Finished or Did Not Finish (James, Dec 3): ask whether it's a correction ("I haven't read
    it": the read-through changes) or a reread (a new read-through; the earlier one stays). Review These Books starts on
    "I haven't read it", since after an import that's nearly always why; elsewhere nothing is chosen. */
@@ -3278,16 +3296,24 @@ function bkApply(){const plan=bkPlan(bk.kind,bk.v).filter(x=>x.ok);if(!plan.leng
     if(early.length&&!bk.anyway){const er=document.getElementById('bkErr');if(er)er.innerHTML=`<span class="pre-warn xs">${early.length===1?esc(preMsg(early[0][0],early[0][1])):`${early.map(([tid,y])=>`${esc(titleById(tid).title)} was published in ${y}`).join('; ')}. Check the dates, or tap Save Anyway.`} <button type="button" class="link-btn sm" data-act="bkAnyway">Save Anyway</button></span>`;return}}
   if(bk.kind==='move'&&(bk.v==='want'||bk.v==='queue')){const need=plan.filter(x=>bkWas(x.t)&&!bkAgainOf(x.t.id));
     if(need.length){const er=document.getElementById('bkErr');if(er)er.textContent=need.length===1?`Choose whether you’ve read ${need[0].t.title}.`:`Choose whether you’ve read the ${need.length} books marked ${[...new Set(need.map(x=>bkWas(x.t)))].map(st=>st==='dnf'?'Did Not Finish':'Finished').join(' or ')}.`;document.querySelector('#bkDlg [data-bkag]')?.focus();return}}
-  const snap=snapshot(),v=bk.v,T=today();let msg='',sub='',dated=0,undated=0,fixed=0,again=0;
+  if(bk.kind==='move'&&bk.v==='reading'){const er=m=>{const e=document.getElementById('bkErr');if(e)e.textContent=m};
+    const noF=plan.filter(x=>{const r=myReading(x.t.id);return r&&r.status==='want'&&r.format==='unknown'&&!bkStartOf(x.t).f});
+    if(noF.length){er(noF.length===1?`Choose a format for ${noF[0].t.title}.`:`Choose a format for ${noF.length} books: ${noF.slice(0,3).map(x=>x.t.title).join(', ')}${noF.length>3?'…':''}.`);document.querySelector('#bkDlg [data-bksf]')?.focus();return}
+    const badD=plan.find(x=>{const r=myReading(x.t.id),c=bkStartOf(x.t);return r&&r.status==='want'&&c.when==='date'&&(!c.d||c.d>today())});
+    if(badD){er(`Choose the date you started ${badD.t.title} (today or earlier), or Starting today.`);return}}
+  const snap=snapshot(),v=bk.v,T=today();let msg='',sub='',dated=0,undated=0,fixed=0,again=0,earlier=0;
   const fresh=(t,status)=>{const nb={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status,c:t.c,wantSince:T};S.books.push(nb);return nb};
   if(bk.kind==='move'){
     for(const {t} of plan){let r=myReading(t.id);const st=r?r.status:null;
-      if(v==='reading'||v==='paused'){delete r.pausedOn;if(v==='reading'){r.status='reading';if(!r.started)r.started=T;S.upNext=(S.upNext||[]).filter(x=>x!==r.id)}else{r.status='paused';r.pausedOn=T}}
+      if(v==='reading'||v==='paused'){delete r.pausedOn;if(v==='reading'){if(st==='want'){const c=bkStartOf(t);if(r.format==='unknown'&&c.f){r.format=c.f;r.total=c.f==='audio'?0:(t.pages||0);delete r.unit;r.pos=0}
+            if(c.when==='date'&&c.d){r.started=c.d;earlier++}else if(!r.started)r.started=T}
+          r.status='reading';if(!r.started)r.started=T;S.upNext=(S.upNext||[]).filter(x=>x!==r.id)}else{r.status='paused';r.pausedOn=T}}
       else if(v==='want'||v==='queue'){if(!r)r=fresh(t,'want');else if(st==='finished'||st==='dnf'){if(bkAgainOf(t.id)==='fix'){const had=S.sessions.some(x=>x.bookId===r.id);   // the same as To Read in Edit Reading
             ['finished','finPrec','readIt','markedOn','pausedOn','dnfOn','dnfWhy','dnfNote'].forEach(k=>delete r[k]);r.status='want';r.wantSince=T;if(!had){delete r.started;r.pos=0}fixed++}else{r=fresh(t,'want');again++}}
         S.upNext=(S.upNext||[]).filter(x=>x!==r.id);if(v==='queue')S.upNext.push(r.id)}
       else if(v==='finished'){if(st==='reading'||st==='paused'){r.status='finished';r.finished=T;if(hasLen(r))r.pos=r.total;delete r.pausedOn}else{if(!r)r=fresh(t,'finished');r.status='finished';delete r.wantSince;S.upNext=(S.upNext||[]).filter(x=>x!==r.id);const f=fd.out[t.id];if(f){r.finished=f.date;if(f.prec)r.finPrec=f.prec;else delete r.finPrec;dated++}else{delete r.finished;delete r.finPrec;undated++}}}
       else if(v==='dnf'){r.status='dnf';r.dnfOn=T;delete r.pausedOn}}
+    if(v==='reading'&&earlier)sub=`${earlier} with the date you started${plan.length>earlier?`; the rest from today`:''}.`;
     if(fixed||again)sub=fixed&&again?`${fixed} no longer marked as read; ${again} kept ${again===1?'its':'their'} earlier read.`:fixed?(fixed===1?'It’s no longer marked as read.':'They’re no longer marked as read.'):(again===1?'Its earlier read stays in History.':'Their earlier reads stay in History.');
     msg=`Moved ${plan.length} book${plan.length===1?'':'s'} to ${{reading:'Currently Reading',paused:'Paused',want:'To Read',queue:'your Reading Queue',finished:'Finished',dnf:'Did Not Finish'}[v]}${v==='finished'&&(dated||undated)?`: ${[plan.length-dated-undated?`${plan.length-dated-undated} today`:'',dated?`${dated} with ${dated===1?'a date':'dates'}`:'',undated?`${undated} with no date`:''].filter(Boolean).join(', ')}`:''}.`}
   else if(bk.kind==='own'){
