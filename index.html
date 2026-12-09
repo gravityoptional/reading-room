@@ -412,7 +412,7 @@ main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid 
 .from-list{display:grid;gap:12px}
 .from{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:16px;align-items:start}
 .from-b{display:flex;gap:12px;align-items:flex-start}.from-b .cover{width:56px;margin:0}
-.from-rows{display:grid;gap:8px}.recf .rec-all{flex-basis:100%}.rec-grp-av{background:var(--primary-light);color:var(--primary)}.rec-grp-av svg{width:16px;height:16px}.rec-grp-who{display:block;margin-top:2px}.from-grp .fr-txt{flex:1 1 calc(100% - 52px)}.from-grp .fr-acts{margin-left:46px;flex-wrap:wrap;gap:4px 16px}.from-grp .fr-acts .link-btn{white-space:nowrap}.rec-each{flex-basis:100%;margin-left:46px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,260px));gap:2px 32px;padding:6px 0 2px;border-top:1px solid var(--border)}.rec-each-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}@media (max-width:520px){.rec-each{grid-template-columns:minmax(0,1fr)}}.from-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-txt{flex:1;min-width:160px}
+.from-rows{display:grid;gap:8px}.pub-need{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:0 0 10px}.pub-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--border)}.pub-t{flex:1 1 220px;min-width:0}.pub-ctl{display:flex;gap:8px;align-items:center}.pub-row .inp{width:88px}.recf .rec-all{flex-basis:100%}.rec-grp-av{background:var(--primary-light);color:var(--primary)}.rec-grp-av svg{width:16px;height:16px}.rec-grp-who{display:block;margin-top:2px}.from-grp .fr-txt{flex:1 1 calc(100% - 52px)}.from-grp .fr-acts{margin-left:46px;flex-wrap:wrap;gap:4px 16px}.from-grp .fr-acts .link-btn{white-space:nowrap}.rec-each{flex-basis:100%;margin-left:46px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,260px));gap:2px 32px;padding:6px 0 2px;border-top:1px solid var(--border)}.rec-each-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}@media (max-width:520px){.rec-each{grid-template-columns:minmax(0,1fr)}}.from-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-txt{flex:1;min-width:160px}
 .hstats{grid-template-columns:repeat(6,1fr)}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -3551,6 +3551,18 @@ async function yearWant(t){if(!t||t.year||navigator.onLine===false||yearAsk[t.id
       if(m){olSave(t,{key:m.key,authorKeys:(m.author_key||[]).slice(0,2),ebook:olEbook(m),...olFree(m)});if(m.first_publish_year&&!t.year&&t.olKey===m.key)t.year=m.first_publish_year;save()}return}
     const r=await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent('key:'+t.olKey)}&fields=key,first_publish_year&limit=1`,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});if(!r.ok)return;
     const d=(await r.json()).docs?.[0];if(d&&d.key===t.olKey&&d.first_publish_year&&!t.year){t.year=d.first_publish_year;save()}}catch(e){}}
+/* Missing years, filled in quietly (James, Dec 9; prep for the publication-year templates): once a session, a few
+   seconds after the page settles, the app looks up the first-published year of finished and current books that have
+   none, one every 1.5 seconds while the page is in view, up to 300. A book that Open Library can't place isn't asked
+   about again for 30 days. Like opening the book, it may also save the book's Open Library match. Tried again later in the
+   session too, for the live site, where your books arrive after sign-in. */
+let yearSweepOn=false;
+async function yearSweep(){if(yearSweepOn||navigator.onLine===false)return;yearSweepOn=true;
+  const want=new Set(S.books.filter(b=>['finished','reading','paused','dnf'].includes(b.status)).map(b=>b.titleId)),now=Date.now();
+  const ts=S.titles.filter(t=>want.has(t.id)&&!t.year&&!(t.yearTried&&now-t.yearTried<30*864e5)).slice(0,300);let found=0;
+  for(const t of ts){while(document.hidden)await new Promise(r=>setTimeout(r,5000));if(t.year)continue;t.yearTried=Date.now();await yearWant(t);if(t.year)found++;await new Promise(r=>setTimeout(r,1500))}
+  if(ts.length)save();yearSweepOn=false;if(found&&typeof chDlg!=='undefined'&&chDlg.open&&typeof renderCh==='function')renderCh()}
+setTimeout(()=>{try{yearSweep()}catch(e){}},8000);setTimeout(()=>{try{yearSweep()}catch(e){}},90000);
 async function yearsWant(ids){for(const id of ids.slice(0,40)){const t=titleById(id);if(t&&!t.year&&!yearAsk[t.id]){await yearWant(t);await new Promise(r=>setTimeout(r,250))}}}
 const preMsg=(tid,y)=>`${titleById(tid)?.title||'This book'} was published in ${y}. Check the date, or tap Save Anyway.`;
 const finUnknown=b=>finDateFor===b.id?`<span class="fin-date"><input type="date" class="inp sm" data-finish-date name="finishOn" max="${today()}" aria-label="Finish date for ${esc(b.title)}"><button class="btn btn-primary sm" data-act="finDateSave" data-book="${b.id}">Save</button><button class="link-btn sm" data-act="finDateOpen" data-book="">Cancel</button></span>`
@@ -5212,9 +5224,22 @@ const isMine=c=>c.mode==='personal'?c.creator==='me':(c.participants||[]).includ
 const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const ordinal=n=>{const x=['th','st','nd','rd'],v=n%100;return n+(x[(v-20)%10]||x[v]||x[0])};
 function ruleOk(c,tid){const r=c.rule||'all';if(r==='none')return false;if(r==='all')return true;const t=titleById(tid);if(!t)return false;
+  if(r==='pub'){const [a,b]=pubRange(c.ruleVal);return !!t.year&&t.year>=a&&t.year<=b}
   if(r==='author')return t.author.toLowerCase().includes((c.ruleVal||'').trim().toLowerCase());if(r==='genre')return !!genreKey(c.ruleVal)&&genreKey(t.genre)===genreKey(c.ruleVal);return true}
 /* Counting books finished before the start date is for Book List challenges only (decided Nov 8); every other kind counts its dates. */
 const chPrior=c=>c.type==='list'&&!!c.countPrior;
+/* Published In (James, Dec 9; prep for templates 14, 15 and 17): a Books challenge can count only books first published
+   in a year ("2008") or a range ("1985-2026"), from each book's first-published year (Open Library, the import, or
+   Edit Book). Stored as rule 'pub' with the years in ruleVal, which the live site already carries. */
+const pubRange=v=>{const m=String(v||'').match(/^(\d{1,4})(?:-(\d{1,4}))?$/);if(!m)return [0,-1];const a=+m[1],b=m[2]?+m[2]:a;return [Math.min(a,b),Math.max(a,b)]};
+const pubLabel=v=>{const [a,b]=pubRange(v);return a===b?`first published in ${a}`:`first published ${a}–${b}`};
+function pubNeed(c){if(c.rule!=='pub'||c.type!=='books')return '';
+  const ids=[...new Set(S.books.filter(b=>b.status==='finished'&&b.finished&&inWin(c,b.finished)).map(b=>b.titleId))].filter(id=>{const t=titleById(id);return t&&!t.year});
+  if(!ids.length)return '';
+  return `<div class="pub-need" role="group" aria-labelledby="pubNeedH"><div class="chc-row"><h4 id="pubNeedH" class="small" style="margin:0">Publication Year Needed (${ids.length})</h4><button type="button" class="link-btn sm" data-act="pubLookup">Look Up Years</button></div>
+    <p class="xs muted" style="margin:2px 0 6px">These books you finished during the challenge have no first-published year, so they can’t count yet. Add the year, or look it up.</p>
+    ${ids.map(id=>{const t=titleById(id);return `<div class="pub-row"><span class="small pub-t"><b>${esc(dispT(t.title))}</b> <span class="xs muted">${esc(t.author||'')}</span></span><span class="pub-ctl"><input type="number" class="inp sm" data-pubyear="${id}" min="1" max="${new Date().getFullYear()+1}" placeholder="Year" inputmode="numeric" aria-label="Year ${esc(t.title)} was first published"><button type="button" class="btn btn-ghost sm" data-act="pubYearSave" data-id="${id}">Save</button></span></div>`}).join('')}
+    <div class="err" id="pubErr" role="alert"></div></div>`}
 const inWin=(c,d)=>!!d&&d<=today()&&(!c.end||d<=c.end)&&(chPrior(c)||!c.start||d>=c.start);
 const titleOfSession=x=>book(x.bookId)?.titleId;
 function contrib(c){
@@ -5724,7 +5749,7 @@ function ruleText(c){
   if(c.type==='list')return `Books on this list you finish${chPrior(c)?`${c.end?` by ${chDay(c,c.end)}`:''}, including those you finished before ${c.start?chDay(c,c.start):'the challenge started'}`:c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:''}.`;
   const r=c.rule||'all',what={books:'Books you finish',pages:'Pages from your reading sessions',minutes:'Minutes from your reading sessions',days:'Days you read'}[c.type];
   if(r==='none')return 'Only what you add. Nothing is counted automatically.';
-  const filt=r==='author'?` by ${esc(c.ruleVal||'')}`:r==='genre'?` in ${esc(c.ruleVal||'')}`:'';
+  const filt=r==='author'?` by ${esc(c.ruleVal||'')}`:r==='genre'?` in ${esc(c.ruleVal||'')}`:r==='pub'?` ${pubLabel(c.ruleVal)}`:'';
   const win=c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:'';
   return `${what}${filt}${win}, plus anything you add.`;
 }
@@ -5876,7 +5901,7 @@ function contribSection(c){
   const C=contrib(c),open=chStatus(c,chProg(c)).k!=='ended',shown=cv.all?C.live:C.live.slice(0,8);
   const row=i=>`<div class="b-row">${i.kind==='books'?libCover(titleById(i.titleId)||{title:i.label,author:'',c:0}):`<span class="chc-ic sm">${ic(i.kind==='days'?'cal':'book')}</span>`}<div class="cp-main"><div class="small"><b>${esc(i.label)}</b> <span class="cb-tag ${i.auto?'':'man'}">${i.auto?'Automatic':'Added'}</span></div><div class="xs muted">${i.sub}</div></div><button class="link-btn sm" data-act="cbRemove" data-k="${i.kind}" data-id="${i.key}" data-auto="${i.auto}">Remove</button></div>`;
   const wallUp=!!chWall(c);
-  return `${chWall(c)}${wallUp?`<div class="chc-row" style="margin-top:14px"><h3 class="sec-h" style="margin:0">What Counts</h3>${open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:''}</div>`:`<h3 class="sec-h" style="margin-top:14px">What Counts</h3>`}<p class="xs muted" style="margin:0 0 8px">${ruleText(c)} Adding or removing something here never changes your reading history.</p>
+  return `${chWall(c)}${wallUp?`<div class="chc-row" style="margin-top:14px"><h3 class="sec-h" style="margin:0">What Counts</h3>${open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:''}</div>`:`<h3 class="sec-h" style="margin-top:14px">What Counts</h3>`}<p class="xs muted" style="margin:0 0 8px">${ruleText(c)} Adding or removing something here never changes your reading history.</p>${pubNeed(c)}
   ${(()=>{const n=`${C.live.length} ${KIND_L[c.type==='list'||c.type==='books'?'books':c.type==='days'?'days':'sessions']}`,add=open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:'';
     const rows=`${C.live.length?shown.map(row).join(''):`<p class="small muted">Nothing counted yet.</p>`}
   ${C.live.length>8?`<button class="link-btn sm" data-act="cbAll">${cv.all?'Show Fewer':`Show All ${C.live.length}`}</button>`:''}
@@ -5963,7 +5988,7 @@ function openChForm(id,mode,copy){
     if(c.mode!=='personal'&&c.inviteOnly)cf.invite=[...new Set([c.creator,...(c.invited||[]),...(c.participants||[])])].filter(w=>w&&w!=='me'&&S.members[w])}
   chMode='form';renderChForm();if(!chDlg.open)chDlg.showModal();setTimeout(()=>{const n=document.getElementById('cfName');n?.focus();if(sel)n?.select()},30);
 }
-function captureCf(){const v=id=>document.getElementById(id);if(!v('cfName'))return;cf.name=v('cfName').value;cf.desc=v('cfDesc').value;cf.start=v('cfStart').value;cf.end=v('cfEnd').value;if(v('cfTarget'))cf.target=v('cfTarget').value;if(v('cfPrior'))cf.countPrior=v('cfPrior').checked;if(v('cfRule'))cf.rule=v('cfRule').value;if(v('cfRuleVal'))cf.ruleVal=v('cfRuleVal').value;if(cf.who==='invite'&&document.querySelector('[name=cfInv]'))cf.invite=[...document.querySelectorAll('[name=cfInv]:checked')].map(x=>x.value)}
+function captureCf(){const v=id=>document.getElementById(id);if(!v('cfName'))return;cf.name=v('cfName').value;cf.desc=v('cfDesc').value;cf.start=v('cfStart').value;cf.end=v('cfEnd').value;if(v('cfTarget'))cf.target=v('cfTarget').value;if(v('cfPrior'))cf.countPrior=v('cfPrior').checked;if(v('cfRule'))cf.rule=v('cfRule').value;if(v('cfRuleVal'))cf.ruleVal=v('cfRuleVal').value;if(v('cfPubFrom')){const a=v('cfPubFrom').value.trim(),b=v('cfPubTo').value.trim();cf.ruleVal=a?(b&&b!==a?`${a}-${b}`:a):''}if(cf.who==='invite'&&document.querySelector('[name=cfInv]'))cf.invite=[...document.querySelectorAll('[name=cfInv]:checked')].map(x=>x.value)}
 function renderChForm(){
   const types=cf.mode==='comp'?['days','goaldays']:cf.mode==='personal'?['books','pages','minutes','days','goaldays','list']:['books','pages','minutes','days','list'];   // Personal gets Goal Days too (James, Nov 27)
   if(!types.includes(cf.type))cf.type=types[0];
@@ -5980,9 +6005,10 @@ function renderChForm(){
     <label class="f"><span>Description <span class="sub">(optional)</span></span><textarea class="inp" id="cfDesc" rows="2" maxlength="200">${esc(cf.desc)}</textarea></label>
     ${cf.mode!=='comp'&&cf.type!=='list'?`<label class="f">Goal (${unit})<input class="inp" id="cfTarget" inputmode="numeric" value="${esc(cf.target)}"></label>`:''}
     ${listPick}
-    ${cf.mode!=='comp'&&cf.type!=='list'?`<div class="f"><label class="fl" for="cfRule" style="margin:0">Count Automatically</label><select class="inp" id="cfRule" data-cfrule>${[['all',{books:'All books I finish',pages:'Pages from all my reading',minutes:'Minutes from all my reading',days:'Every day I read',goaldays:'Every day I meet my daily goal'}[cf.type]],...(cf.type==='goaldays'?[]:[['author','Only books by an author'],['genre','Only books in a genre']]),['none','Nothing. I’ll add progress myself.']].map(([v,l])=>`<option value="${v}" ${cf.rule===v?'selected':''}>${l}</option>`).join('')}</select>
+    ${cf.mode!=='comp'&&cf.type!=='list'?`<div class="f"><label class="fl" for="cfRule" style="margin:0">Count Automatically</label><select class="inp" id="cfRule" data-cfrule>${[['all',{books:'All books I finish',pages:'Pages from all my reading',minutes:'Minutes from all my reading',days:'Every day I read',goaldays:'Every day I meet my daily goal'}[cf.type]],...(cf.type==='goaldays'?[]:[['author','Only books by an author'],['genre','Only books in a genre']]),...(cf.type==='books'?[['pub','Only books first published in…']]:[]),['none','Nothing. I’ll add progress myself.']].map(([v,l])=>`<option value="${v}" ${cf.rule===v?'selected':''}>${l}</option>`).join('')}</select>
+      ${cf.rule==='pub'&&cf.type==='books'?(()=>{const [a,b]=pubRange(cf.ruleVal),has=!!String(cf.ruleVal||'').match(/^\d/);return `<div class="f2"><label class="f"><span>From Year</span><input class="inp" id="cfPubFrom" inputmode="numeric" maxlength="4" placeholder="2008" value="${has?a:''}"></label><label class="f"><span>To Year <span class="sub">(optional)</span></span><input class="inp" id="cfPubTo" inputmode="numeric" maxlength="4" placeholder="Same year" value="${has&&b!==a?b:''}"></label></div>`})():''}
       ${cf.rule==='author'?`<input class="inp" id="cfRuleVal" placeholder="Author name, for example Stephen King" value="${esc(cf.ruleVal)}" autocomplete="off" aria-label="Author">`:cf.rule==='genre'?`<select class="inp" id="cfRuleVal" aria-label="Genre"><option value="">Choose a Genre</option>${[...new Set(S.titles.map(t=>t.genre).filter(Boolean))].sort().map(g=>`<option ${cf.ruleVal===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}
-      <span class="xs muted">${cf.type==='goaldays'&&cf.rule!=='none'?'A goal day is a day you reach your daily reading goal (Edit Goal on the Dashboard). ':''}${cf.rule==='none'?'Good for things only you know, like books by women or reading on vacation. Use Add Progress on the challenge to choose them.':'You can still add or remove individual items later with Add Progress.'}</span></div>`:''}
+      <span class="xs muted">${cf.type==='goaldays'&&cf.rule!=='none'?'A goal day is a day you reach your daily reading goal (Edit Goal on the Dashboard). ':''}${cf.rule==='none'?'Good for things only you know, like books by women or reading on vacation. Use Add Progress on the challenge to choose them.':cf.rule==='pub'?'Uses each book’s first-published year (from Open Library, your import, or Edit Book). Books without a year are listed on the challenge so you can add it.':'You can still add or remove individual items later with Add Progress.'}</span></div>`:''}
     ${cf.mode!=='comp'&&cf.type==='list'?`<label class="chk"><input type="checkbox" id="cfPrior" ${cf.countPrior?'checked':''}> Also count books finished before the start date</label>`:''}
     ${cf.mode!=='personal'&&!cf.id?`<div class="f"><span class="fl" style="margin:0">Who Can Join</span><div class="vseg addb-tabs" role="group" aria-label="Who can join">${[['all',`Anyone in ${esc(GN())}`],['invite','Only People I Invite']].map(([k,l])=>`<button aria-pressed="${cf.who===k}" data-act="cfWho" data-v="${k}">${l}</button>`).join('')}</div>
       ${cf.who==='invite'?`<div class="chips">${Object.entries(S.members).map(([k,m])=>`<label class="chk"><input type="checkbox" name="cfInv" value="${k}" ${cf.invite.includes(k)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div><span class="xs muted">Only the people you invite see this challenge. Each gets a notification and can accept or decline.</span>`:`<span class="xs muted">Everyone in the group gets a notification and can join.</span>`}</div>`:''}
@@ -6037,6 +6063,7 @@ function saveCf(){
   let target=null;
   if(cf.mode!=='comp'&&cf.type!=='list'){if(!/^\d+$/.test(String(cf.target).trim())||+cf.target<=0)return er('Enter a goal above zero.');target=cf.type==='minutes'?+cf.target*60:+cf.target}
   if(cf.type==='list'&&!cf.titleIds.length)return er('Add at least one book.');
+  if(cf.mode!=='comp'&&cf.rule==='pub'){const v=String(cf.ruleVal||''),[a,b]=pubRange(v),cy=new Date().getFullYear();if(!/^\d{1,4}(-\d{1,4})?$/.test(v)||a<1||b>cy+1)return er(`Enter the year the books were first published (from year, and a to year for a range), up to ${cy+1}.`);if(cf.type!=='books')cf.rule='all'}
   if(cf.mode!=='comp'&&cf.rule==='author'&&!cf.ruleVal.trim())return er('Enter the author’s name.');
   if(cf.mode!=='comp'&&cf.rule==='genre'&&!cf.ruleVal){const g=document.getElementById('cfRuleVal');if(g)cf.ruleVal=g.value}
   if(cf.mode!=='comp'&&cf.type!=='list'&&cf.rule==='genre'&&!String(cf.ruleVal||'').trim())return er('Choose a genre. If none are listed, add a genre to a book first.');
@@ -7164,6 +7191,11 @@ document.addEventListener('click',e=>{
     case 'upMove':{const L=upList().map(b=>b.id),i=L.indexOf(a.dataset.id),j=i+(+a.dataset.v);if(j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];S.upNext=L;save();refreshLib();break}
     case 'cbAdd':renderCbPicker();break;
     case 'cbBack':chMode='ch';renderCh();break;
+    case 'pubYearSave':{const id=a.dataset.id,t=titleById(id),i=document.querySelector(`[data-pubyear="${id}"]`),y=+(i?.value||0),cy=new Date().getFullYear(),er=document.getElementById('pubErr');
+      if(!t||!Number.isInteger(y)||y<1||y>cy+1){if(er)er.textContent=`Enter the year ${t?t.title:'it'} was first published, as a number up to ${cy+1}.`;i?.focus();break}
+      t.year=y;if(canEditTitle(t)){if(window.RR_TITLE_SAVED)RR_TITLE_SAVED(t)}else if(window.RR_FILL_TITLE)RR_FILL_TITLE(t,{year:y});save();renderCh();toast(`Saved ${t.title} as first published in ${y}.`);break}
+    case 'pubLookup':{const c=S.challenges.find(x=>x.id===cv.id);if(!c)break;const ids=[...new Set(S.books.filter(b=>b.status==='finished'&&b.finished&&inWin(c,b.finished)).map(b=>b.titleId))].filter(id=>titleById(id)&&!titleById(id).year);
+      a.disabled=true;a.textContent='Looking Up…';ids.forEach(id=>{const t=titleById(id);if(t)delete yearAsk[t.id]});yearsWant(ids).then(()=>{if(chDlg.open)renderCh();const left=ids.filter(id=>!titleById(id)?.year).length;toast(left?`Found ${ids.length-left} of ${ids.length}. Add the rest by hand.`:`Found all ${ids.length}.`)});break}
     case 'cbAll':cv.all=!cv.all;renderCh();break;
     case 'chCount':{const c=S.challenges.find(x=>x.id===cv.id),k=a.dataset.k,id=a.dataset.id;if(!c)break;c.inc=c.inc||{};c.exc=c.exc||{};c.exc[k]=(c.exc[k]||[]).filter(x=>x!==id);
       if(!contrib(c).live.some(i=>i.key===id))c.inc[k]=[...new Set([...(c.inc[k]||[]),id])];save();openCh(c.id);render();toast('Counted.',null,chProg(c).label);break}
