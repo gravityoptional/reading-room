@@ -263,6 +263,11 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 40px}
 /* dialog */
 dialog{border:0;padding:0;border-radius:18px;background:var(--surface);color:var(--text);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px);box-shadow:0 24px 60px rgba(15,23,42,.3)}
 dialog::backdrop{background:rgba(15,23,42,.45)}
+/* Windows open near the top and grow downward (James, Dec 9). Centered windows moved as their content filled in
+   (the group window's members, a restored draft), which the live site measured as layout shift. Bootstrap's modals sit
+   near the top the same way; Material and Primer center theirs. */
+dialog:modal{margin:12px auto auto;max-height:calc(100dvh - 28px)}
+@media (min-width:600px){dialog:modal{margin-top:clamp(28px,5vh,56px);max-height:calc(100dvh - clamp(28px,5vh,56px) - 20px)}}   /* like Bootstrap: 8px on phones, 28px wider */
 .dlg{padding:20px 22px}
 /* Small phones: the standard 16 px side margin in windows, which also gives the book details tabs room for "Copies (1)" at 360 px. */
 @media (max-width:400px){.dlg{padding-left:16px;padding-right:16px}}
@@ -499,6 +504,10 @@ button.cal-d{border:0;font:inherit;color:inherit;cursor:pointer;position:relativ
 .lib-count{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:34px}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
 .lcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+/* Cards off screen aren't laid out until they scroll near (Dec 9: drawing the Library went from about 40 ms to 12 ms).
+   auto remembers each card's real height once seen, so scrolling doesn't jump. */
+.lcard,.chcard{content-visibility:auto}.lcard{contain-intrinsic-size:auto 336px}.chcard{contain-intrinsic-size:auto 258px}
+@media (max-width:600px){.lcard{contain-intrinsic-size:auto 285px}.chcard{contain-intrinsic-size:auto 229px}}   /* typical heights, measured Dec 9 */
 .lc-open{border:0;background:none;padding:0;text-align:left;display:grid;gap:3px;border-radius:8px}
 .lc-open .cover{width:96px;margin-bottom:6px}
 .lc-open:hover .lc-t{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
@@ -1799,7 +1808,7 @@ function showSaveFailure(){
 function save(){try{actPrune()}catch(e){}try{
   const raw=localStorage.getItem(KEY);let next=S;
   if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw),loc=JSON.parse(JSON.stringify(S));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];next=mergeSaved(savedBase,loc,remote);assertLoanMerge(remote,next);assertTimerMerge(remote,next);}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
-  S=next;try{diffEvents()}catch(e){}const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
+  S=next;if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
 }catch(e){saveFailed=true;const t=document.getElementById('toast');if(t){if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true}queueMicrotask(showSaveFailure);return false}}
 document.addEventListener('close',e=>{if(e.target.matches?.('dialog')&&saveFailed)queueMicrotask(showSaveFailure)},true);
 window.addEventListener('beforeunload',e=>{if(saveFailed){e.preventDefault();e.returnValue=''}});
@@ -1839,6 +1848,14 @@ function simActivity(){
 async function fetchRetry(u,o){for(let i=0;;i++){try{const r=await fetch(u,o);if(i||r.ok||!(r.status===429||r.status>=500))return r}catch(e){if(i||e.name==='AbortError'||e.name==='TimeoutError')throw e}await new Promise(r=>setTimeout(r,700))}}
 function post(kind,text,bk,extra,ch,titleId){if(!S.settings.share)return;S.activity.push({id:uid(),who:'me',kind,text,book:bk||undefined,titleId:titleId||undefined,extra:extra||undefined,ch:ch||undefined,ts:Date.now(),r:{}})}
 function postBook(kind,text,b,extra){const titleId=b.titleId||b.id;post(kind,text,b.title,extra,null,titleId)}
+/* Earned achievements, finished challenges, records and battle posts are worked out just after the screen updates, not
+   inside the tap (Dec 9: Save in Log Reading was the slowest tap on the live site). They only post to Group Activity,
+   so a moment later changes nothing on screen; the posts are then saved like any change. */
+let evPending=false,evQuiet=false;
+function evLater(){if(evPending)return;evPending=true;
+  const run=()=>{evPending=false;const n=S.activity.length,was=JSON.stringify(S.seen||null);try{diffEvents()}catch(e){}
+    if(S.activity.length!==n||JSON.stringify(S.seen||null)!==was){evQuiet=true;try{save()}finally{evQuiet=false}if(S.activity.length!==n&&typeof view!=='undefined'&&view==='dashboard')render()}};
+  if(document.hidden)setTimeout(run,0);else requestAnimationFrame(()=>setTimeout(run,0))}
 function evSnap(){
   const ach=achievements().filter(a=>a.earned).map(a=>a.name);
   const chs=S.challenges.filter(c=>(c.participants||[]).includes('me')&&chDoneDate(c)).map(c=>c.id);
@@ -4011,19 +4028,19 @@ document.addEventListener('click',e=>{
    chevron on the side where more tabs are hidden; tapping it scrolls that way. Nothing shows when everything fits.
    The selected tab is kept in view. */
 function tabEdges(root=document){
-  root.querySelectorAll('.bd-tabs,.tabs[role=tablist]').forEach(row=>{
-    let w=row.parentElement;
+  // Changes first, measurements after (Dec 9): measuring between changes made the browser lay out each new screen twice,
+  // the biggest single cost when switching tabs or saving a session.
+  const rows=[...root.querySelectorAll('.bd-tabs,.tabs[role=tablist]')],fresh=[];
+  rows.forEach(row=>{let w=row.parentElement;
     if(!w.classList.contains('tab-wrap')){w=document.createElement('div');w.className='tab-wrap'+(row.closest('dialog')?' in-dlg':'');row.replaceWith(w);w.appendChild(row);
       w.insertAdjacentHTML('beforeend','<button type="button" class="tab-more l" tabindex="-1" aria-hidden="true">‹</button><button type="button" class="tab-more r" tabindex="-1" aria-hidden="true">›</button>');
       w.querySelectorAll('.tab-more').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();row.scrollBy({left:(b.classList.contains('r')?1:-1)*row.clientWidth*.7,behavior:reducedMotion()?'auto':'smooth'})}));
-      row.addEventListener('scroll',()=>edgeState(w,row),{passive:true});
-      const sel=row.querySelector('[aria-selected=true]');
-      if(sel&&(sel.offsetLeft+sel.offsetWidth>row.scrollLeft+row.clientWidth||sel.offsetLeft<row.scrollLeft))row.scrollLeft=sel.offsetLeft-24;
-    }
+      row.addEventListener('scroll',()=>edgeState(w,row),{passive:true});fresh.push(row)}
     // Flexible gaps: a spacer between tabs starts at the preferred gap and shrinks to the minimum when room is short.
     if(!row.querySelector(':scope>.tab-gap'))[...row.children].slice(1).forEach(t=>t.insertAdjacentHTML('beforebegin','<span class="tab-gap" aria-hidden="true"></span>'));
-    edgeState(w,row);
   });
+  fresh.forEach(row=>{const sel=row.querySelector('[aria-selected=true]');if(sel&&(sel.offsetLeft+sel.offsetWidth>row.scrollLeft+row.clientWidth||sel.offsetLeft<row.scrollLeft))row.scrollLeft=sel.offsetLeft-24});
+  rows.forEach(row=>edgeState(row.parentElement,row));
 }
 function edgeState(w,row){
   const max=row.scrollWidth-row.clientWidth;
@@ -5251,7 +5268,13 @@ function pubNeed(c){if(c.rule!=='pub'||c.type!=='books')return '';
     <div class="err" id="pubErr" role="alert"></div></div>`}
 const inWin=(c,d)=>!!d&&d<=today()&&(!c.end||d<=c.end)&&(chPrior(c)||!c.start||d>=c.start);
 const titleOfSession=x=>book(x.bookId)?.titleId;
-function contrib(c){
+/* Drawing a screen asked for each challenge's progress three to five times (Dec 9: 81 and 135 calls for 26
+   challenges). While a screen is being drawn nothing changes, so each challenge is worked out once per draw; outside a
+   draw, every call works it out fresh. */
+let chMemo=null;
+function contrib(c){if(!chMemo)return contrib0(c);let v=chMemo.c.get(c);if(v===undefined){v=contrib0(c);chMemo.c.set(c,v)}return v}
+function chProg(c){if(!chMemo)return chProg0(c);let v=chMemo.p.get(c);if(v===undefined){v=chProg0(c);chMemo.p.set(c,v)}return v}
+function contrib0(c){
   const I=c.inc||{},X=c.exc||{},T=today(),items=[];
   const has=(arr,k)=>(arr||[]).includes(k);
   if(c.type==='books'||c.type==='list'){
@@ -5281,7 +5304,7 @@ const finInC=(c,b)=>b.status==='finished'&&inWin(c,b.finished);
 function myEst(c){if(c.type!=='minutes'||!(c.participants||[]).includes('me'))return 0;return contrib(c).est}
 const fmtV=(c,n)=>c.type==='minutes'?fmtMin(n):Number(n).toLocaleString();
 const unitOf=(c,n)=>c.type==='minutes'?'':' '+({books:'book',pages:'page',days:'day',goaldays:'goal day',list:'book'})[c.type]+(n===1?'':'s');
-function chProg(c){
+function chProg0(c){
   if(c.mode==='comp'){
     const t=c.start&&c.end?daysBetween(c.start,c.end)+1:30,ranked=(c.participants||[]).map(w=>({w,v:valOf(c,w)})).sort((a,b)=>b.v-a.v);
     const joined=(c.participants||[]).includes('me'),v=joined?valOf(c,'me'):(ranked[0]?.v||0),rank=ranked.findIndex(x=>x.w==='me')+1;
@@ -6434,7 +6457,8 @@ function syncRoute(){
   routedView=view;
 }
 window.addEventListener('popstate',()=>{readRoute();closeMenus();render();window.scrollTo(0,0)});
-function render(){
+function render(){const was=chMemo;if(!was)chMemo={p:new Map(),c:new Map()};try{return render0()}finally{if(!was)chMemo=null}}
+function render0(){
   if(view==='discover'){view='library';lib.tab='discover'}// Discover is a Library tab
   syncRoute();queueMicrotask(()=>{tabEdges();if(saveFailed)showSaveFailure()});
   if(!S.seen){try{S.seen=evSnap()}catch(e){}}
