@@ -2771,7 +2771,7 @@ function lcard(t,extra=''){
   <div class="lc-act">${cardAction(t)}</div></div>`;
 }
 const LIB0={format:'all',avail:'all',genre:'all',status:'any',owner:'all',rating:'any',length:'any',type:'any',fin:'any',own:'any'};
-let lib={tab:'family',q:'',f:{...LIB0},sort:'title',open:false,group:'alpha',mb:'all',rv:'disc',fgroup:'year'};
+let lib={tab:'mybooks',q:'',f:{...LIB0},sort:'title',open:false,group:'alpha',mb:'all',rv:'disc',fgroup:'year'};
 const finDate=t=>S.books.filter(b=>b.titleId===t.id&&b.status==='finished'&&b.finished).map(b=>b.finished).sort().pop()||'';
 const PER={year:d=>d.slice(0,4),month:d=>d.slice(0,7),week:d=>weekOf(d)};
 const perLabel=(g,k)=>k==='~'?'Date Unknown':g==='year'?k:g==='month'?`${MONF[+k.slice(5,7)-1]} ${k.slice(0,4)}`:`Week of ${fmtDateY(k)}`;
@@ -7155,7 +7155,9 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('click',e=>{
   const go=e.target.closest('[data-go]');
-  if(go){view=go.dataset.go;if(view==='discover'){view='library';lib.tab='discover';lib.rv='disc'}if(go.dataset.ch)chTab=go.dataset.ch;if(chDlg.open)chDlg.close();if(nextDlg.open)nextDlg.close();closeMenus();render();window.scrollTo(0,0);return}
+  if(go){view=go.dataset.go;if(view==='discover'){view='library';lib.tab='discover';lib.rv='disc'}
+    // The Library button always opens My Books (James, Dec 9: "I almost always want to be in My Books when I click Library"; it sits between the group's books and Discover). Links that open another tab set it themselves.
+    if(view==='library'&&go.closest('.nav,.bnav')){lib.tab='mybooks';lib.only=null}if(go.dataset.ch)chTab=go.dataset.ch;if(chDlg.open)chDlg.close();if(nextDlg.open)nextDlg.close();closeMenus();render();window.scrollTo(0,0);return}
   if(e.target.closest('#bellBtn')){const m=document.getElementById('bellMenu');const h=m.hidden;closeMenus();m.hidden=!h;
     if(h){const un=S.notifs.filter(n=>!n.read);bellNew=new Set(un.map(n=>n.id));if(un.length){un.forEach(n=>n.read=true);save();const bc=document.getElementById('bellCount');bc.textContent=0;bc.hidden=true}}return}
   if(e.target.closest('#grpBtn')){const m=document.getElementById('grpMenu');const h=m.hidden;closeMenus();m.hidden=!h;return}
