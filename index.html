@@ -2735,6 +2735,10 @@ const AV_COLORS=['#2E7D52','#1D4ED8','#6D28D9','#C2410C','#B91C1C','#0E7490','#9
 const ownerNames=id=>[...new Set(copiesOf(id).map(c=>c.owner))].map(o=>o==='me'?'you':esc(nameOf(o))).join(', '); // always shown inside markup, so names are escaped here
 const sortKey=x=>x.replace(/^(the|a|an)\s+/i,'').toLowerCase();
 const lastName=a=>(a.trim().split(/\s+/).pop()||'');
+/* Author names match ignoring capitals, spaces and periods (James, Dec 10: "they are the same author"), so
+   "J.R.R. Tolkien" is "J. R. R. Tolkien" in challenge rules, duplicate checks, Add Dates groups and searches. */
+const auKey=a=>String(a||'').toLowerCase().replace(/[\s.]+/g,'');
+const qHas=(s,q)=>{s=String(s||'').toLowerCase();if(s.includes(q))return true;const k=auKey(q);return !!k&&auKey(s).includes(k)};
 const hashStr=x=>[...x].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 function myReading(tid){const rs=S.books.filter(b=>b.titleId===tid);return rs.find(b=>['reading','paused','want'].includes(b.status))||rs[rs.length-1]||null}
 /* Request to Borrow. A request goes pending -> approved (awaiting pickup; the copy is on hold) -> loaned (the owner
@@ -2812,7 +2816,7 @@ function libTitles(){
   list=list.filter(t=>{
     const cs=lib.tab==='family'?sharedCopiesOf(t.id):copiesOf(t.id);
     // in the group library, a search also matches the names of the people who own a copy
-    if(q&&!(t.title+' '+t.author+(lib.tab==='family'?' '+cs.map(c=>c.owner==='me'?S.me.name:nameOf(c.owner)).join(' '):'')).toLowerCase().includes(q))return false;
+    if(q&&!qHas(t.title+' '+t.author+(lib.tab==='family'?' '+cs.map(c=>c.owner==='me'?S.me.name:nameOf(c.owner)).join(' '):''),q))return false;
     if(lib.tab==='family'&&f.owner!=='all'&&!cs.some(c=>c.owner===f.owner))return false;
     if(f.format!=='all'&&!cs.some(c=>c.format===f.format)&&!(lib.tab==='mybooks'&&S.books.some(b=>b.titleId===t.id&&(b.format==='print'?'physical':b.format)===f.format)))return false;
     if(f.avail==='available'&&avail(t.id)?.t!=='Available')return false;
@@ -2959,7 +2963,7 @@ function mySeries(){
 const SER_ST={finished:'Finished',reading:'Reading',paused:'Paused',want:'To Read',dnf:'Did Not Finish',owned:'Own, Not Started',none:'Not Started'};
 function seriesView(){
   const q=lib.q.trim().toLowerCase();
-  const list=mySeries().filter(x=>!q||(x.sn+' '+x.ts.map(t=>t.title+' '+t.author).join(' ')).toLowerCase().includes(q))
+  const list=mySeries().filter(x=>!q||qHas(x.sn+' '+x.ts.map(t=>t.title+' '+t.author).join(' '),q))
     .sort((a,b)=>(a.complete-b.complete)||((b.done>0&&!b.complete)-(a.done>0&&!a.complete))||sortKey(a.sn).localeCompare(sortKey(b.sn)));   // in progress first, finished series last
   if(!list.length)return `<div class="empty">${ic('book')}<h3>${q?'No Series Found':'No Series Yet'}</h3><p>${q?'Try a different search.':'Add a series name and book number in Edit Book, and your series show here.'}</p></div>`;
   return `<div class="lib-count"><span class="small muted">${list.length} series</span></div><div class="ser-list">${list.map(x=>{
@@ -3249,9 +3253,9 @@ function bkDraw(){const d=document.getElementById('bkDlg');if(!d||!bk)return;con
 const bkAu=t=>String(t.author||'').split(/,|;| & | and /)[0].trim(),bkSur=a=>{const w=a.split(/\s+/).filter(x=>!/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x));let i=w.length-1;while(i>0&&/^(le|la|de|du|da|di|del|des|van|von|der|den|ten|ter)$/i.test(w[i-1]))i--;return (w.slice(i).join(' ')||'').toLowerCase()+' '+a.toLowerCase()};
 function bkGroups(ok){const now=[],rest=[];ok.forEach(x=>{const r=myReading(x.t.id);(r&&(r.status==='reading'||r.status==='paused')?now:rest).push(x)});
   const ser={};rest.forEach(x=>{if(x.t.series)(ser[x.t.series]=ser[x.t.series]||[]).push(x)});const inSer=x=>x.t.series&&ser[x.t.series].length>1;
-  const any=Object.values(ser).some(a=>a.length>1)||(()=>{const c={};return rest.some(x=>!inSer(x)&&bkAu(x.t)&&(c[bkAu(x.t).toLowerCase()]=(c[bkAu(x.t).toLowerCase()]||0)+1)>1)})();
+  const any=Object.values(ser).some(a=>a.length>1)||(()=>{const c={};return rest.some(x=>!inSer(x)&&bkAu(x.t)&&(c[auKey(bkAu(x.t))]=(c[auKey(bkAu(x.t))]||0)+1)>1)})();
   if(bk.sort==='list'||!any)return {any,gs:[now,rest].filter(a=>a.length).map(items=>({items}))};
-  const au={},gs=[];rest.forEach(x=>{if(inSer(x))return;const a=bkAu(x.t).toLowerCase();(au[a]=au[a]||[]).push(x)});
+  const au={},gs=[];rest.forEach(x=>{if(inSer(x))return;const a=auKey(bkAu(x.t));(au[a]=au[a]||[]).push(x)});
   Object.entries(ser).forEach(([s,xs])=>{if(xs.length>1){const a=bkAu(xs[0].t);gs.push({key:'s:'+s,label:s,sub:a,sk:bkSur(a)+' 0'+s.toLowerCase(),items:xs.sort((p,q)=>(p.t.seriesNo??999)-(q.t.seriesNo??999))})}});
   Object.entries(au).forEach(([a,xs])=>{const name=bkAu(xs[0].t),byT=(p,q)=>dispT(p.t.title).localeCompare(dispT(q.t.title));
     if(xs.length>1&&a)gs.push({key:'a:'+a,label:name,sk:bkSur(name)+' 1',items:xs.sort(byT)});else xs.sort(byT).forEach(x=>gs.push({sk:(a?bkSur(name):'~')+' 2'+dispT(x.t.title).toLowerCase(),items:[x]}))});
@@ -4446,7 +4450,7 @@ function rwbRender(){const el=document.getElementById('rwbRes');if(!el||!rwb)ret
     <p class="small" style="margin:10px 0 0">Moves ${[rs?(rs>1?`your ${rs} read-throughs with their sessions and ratings`:'your reading with its sessions and rating'):'',cs?(cs>1?`your ${cs} copies`:'your copy'):'',S.notes[rwb.from]?'your book note':'',isFav(rwb.from)?'your favorite':''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'this book'} to ${ti(to.title)}. ${esc(from.title)} stays in the shared catalog for anyone else.</p>
     <div class="err" id="rwbErr" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="rwbBack">Back</button><button type="button" class="btn btn-primary" data-act="rwbGo">Replace</button></div>`;return}
   const q=rwb.q.trim().toLowerCase();if(!q){el.innerHTML='<p class="xs muted" style="margin:0">Type the title of the book you actually read.</p>';return}
-  const local=S.titles.filter(t=>t.id!==rwb.from&&(t.title+' '+t.author).toLowerCase().includes(q)).slice(0,8);
+  const local=S.titles.filter(t=>t.id!==rwb.from&&qHas(t.title+' '+t.author,q)).slice(0,8);
   const o=rwb.ol,ols=o&&o.state==='done'?o.items.map((x,i)=>({x,i})).filter(({x})=>{const e=olExisting(x);return !(e&&(e.id===rwb.from||local.includes(e)))}):[];
   el.innerHTML=(local.length?`<div class="pick-h">Results</div><div class="pick-list">${local.map(t=>`<button type="button" class="pick addb-choice" data-act="rwbPick" data-id="${esc(t.id)}">${libCover(t)}<span class="addb-choice-info"><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}${t.pages?` · ${t.pages} pages`:''}</span>${findWhere(t)?`<span class="xs addb-existing">${esc(findWhere(t))}</span>`:''}</span></button>`).join('')}</div>`:'')
    +(q.length<3?'':!o||o.state==='loading'?'<div class="pick-h">From Open Library</div><p class="xs muted" role="status">Searching Open Library…</p>':o.state==='error'?`<div class="pick-h">From Open Library</div><p class="xs muted" role="status">${olDownMsg} ${olRetryBtn('rwb')}</p>`:ols.length?`<div class="pick-h">${local.length?'More from':'From'} Open Library</div><div class="pick-list">${ols.map(({x,i})=>`<button type="button" class="pick addb-choice" data-act="rwbPickOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span class="addb-choice-info"><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year,x.pages?`${x.pages} pages`:''].filter(Boolean).join(' · ')}</span></span></button>`).join('')}</div>`:local.length?'':'<p class="xs muted">No matches. Check the spelling, or try the author or ISBN.</p>')}
@@ -4682,7 +4686,7 @@ function openAdd(){ad={tab:'search',q:'',ol:null,lastStatus:'want',lastFormat:'p
 function adResults(){
   const raw=ad.q.trim(),q=raw.toLowerCase(),isbn=raw.replace(/[-\s]/g,'');
   if(!q)return `<p class="xs muted" style="margin:0">Type a title, author, or ISBN. Choose a book, then set its reading status and whether you own a copy.</p>`;
-  const res=S.titles.filter(t=>(t.title+' '+t.author).toLowerCase().includes(q)||t.isbn&&t.isbn===isbn);
+  const res=S.titles.filter(t=>qHas(t.title+' '+t.author,q)||t.isbn&&t.isbn===isbn);
   const local=res.length?`<div class="pick-h">Results</div><div class="pick-list">${res.map(adLocalRow).join('')}</div>`:'';
   return local+olSection(res);
 }
@@ -4779,7 +4783,7 @@ function adSave(){adCaptureDetail();const d=ad.detail;if(!d)return;const er=m=>{
   for(const[k,l]of [['started','start'],['finished','finish'],['stopped','stopped']])if(reading&&d[k]&&(!/^\d{4}-\d{2}-\d{2}$/.test(d[k])||d[k]>today()))return er(`Choose a valid ${l} date that is not in the future.`);
   if(reading&&d.status==='finished'&&d.rating&&(!Number.isFinite(+d.rating)||+d.rating<.5||+d.rating>5||+d.rating*2%1))return er('Choose a rating between half a star and five stars.');
   if(reading&&d.status==='want'&&d.queue&&upList().length>=10)return er('Your Reading Queue holds 10 books. Remove one first, or leave Add to Reading Queue unchecked.');
-  let t=d.t||(d.x&&olExisting(d.x));if(d.manual&&!t)t=S.titles.find(t=>olKey(t.title)===olKey(d.look.title)&&olKey(t.author)===olKey(d.look.author));
+  let t=d.t||(d.x&&olExisting(d.x));if(d.manual&&!t)t=S.titles.find(t=>olKey(t.title)===olKey(d.look.title)&&auKey(t.author)===auKey(d.look.author));
   if(t&&d.own&&!d.extraCopy&&copiesOf(t.id).some(c=>c.owner==='me'&&c.format===d.copyFormat)){document.getElementById('adDetailError').innerHTML=`<div class="addb-notice">You already have a ${esc(FMT[d.copyFormat].toLowerCase())} copy of this book. Is this another copy?<div class="addb-existing-acts"><button type="button" class="link-btn sm" data-act="adViewCopies">View Existing Copies</button><button type="button" class="btn btn-ghost sm" data-act="adExtraCopy">Add Another Copy</button></div></div>`;return;}
   if(t&&reading){const current=myReading(t.id);if(current&&(!d.reread||!['finished','dnf'].includes(current.status)))return er('This book already has a reading. Go back and open My Reading to change it.');}
   const preEx=t||adMoreTarget(d),wasFull=!preEx||canEditTitle(preEx);
@@ -4821,7 +4825,7 @@ function olSave(t,x){
 let olTimer,olCtl;
 const olKey=raw=>raw.trim().toLowerCase().replace(/\s+/g,' ');
 const olIsbn=raw=>{const d=raw.replace(/[-\s]/g,'');return /^(\d{9}[\dXx]|\d{13})$/.test(d)?d.toUpperCase():''};
-const olExisting=x=>S.titles.find(t=>(x.key&&t.olKey===x.key)||t.title.toLowerCase()===x.title.toLowerCase()&&t.author.toLowerCase()===x.author.toLowerCase());
+const olExisting=x=>S.titles.find(t=>(x.key&&t.olKey===x.key)||t.title.toLowerCase()===x.title.toLowerCase()&&auKey(t.author)===auKey(x.author));
 function olQueue(){
   clearTimeout(olTimer);const raw=ad.q.trim(),k=olKey(raw);
   if(raw.length<3){olCtl?.abort();ad.ol=null;return}
@@ -5013,7 +5017,7 @@ function sgParse(text){const rows=csvRows(text.replace(/^﻿/,''));if(!rows.leng
    title, so the book doesn't get a second entry, but it imports as new. */
 const grMine=t=>S.books.some(b=>b.titleId===t.id)||S.copies.some(c=>c.titleId===t.id&&c.owner==='me');
 function grSetMatch(x){const m=grMatch(x);x.match=m&&grMine(m)?m:null;x.cat=m&&!x.match?m:null;return x}
-function grMatch(x){const first=a=>olKey(String(a||'').split(',')[0]);return S.titles.find(t=>x.grId&&t.grId===x.grId)||S.titles.find(t=>x.isbn&&t.isbn===x.isbn)||S.titles.find(t=>olKey(t.title)===olKey(x.title)&&(olKey(t.author||'')===olKey(x.author)||first(t.author)===first(x.author)))}
+function grMatch(x){const first=a=>auKey(String(a||'').split(',')[0]);return S.titles.find(t=>x.grId&&t.grId===x.grId)||S.titles.find(t=>x.isbn&&t.isbn===x.isbn)||S.titles.find(t=>olKey(t.title)===olKey(x.title)&&(auKey(t.author)===auKey(x.author)||first(t.author)===first(x.author)))}
 /* Choosing what to import (James, Dec 3): Include by status (all on), and a tick on each new book (on). A book left out
    isn't added or updated. Books Already Here are still governed by Leave/Update. */
 const grIn=(x,i)=>(gi.inc||{})[x.status]!==false&&!(gi.skip&&gi.skip.has(i));
@@ -5090,7 +5094,7 @@ function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.setti
   const src=src0||'Goodreads';toast(`Imported ${n} book${n===1?'':'s'} from ${src}${copies?`, with ${copies} cop${copies===1?'y':'ies'} you own`:''}.`,restoreTo(snap),`${earlier?`Added ${earlier} earlier read${earlier===1?'':'s'} of ${earlierBooks} book${earlierBooks===1?'':'s'}, so your rereads count. `:''}Undo removes everything this import added.`)}
 function addManual(){adCaptureManual();const m=ad.manual,er=text=>document.getElementById('amErr').textContent=text,title=m.title.trim(),author=m.author.trim()||'Unknown author';
   if(!title)return er('Enter the book’s title.');if(m.pages.trim()&&(!/^\d+$/.test(m.pages.trim())||+m.pages<=0))return er('Enter a positive whole number of pages, or leave it blank.');
-  const t=S.titles.find(t=>olKey(t.title)===olKey(title)&&olKey(t.author)===olKey(author));
+  const t=S.titles.find(t=>olKey(t.title)===olKey(title)&&auKey(t.author)===auKey(author));
   {const gc=genreConflict(m.type,m.genre);if(gc)return er(gc)}
   adChoose(t,{title,author,pages:+m.pages||undefined,genre:genreValue(m.genre),type:m.type||undefined},true);
 }
@@ -5133,7 +5137,7 @@ bookDlg.addEventListener('close',()=>{if(view==='library')refreshLib()});
 
 /* ---------- recommend picker ---------- */
 const recDlg=document.getElementById('recDlg'),recBody=document.getElementById('recBody');
-function rpResults(q){q=(q||'').trim().toLowerCase();const list=S.titles.filter(t=>!q||(t.title+' '+t.author).toLowerCase().includes(q)).sort((a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)));
+function rpResults(q){q=(q||'').trim().toLowerCase();const list=S.titles.filter(t=>!q||qHas(t.title+' '+t.author,q)).sort((a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)));
   return list.length?list.map(t=>`<button type="button" class="pick" data-act="rpPick" data-id="${t.id}">${libCover(t)}<span><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}${copiesOf(t.id).length?` · owned by ${ownerNames(t.id)}`:''}</span></span></button>`).join(''):'<span class="xs muted">No matches.</span>'}
 function openRecPick(){recBody.innerHTML=`<div class="dlg-h"><div style="flex:1"><h2 id="rpTitle">Recommend a Book</h2><div class="small muted">Choose a book, then pick who it’s for.</div></div><button type="button" class="icon-btn x" data-act="closeRp" aria-label="Close">${ic('x')}</button></div>
   <label class="search">${ic('search')}<input id="rpQ" type="search" placeholder="Search by title or author" autocomplete="off" aria-label="Search for a book"></label><div id="rpRes" class="pick-list" style="margin-top:10px;max-height:55vh;overflow-y:auto">${rpResults('')}</div>`;
@@ -5262,7 +5266,7 @@ const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:
 const ordinal=n=>{const x=['th','st','nd','rd'],v=n%100;return n+(x[(v-20)%10]||x[v]||x[0])};
 function ruleOk(c,tid){const r=c.rule||'all';if(r==='none')return false;if(r==='all')return true;const t=titleById(tid);if(!t)return false;
   if(r==='pub'){const [a,b]=pubRange(c.ruleVal);return !!t.year&&t.year>=a&&t.year<=b}
-  if(r==='author')return t.author.toLowerCase().includes((c.ruleVal||'').trim().toLowerCase());if(r==='genre')return !!genreKey(c.ruleVal)&&genreKey(t.genre)===genreKey(c.ruleVal);return true}
+  if(r==='author')return auKey(t.author).includes(auKey(c.ruleVal));if(r==='genre')return !!genreKey(c.ruleVal)&&genreKey(t.genre)===genreKey(c.ruleVal);return true}
 /* Counting books finished before the start date is for Book List challenges only (decided Nov 8); every other kind counts its dates. */
 const chPrior=c=>c.type==='list'&&!!c.countPrior;
 /* Published In (James, Dec 9; prep for templates 14, 15 and 17): a Books challenge can count only books first published
@@ -6082,7 +6086,7 @@ const tbrMissing=ids=>[...new Set(ids)].filter(id=>titleById(id)&&!myReading(id)
 const tbrSaid=n=>n?`${n===1?'1 book':`${n} books`} added to your To Read list.`:'';
 /* The Book List search: books already here first, then Open Library, so any book can go on the list. */
 function cfResults(){const raw=cf.q.trim(),q=raw.toLowerCase();if(!q)return '';
-  const mine=S.titles.filter(t=>!cf.titleIds.includes(t.id)&&(t.title+' '+t.author).toLowerCase().includes(q)).slice(0,6);
+  const mine=S.titles.filter(t=>!cf.titleIds.includes(t.id)&&qHas(t.title+' '+t.author,q)).slice(0,6);
   const here=mine.map(t=>`<button type="button" class="pick" data-act="cfAdd" data-id="${t.id}">${libCover(t)}<span><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}</span></span></button>`).join('');
   const o=cf.ol;let ol='';
   if(raw.length<3)ol=here?'':'<span class="xs muted">Keep typing to search Open Library.</span>';
@@ -6383,7 +6387,7 @@ const invPicked=()=>[...chBody.querySelectorAll('[name=invTo]:checked')].map(x=>
 const andList=n=>n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]||'';
 /* The battle's book search: books already here first, then Open Library, so any book can go on the list. */
 function bResults(b){const raw=bv.q.trim(),q=raw.toLowerCase();if(!q)return '<span class="xs muted">Type a title or author.</span>';const taken=new Set(bList(b).map(x=>x.id));
-  const mine=S.titles.filter(t=>!taken.has(t.id)&&(t.title+' '+t.author).toLowerCase().includes(q)).slice(0,6);
+  const mine=S.titles.filter(t=>!taken.has(t.id)&&qHas(t.title+' '+t.author,q)).slice(0,6);
   const here=mine.map(t=>`<button type="button" class="pick" data-act="bPick" data-id="${t.id}">${libCover(t)}<span><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}</span></span></button>`).join('');
   const o=bv.ol;let ol='';
   if(raw.length<3)ol=here?'':'<span class="xs muted">Keep typing to search Open Library.</span>';
@@ -6730,7 +6734,7 @@ function newOL(shown){
 }
 function renderNewResults(q){
   q=q.trim().toLowerCase();
-  const hit=x=>!q||x.title.toLowerCase().includes(q)||x.author.toLowerCase().includes(q);
+  const hit=x=>!q||x.title.toLowerCase().includes(q)||qHas(x.author,q);
   const mine=new Set(S.books.filter(x=>x.status==='reading'||x.status==='paused').map(x=>x.title.toLowerCase()));
   const az=(a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)),recSet=new Set(myRecs().map(r=>r.titleId));
   const want=S.books.filter(x=>x.status==='want'&&hit(x)).sort(az);
