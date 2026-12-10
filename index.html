@@ -1807,7 +1807,7 @@ function showSaveFailure(){
 }
 function save(){try{actPrune()}catch(e){}try{
   const raw=localStorage.getItem(KEY);let next=S;
-  if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw),loc=JSON.parse(JSON.stringify(S));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];next=mergeSaved(savedBase,loc,remote);assertLoanMerge(remote,next);assertTimerMerge(remote,next);}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
+  if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw),loc=JSON.parse(JSON.stringify(S));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];next=mergeSaved(savedBase,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);assertLoanMerge(remote,next);assertTimerMerge(remote,next);}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
   S=next;if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
 }catch(e){saveFailed=true;const t=document.getElementById('toast');if(t){if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true}queueMicrotask(showSaveFailure);return false}}
 document.addEventListener('close',e=>{if(e.target.matches?.('dialog')&&saveFailed)queueMicrotask(showSaveFailure)},true);
@@ -1853,7 +1853,7 @@ function postBook(kind,text,b,extra){const titleId=b.titleId||b.id;post(kind,tex
    so a moment later changes nothing on screen; the posts are then saved like any change. */
 let evPending=false,evQuiet=false;
 function evLater(){if(evPending)return;evPending=true;
-  const run=()=>{evPending=false;const n=S.activity.length,was=JSON.stringify(S.seen||null);try{diffEvents()}catch(e){}
+  const run=()=>{evPending=false;if(window.RR_EV_HOLD&&RR_EV_HOLD())return;const n=S.activity.length,was=JSON.stringify(S.seen||null);try{diffEvents()}catch(e){}
     if(S.activity.length!==n||JSON.stringify(S.seen||null)!==was){evQuiet=true;try{save()}finally{evQuiet=false}if(S.activity.length!==n&&typeof view!=='undefined'&&view==='dashboard')render()}};
   if(document.hidden)setTimeout(run,0);else requestAnimationFrame(()=>setTimeout(run,0))}
 function evSnap(){
@@ -1871,12 +1871,21 @@ function evSnap(){
     'Fastest Finish':-Math.min(Infinity,...fin.filter(b=>b.started&&b.finished>=b.started).map(b=>daysBetween(b.started,b.finished)+1))};
   return {ach,chs,bt,half,pw,rec};
 }
+/* What has already been announced only grows (Dec 10): an achievement, challenge, record or battle step that drops out
+   for a moment (the group's battles and reactions load a beat after the member's own reading on the live site, or a
+   device opens with an older copy) is kept, so it isn't posted again when it comes back. Records keep their best;
+   the perfect week keeps its latest. Two copies (tabs, devices) combine the same way. */
+function evKeep(a,b){if(!a||!b)return a||b;const u=(x,y)=>[...new Set([...(x||[]),...(y||[])])],fin=Number.isFinite;
+  const rec={...(a.rec||{})};Object.entries(b.rec||{}).forEach(([k,v])=>{const o=rec[k];rec[k]=fin(o)&&!(fin(v)&&v>o)?o:v});
+  const bt={...(a.bt||{})};Object.entries(b.bt||{}).forEach(([id,v])=>{const o=bt[id];bt[id]=o?{r:o.r||v.r,m:o.m||v.m,f:o.f||v.f,w:v.w||o.w||null,s:v.s||o.s||null}:v});
+  const out={ach:u(a.ach,b.ach),chs:u(a.chs,b.chs),bt};if(a.half||b.half)out.half=u(a.half,b.half);if(a.rec||b.rec)out.rec=rec;
+  if(a.pw!==undefined||b.pw!==undefined)out.pw=[a.pw,b.pw].filter(Boolean).sort().pop()||null;return out}
 function diffEvents(){
-  const now=evSnap(),old=S.seen;S.seen=now;if(!old)return;
+  const now=evSnap(),old=S.seen;S.seen=evKeep(old,now);if(!old)return;
   now.ach.filter(n=>!old.ach.includes(n)).forEach(n=>{const a=achievements().find(x=>x.name===n);post('earned',`earned the ${a?TIER[a.tier].toLowerCase():'achievement'}`,n)});
   now.chs.filter(id=>!old.chs.includes(id)).forEach(id=>{const c=S.challenges.find(x=>x.id===id);post('completed','completed the challenge',c.name,null,c.id)});
   if(old.half)now.half.filter(id=>!old.half.includes(id)).forEach(id=>{const c=S.challenges.find(x=>x.id===id);post('challenge','is halfway through the challenge',c.name,null,c.id)});
-  if(old.pw!==undefined&&now.pw&&now.pw!==old.pw)post('goal','had a perfect week: met the reading goal all 7 days');
+  if(old.pw!==undefined&&now.pw&&(!old.pw||now.pw>old.pw))post('goal','had a perfect week: met the reading goal all 7 days');
   if(old.rec)Object.entries(now.rec).forEach(([k,v])=>{const o=old.rec[k];if(isFinite(v)&&isFinite(o)&&o!==0&&v>o)post('record','set a new personal record:',k)});
   Object.entries(now.bt).forEach(([id,v])=>{const o=old.bt[id],b=S.battles.find(x=>x.id===id);
     if(!o){post('battle','started a Battle of the Books:',b.name);return}
@@ -2188,6 +2197,8 @@ function trophiesCard(){
   ${list.length?`<div class="trophies">${list.map(t=>`<div class="trophy">${hexBadge(t)}<div class="tn">${esc(t.name)}</div><div class="td">${esc(t.desc)}</div><div class="td">${fmtDate(t.date)}</div></div>`).join('')}</div>`:`<p class="muted small">Trophies you earn will show up here.</p>`}</section>`;
 }
 const REACTS=[['like','👍','Like'],['love','❤️','Love'],['celebrate','🎉','Celebrate'],['applaud','👏','Applaud']];
+/* Posts are written about the member ("is halfway through"); shown as You, they read "You are halfway through". */
+const actTxt=(t,mine)=>mine&&/^is /.test(t||'')?'are '+t.slice(3):t;
 function person(who){return who==='me'?{name:'You',color:S.me.color,init:S.me.name[0],photo:S.me.photo}:{...S.members[who],init:S.members[who].name[0]}}
 const ACT_CAT={started:'reading',finished:'reading',dnf:'reading',reread:'reading',resumed:'reading',halfway:'reading',session:'reading',together:'reading',library:'library',loan:'library',rec:'library',goal:'goals',streak:'goals',record:'goals',challenge:'challenges',invite:'challenges',completed:'challenges',battle:'battle',earned:'trophies',award:'trophies',member:'group'};
 const ACT_LBL=[['reading','Reading'],['library','Library'],['goals','Goals and Streaks'],['challenges','Challenges'],['battle','Battle of the Books'],['trophies','Trophies and Awards'],['group','Group']];
@@ -2256,7 +2267,7 @@ function activityCard(){
   const items=out.slice(0,actLimit);
   const body=items.length?items.map(a=>{
     const p=person(a.who);const mine=a.who==='me';
-    const txt=a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:a.text;
+    const txt=a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:actTxt(a.text,mine);
     const counts=a.noReact?'':REACTS.map(([k,e,l])=>{const n=Object.values(a.r).filter(v=>v===k).length;const on=a.r.me===k;
       return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('');
     return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?(t=>t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
@@ -2643,7 +2654,7 @@ function trashRender(){const d=document.getElementById('trashDlg');if(!d)return;
 function trashRestore(id){const x=(S.trash||[]).find(y=>y.id===id);if(!x)return;const snap=snapshot();
   if(x.kind==='session'){const b=book(x.item.bookId);if(!b)return;if(!S.sessions.some(y=>y.id===x.item.id))S.sessions.push(x.item);syncPos(b)}
   else if(!(S.journal||[]).some(y=>y.id===x.item.id))(S.journal=S.journal||[]).push(x.item);
-  S.trash=S.trash.filter(y=>y!==x);S.seen=evSnap();   // the activity it once caused isn't posted again
+  S.trash=S.trash.filter(y=>y!==x);S.seen=evKeep(S.seen,evSnap());   // the activity it once caused isn't posted again
   save();render();trashRender();toast(x.kind==='session'?`Restored the session for ${x.book||'the book'}.`:`Restored the note for ${noteRange(x.item)}.`,restoreTo(snap))}
 function historyView(){
   requestAnimationFrame(clampNotes);
@@ -4367,7 +4378,7 @@ function renderBD0(){
     }
   }else if(bd.tab==='activity'){
     const items=S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
-    body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(a.text)}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
+    body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
       :`<p class="small muted">No group activity for this book yet. Only members who share their reading appear here.</p>`);
   }else{
     body=`<label class="f"><span>Notes <span class="sub">(only you see these)</span></span><textarea class="inp" id="bdNotes" rows="3" maxlength="5000" data-count="5000" aria-describedby="bdNoteCount" placeholder="Thoughts, favorite quotes, where you left off…">${esc(S.notes[t.id]||'')}</textarea>${charCount('bdNoteCount',(S.notes[t.id]||'').length,5000)}</label><div class="xs muted" style="margin-top:6px">Saved as you type.</div>${(()=>{const ns=sessNotesFor(S.books.filter(b=>b.titleId===t.id).map(b=>b.id));
