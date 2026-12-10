@@ -963,6 +963,11 @@ main section.card .card-h .ico{display:none}
 @media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
+.gt-sug{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:2px}.gt-sug:empty{display:none}.gt-sug .link-btn{padding:2px}
+.gn-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}.gn-top>p{flex:1 1 240px}
+.gn-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gn-chips select.inp{width:auto;max-width:180px;min-width:0}
+.gn-chips .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.gn-chips .tab svg.i{width:14px;height:14px;color:var(--primary)}
+#gnDlg .dlg-f{position:sticky;bottom:-20px;z-index:2;background:var(--surface);box-shadow:-24px 0 0 var(--surface),24px 0 0 var(--surface);margin-bottom:-20px;padding-bottom:20px}
 .dates-list{display:grid;gap:0;margin:2px 0}#bkDlg .dlg-f{position:sticky;bottom:-20px;z-index:2;background:var(--surface);box-shadow:-24px 0 0 var(--surface),24px 0 0 var(--surface);margin-bottom:-20px;padding-bottom:20px}@media (max-width:360px){#bkDlg .bk-opts{grid-template-columns:repeat(2,minmax(0,1fr))}#bkDlg .bk-opt{padding:10px;font-size:13px}}.dates-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}.dates-main{display:grid;gap:6px;min-width:0}.dates-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dates-ctl .inp{width:auto}.dates-ctl .dates-mode{flex:0 1 auto;max-width:150px;min-width:0}.dates-ctl .dates-yr{width:92px}@media (max-width:380px){.dates-row{grid-template-columns:minmax(0,1fr)}.dates-row>:first-child{display:none}}.dates-in[hidden]{display:none!important}.dates-sort{justify-self:start;margin:2px 0 4px}.dates-grp{display:grid;gap:6px;padding:10px 0 8px;border-bottom:1px solid var(--border)}.dates-grp .dates-ctl{gap:8px}.dates-row.in-grp{padding-left:14px;border-left:3px solid var(--border)}@media (max-width:380px){.dates-row.in-grp{padding-left:10px}}
 .nx-when .tab[aria-pressed="true"]{background:var(--primary-light);border-color:var(--primary);color:var(--text);font-weight:600}.nx-ri .nx-share{border-bottom:0;margin-bottom:0;padding-bottom:0}.nx-ri .nx-rate{margin:0 0 8px}.pre-warn{display:block;flex-basis:100%;margin-top:6px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--orange) 35%,transparent);line-height:1.45}.pre-flash{outline:2px solid var(--primary);outline-offset:2px}.fin-date{flex-wrap:wrap}
 .gr-skip>.small,.gr-skip>.xs.muted{opacity:.5}
@@ -1704,14 +1709,17 @@ const genreAll=()=>{const seen=new Set();return [...GENRES,...S.titles.map(t=>t.
 const bookType=t=>t?.type||(['fiction','nonfiction'].includes(genreClass(t?.genre))?genreClass(t.genre):'');
 const TYPE_L={fiction:'Fiction',nonfiction:'Nonfiction'};
 function genreConflict(type,g){const c=genreClass(g);return type&&(c==='fiction'||c==='nonfiction')&&c!==type?`${genreValue(g)} is a ${c} genre. Choose a ${type} genre, or set Type back to ${TYPE_L[c]} or Not Set.`:''}
-function genreField(p,genre,type){type=type||'';
+function genreField(p,genre,type,sug){type=type||'';
   return `<div class="f gt" data-gt="${p}"><span class="fl" id="${p}TypeL">Type <span class="sub">(optional)</span></span>
   <div class="gt-type" role="radiogroup" aria-labelledby="${p}TypeL">${[['fiction','Fiction'],['nonfiction','Nonfiction'],['','Not Set']].map(([v,l])=>`<label class="gt-seg"><input type="radio" name="${p}TypeR" value="${v}" ${type===v?'checked':''}><span>${l}</span></label>`).join('')}</div>
   <input type="hidden" id="${p}Type" name="${p}Type" value="${type}">
   <label class="fl" for="${p}Genre" id="${p}GenreL" style="margin-top:4px">Genre <span class="sub">(optional)</span></label>
   <div class="gt-combo"><input class="inp" id="${p}Genre" name="${p}Genre" role="combobox" aria-expanded="false" aria-controls="${p}GenreList" aria-autocomplete="list" aria-describedby="${p}GenreMsg" autocomplete="off" value="${esc(genre||'')}" placeholder="Search or type a genre"><button type="button" class="gt-tog" tabindex="-1" aria-hidden="true" data-gt-tog>${ic('chev')}</button>
   <ul class="gt-list" id="${p}GenreList" role="listbox" aria-labelledby="${p}GenreL" hidden></ul></div>
-  <div class="xs gt-msg" id="${p}GenreMsg" role="status">${esc(genreConflict(type,genre))}</div></div>`}
+  <div class="xs gt-msg" id="${p}GenreMsg" role="status">${esc(genreConflict(type,genre))}</div><div class="xs gt-sug">${genre?'':gtSugHTML(sug)}</div></div>`}
+/* Under an empty Genre box (Edit Book, Add Book): Open Library's suggestions; a tap fills the box, nothing saves until Save. */
+const gtSugHTML=sug=>sug&&sug.length?`<span class="muted">Open Library suggests</span> ${sug.map((g,i)=>`${i?'<span class="muted">or</span> ':''}<button type="button" class="link-btn sm" data-gtsug="${esc(g)}">${esc(g)}</button>`).join(' ')}`:'';
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-gtsug]'),r=b?.closest('[data-gt]');if(!r)return;e.preventDefault();gtPick(r,b.dataset.gtsug)});
 const gtParts=root=>({inp:root.querySelector('[role=combobox]'),list:root.querySelector('[role=listbox]'),type:root.querySelector('input[type=hidden]'),msg:root.querySelector('.gt-msg')});
 function gtItems(root,q){const {type}=gtParts(root),t=type.value,all=genreAll();
   let items=t?all.filter(g=>{const c=genreClass(g);return c===t||c==='either'||c==='unknown'}):all;
@@ -3389,7 +3397,36 @@ function datesNote(){if(lib.tab!=='mybooks'||lib.sel||lib.only||!['all','finishe
 function setShared(ids,on){
   let n=0;S.copies.forEach(c=>{if(c.owner==='me'&&ids.includes(c.titleId)){const was=!c.private;if(on){if(!was)n++;delete c.private}else{if(was)n++;c.private=true}}});return n;
 }
-function libResults(){return (lib.tab==='mybooks'&&lib.mb!=='series'?impNote()+datesNote():'')+ownerNote()+libResults0()}
+/* Add Genres (James, Dec 10; Phase 5): every book in My Books with no genre in one window, each with Open Library's
+   suggestions to tap, or any genre to choose. Choices stay by book while the window is open; Save fills the genres in the
+   way Edit Book does (on the live site, the shared catalog too), and a clearly fiction or nonfiction genre sets Type. */
+let gn=null;
+function genresNote(){if(lib.tab!=='mybooks'||lib.sel||lib.only||lib.mb!=='all')return '';const miss=genreMissing(),n=miss.length,k=miss.filter(t=>gsOk(t).length).length;
+  if(!k||n<=(S.settings.genresHid||0))return '';
+  const what=k===n?(n===1?'a suggestion':n===2?'suggestions for both':'suggestions for all of them'):k===1?'a suggestion for one of them':`suggestions for ${k}`;
+  return `<div class="imp-note" role="status"><span class="small">${n===1?'One of your books has':`${n} of your books have`} no genre. Open Library has ${what}.</span><button class="btn btn-ghost sm" data-act="genresOpen">Add Genres</button><button class="icon-btn" data-act="genresHide" aria-label="Hide this note">${ic('x')}</button></div>`}
+function openGenres(){let d=document.getElementById('gnDlg');if(!d){d=document.createElement('dialog');d.id='gnDlg';d.setAttribute('aria-labelledby','gnTitle');document.body.appendChild(d);d.addEventListener('close',()=>{gn=null})}
+  gn={pick:{},ask:new Set(),ids:genreMissing().sort((a,b)=>dispT(a.title).localeCompare(dispT(b.title))).map(t=>t.id)};
+  // books not asked about yet are asked now, a few at a time; their rows fill in as the answers come
+  const ask=gn.ids.map(titleById).filter(t=>t&&!t.genreSug&&!(t.genreTried&&Date.now()-t.genreTried<GENRE_RETRY)&&!genreAsk[t.id]).slice(0,40);ask.forEach(t=>gn.ask.add(t.id));
+  gnDraw();if(!d.open)d.showModal();setTimeout(()=>d.querySelector('[data-act=gnPick],[data-gnother]')?.focus(),40);
+  const g0=gn;(async()=>{for(const t of ask){if(gn!==g0)break;await genreWant(t);if(gn!==g0)break;gn.ask.delete(t.id);gnDraw(true);await new Promise(r=>setTimeout(r,400))}if(ask.length)save()})()}
+function gnRow(t){const pick=gn.pick[t.id]||'',sug=gsOk(t),opts=genreAll().filter(g=>!genreConflict(t.type,g)),other=pick&&!sug.some(g=>genreKey(g)===genreKey(pick))?pick:'',nm=esc(dispT(t.title));
+  return `<div class="dates-row gn-row" data-tid="${t.id}">${libCover(t,40)}<div class="dates-main"><div class="small"><b>${nm}</b>${t.author&&t.author!=='Unknown author'?` <span class="xs muted">${esc(t.author)}</span>`:''}</div>
+    <div class="gn-chips" role="group" aria-label="Genre for ${nm}">${sug.map(g=>{const on=genreKey(g)===genreKey(pick);return `<button type="button" class="tab sm" data-act="gnPick" data-id="${t.id}" data-v="${esc(g)}" aria-pressed="${on}">${on?ic('check'):''}${esc(g)}</button>`}).join('')}${gn.ask.has(t.id)?'<span class="xs muted">Asking Open Library…</span>':sug.length?'':'<span class="xs muted">No suggestion</span>'}
+    <select class="inp sm" data-gnother="${t.id}" aria-label="${sug.length?'Another genre':'Genre'} for ${nm}"><option value="">${sug.length?'Another Genre':'Choose a Genre'}</option>${opts.map(g=>`<option ${genreKey(g)===genreKey(other)?'selected':''}>${esc(g)}</option>`).join('')}</select></div></div></div>`}
+function gnDraw(keep){const d=document.getElementById('gnDlg');if(!d||!gn)return;const f=document.activeElement,mine=f&&d.contains(f);
+  if(keep&&mine&&f.tagName==='SELECT'&&!gn.now){gn.later=true;return}   // not while a genre menu may be open; redrawn when it closes
+  gn.later=false;gn.now=false;const sc=d.scrollTop,fk=!mine?'':f.dataset.gnother?`[data-gnother="${f.dataset.gnother}"]`:f.dataset.act==='gnPick'?`[data-act="gnPick"][data-id="${f.dataset.id}"][data-v="${CSS.escape(f.dataset.v)}"]`:f.dataset.act?`[data-act="${f.dataset.act}"]`:'';
+  const ts=gn.ids.map(titleById).filter(t=>t&&!t.genre),n=ts.filter(t=>gn.pick[t.id]).length,more=ts.filter(t=>gsOk(t).length&&!gn.pick[t.id]).length>1;
+  d.innerHTML=`<div class="dlg"><div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="gnTitle">Add Genres</h2><div class="small muted">${ts.length?`${ts.length} book${ts.length===1?'':'s'} with no genre`:'Every book in My Books has a genre.'}</div></div><button type="button" class="icon-btn x" data-act="gnClose" aria-label="Close">${ic('x')}</button></div>
+  <div class="form">${ts.length?`<div class="gn-top"><p class="xs muted" style="margin:0">Tap a suggestion from Open Library, or choose another genre. Leave any you’re not sure about.</p>${more?'<button type="button" class="btn btn-ghost sm" data-act="gnFirst">Use the First Suggestions</button>':''}</div>
+  <div class="dates-list" role="group" aria-label="Genres">${ts.map(gnRow).join('')}</div>`:''}</div>
+  <div class="dlg-f">${ts.length?`<button type="button" class="btn btn-ghost" data-act="gnClose">Cancel</button><button type="button" class="btn btn-primary" data-act="gnSave" ${n?'':'disabled'}>${n?`Save ${n} Genre${n===1?'':'s'}`:'Save Genres'}</button>`:'<button type="button" class="btn btn-primary" data-act="gnClose">Done</button>'}</div></div>`;
+  if(keep){d.scrollTop=sc;if(fk)d.querySelector(fk)?.focus({preventScroll:true})}}
+document.addEventListener('change',e=>{const s=e.target.closest?.('#gnDlg [data-gnother]');if(!s||!gn)return;const id=s.dataset.gnother;if(s.value)gn.pick[id]=s.value;else delete gn.pick[id];gn.now=true;gnDraw(true)});
+document.addEventListener('focusout',e=>{if(gn?.later&&e.target.closest?.('#gnDlg [data-gnother]'))setTimeout(()=>{if(gn?.later){gn.now=true;gnDraw(true)}},0)});
+function libResults(){return (lib.tab==='mybooks'&&lib.mb!=='series'?impNote()+datesNote()+genresNote():'')+ownerNote()+libResults0()}
 /* A member's shared books (James, Dec 2): Members links here; the Owner filter shows one person's books, said plainly. */
 function ownerNote(){if(lib.tab!=='family'||S.settings.solo||(lib.f.owner||'all')==='all'||lib.gsel)return '';const o=lib.f.owner;
   return `<div class="imp-note" role="status"><span class="small">Showing ${o==='me'?'your':`${esc(nameOf(o))}’s`} books.</span><button class="link-btn sm" data-act="ownerAll">Show Everyone</button></div>`}
@@ -3602,6 +3639,86 @@ async function yearSweep(){if(yearSweepOn||navigator.onLine===false)return;yearS
   for(const t of ts){while(document.hidden)await new Promise(r=>setTimeout(r,5000));if(t.year)continue;t.yearTried=Date.now();await yearWant(t);if(t.year)found++;await new Promise(r=>setTimeout(r,1500))}
   if(ts.length)save();yearSweepOn=false;if(found&&typeof chDlg!=='undefined'&&chDlg.open&&typeof renderCh==='function')renderCh()}
 setTimeout(()=>{try{yearSweep()}catch(e){}},8000);setTimeout(()=>{try{yearSweep()}catch(e){}},90000);
+/* Genre suggestions from Open Library (James, Dec 10; Phase 5). A book's Open Library subjects ("Fiction, science fiction,
+   general", "Juvenile fiction", "Detective and mystery stories"…) suggest up to two genres from Reading Ember's list. Tried
+   on James's 171 books that had both a genre and subjects: the first suggestion was his genre for 81%, one of the two for
+   86%, and most of the rest were reasonable (Business for a book he filed as Nonfiction, Historical Fiction for The Help).
+   Nothing changes until the reader picks a suggestion. Each rule: a genre, how strongly a subject points to it, the subjects. */
+const GS_RULES=[
+  ['Fantasy',4,/^genre:fantasy|^(fantasy|fantasy fiction|american fantasy fiction|english fantasy fiction|epic fantasy|high fantasy|fantasy literature|juvenile fantasy( fiction)?|fantasy fiction, american)$|^(fiction|juvenile fiction|young adult fiction), fantasy|^dungeons & dragons|forgotten realms|^dragonlance/],
+  ['Fantasy',1,/^(magic|wizards|dragons|elves|dwarfs|witches|sorcerers|imaginary places|imaginary wars and battles|magic, fiction|wizards, fiction|dragons, fiction|quests \(expeditions\))$/],
+  ['Science Fiction',4,/^genre:science fiction|^(science fiction|science-fiction|american science fiction|english science fiction|science fiction, american|dystopian fiction|dystopias|apocalyptic fiction)$|^(fiction|juvenile fiction|young adult fiction), (science fiction|dystopian)/],
+  ['Science Fiction',1,/^(life on other planets|space warfare|interplanetary voyages|interstellar travel|androids|robots|human-alien encounters|extraterrestrial beings|space colonies|time travel|cyborgs|robots, fiction)$/],
+  ['Mystery',4,/^genre:mystery|^(mystery|mystery fiction|detective and mystery stories|mystery and detective stories)$|^(fiction|juvenile fiction|young adult fiction), mysteries|^(fiction|juvenile fiction), mystery/],
+  ['Thriller',4,/^genre:thriller|^(thriller|thrillers|suspense fiction)$|^fiction, (thrillers|suspense)/],
+  ['Horror',4,/^genre:horror|^(horror|horror fiction|horror stories|horror tales|ghost stories)$|^(fiction|juvenile fiction|young adult fiction), horror/],
+  ['Romance',4,/^genre:romance|^(romance|romance fiction|love stories)$|^fiction, romance/],
+  ['Historical Fiction',4,/^genre:historical fiction|^(historical fiction)$|^(fiction|juvenile fiction|young adult fiction), historical/],
+  ['Humor',3,/^(humorous stories|humorous fiction|wit and humor)$|^(fiction|juvenile fiction), humorous|^humor(, |$)/],
+  ['Poetry',5,/^(poetry|poems|american poetry|english poetry|humorous poetry|nonsense verses|children's poetry.*)$|^poetry, /],
+  ['Graphic Novel',4,/^(graphic novels|comic books, strips)$|^comics & graphic novels/],
+  ['Manga',6,/^manga|, manga/],
+  ['Classics',4,/^(classic literature|classics|classic|fiction, classics|juvenile fiction, classics|young adult fiction, classics)$/],
+  ['Biography',4,/^(biography|biographies|autobiography|autobiographies)$|^biography & autobiography(?!, personal memoirs)/],
+  ['Memoir',5,/^(memoirs?|personal narratives)$|^biography & autobiography, personal memoirs/],
+  ['Religion',4,/^(religion|religions|christianity|theology|bible|god|atheism|spirituality|faith|prayer|islam|judaism|buddhism|fundamentalism|church and state|jesus christ)\b/],
+  ['Science',4,/^(science|evolution|evolution \(biology\)|physics|biology|astronomy|chemistry|cosmology|natural history|mathematics|neuroscience)$|^science, |^science \/ /],
+  ['History',4,/^(history|world history|military history)$|^history, |^history \/ /],
+  ['Business',4,/^(business|management|leadership|personnel management|success in business|entrepreneurship|marketing)$|^business & economics/],
+  ['Self-Help',4,/^(self-help|self-help techniques|self-actualization \(psychology\)|success|personal growth)$|^self-help|^nyt:advice-how-to/],
+  ['Nonfiction',3,/^(feminism|sexism|fascism|political science|social science|sociology|psychology|philosophy|economics|politics|political aspects|essays|journalism|debates and debating|public speaking|persuasion \(rhetoric\)|rhetoric|racism|race discrimination|civil rights|human rights|education|parenting|health|true crime)$|^(social science|political science|philosophy|psychology|true crime)[ \/,]/]];
+const GS_FIC=/^fiction$|^fiction, |\bfiction$|^romans, nouvelles|^novela|^ficción|^novels?$|^form:novel|\(fictitious character\)|^genre:(fantasy|science fiction|mystery|thriller|horror|romance)|^nyt:.*-fiction=|^juvenile (fiction|works)$|^young adult (fiction|works)$/,
+  GS_NONFIC=/^(nonfiction|non-fiction|biography|criticism and interpretation of .*|popular works|textbooks)$|^nyt:.*nonfiction|^nyt:advice|^(social science|political science|religion|history|science|business & economics|self-help|biography & autobiography)[ \/,]/,
+  GS_YA=/^(young adult fiction|young adult works|young adult literature|teen & young adult.*|ya fiction)$|^young adult fiction, (?!comics|classics)|^nyt:young-adult/,
+  GS_KID=/^(juvenile fiction|juvenile literature|juvenile works|juvenile poetry|stories in rhyme|board books|children's (fiction|stories|literature|books|poetry.*)|picture books.*|ficción juvenil|juvenile fantasy.*|easy readers?)$|^juvenile fiction, |^children's stories, |^nyt:(picture-books|childrens-middle-grade)/,
+  GS_CUR=/^(open library staff picks|long now manual for civilization|open_syllabus_project|criticism and interpretation|american literature|english literature)$/;
+function genreFromSubjects(subjects,year,title){
+  const norm=s=>String(s||'').replace(/ \/ /g,', ').replace(/"/g,'').replace(/[’‘]/g,"'").trim().toLowerCase().replace(/\s+/g,' ');
+  const order=(subjects||[]).map(norm).filter(Boolean),subs=[...new Set(order)],hits={},sc={};
+  subs.forEach(s=>GS_RULES.forEach(([g,w,r])=>{if(r.test(s)){const h=hits[g]=hits[g]||{w:0,n:0,i:1e6};h.w=Math.max(h.w,w);h.n++;h.i=Math.min(h.i,order.indexOf(s))}}));
+  Object.entries(hits).forEach(([g,h])=>sc[g]=h.w+Math.min(2,h.n-1));
+  if(hits['Graphic Novel'])sc['Graphic Novel']=hits['Graphic Novel'].n>=4?7:3;   // a novel's comic adaptation shares its entry
+  if(subs.some(s=>s==='adaptations'||s.includes('classic adaptation')))delete sc['Graphic Novel'];
+  const fic=subs.filter(s=>GS_FIC.test(s)).length,nf=subs.filter(s=>GS_NONFIC.test(s)).length,typ=fic&&fic>=nf?'fiction':nf>fic?'nonfiction':'';
+  Object.keys(sc).forEach(g=>{const c=genreClass(g);if(typ&&(c==='fiction'||c==='nonfiction')&&c!==typ)delete sc[g]});   // a novel about history isn't History
+  const ya=subs.filter(s=>GS_YA.test(s)).length,kid=subs.filter(s=>GS_KID.test(s)).length,old=+year>0&&+year<1980&&typ==='fiction',K='Children’s';
+  if(old&&subs.some(s=>GS_CUR.test(s)))sc.Classics=Math.max(sc.Classics||0,6);
+  if(ya)sc['Young Adult']=old?4:7;else if(kid>=2)sc[K]=old?5:6.5;else if(kid===1)sc[K]=2;   // who it's for comes first, as James files them
+  if(typ!=='fiction'&&/\bmemoir/i.test(title||''))sc.Memoir=8;
+  const at=g=>hits[g]?hits[g].i:1e6,out=Object.keys(sc).filter(g=>sc[g]>=3).sort((a,b)=>sc[b]-sc[a]||at(a)-at(b)||a.localeCompare(b));
+  if(typ&&(!out.length||out.length===1&&['Children’s','Young Adult','Classics','Poetry','Humor','Graphic Novel','Comics','Manga'].includes(out[0])))out.push(typ==='fiction'?'Fiction':'Nonfiction');
+  return [...new Set(out)].slice(0,2)}
+const genreMissing=()=>S.titles.filter(t=>!String(t.genre||'').trim()&&inMyBooks(t.id));
+const gsOk=t=>(t?.genreSug||[]).filter(g=>!genreConflict(t.type,g));   // a suggestion that would clash with the book's Type isn't offered
+const genreAsk={},GENRE_RETRY=30*864e5;
+async function genreWant(t){if(!t||t.genre||navigator.onLine===false||genreAsk[t.id])return;genreAsk[t.id]=1;
+  try{if(!t.olKey){const d=await olCoverFor(t,false),m=d?.m||d?.c;   // not matched yet: the same lookup as the years and covers
+      if(m){olSave(t,{key:m.key,authorKeys:(m.author_key||[]).slice(0,2),ebook:olEbook(m),...olFree(m)});if(m.first_publish_year&&!t.year&&t.olKey===m.key)t.year=m.first_publish_year}}
+    if(!t.olKey){t.genreTried=Date.now();return}
+    const r=await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent('key:'+t.olKey)}&fields=key,subject,first_publish_year&limit=1`,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});if(!r.ok)return;
+    const d=(await r.json()).docs?.[0];t.genreTried=Date.now();if(!d||d.key!==t.olKey)return;
+    const g=genreFromSubjects(d.subject,t.year||d.first_publish_year,t.title);if(g.length)t.genreSug=g;else delete t.genreSug}catch(e){}}
+/* Suggestions ready before anyone asks: once a session, after the year pass, books in My Books with no genre are looked
+   up one every 1.5 seconds while the page is in view, up to 300; a book with no suggestion is asked again after 30 days. */
+let genreSweepOn=false;
+async function genreSweep(){if(genreSweepOn||navigator.onLine===false)return;genreSweepOn=true;
+  try{while(yearSweepOn)await new Promise(r=>setTimeout(r,3000));
+    const now=Date.now(),ts=genreMissing().filter(t=>!t.genreSug&&!(t.genreTried&&now-t.genreTried<GENRE_RETRY)).slice(0,300);let found=0;
+    for(const t of ts){while(document.hidden)await new Promise(r=>setTimeout(r,5000));if(t.genre)continue;await genreWant(t);if(t.genreSug){found++;if(gn)gnDraw(true)}await new Promise(r=>setTimeout(r,1500))}
+    if(ts.length)save();
+    if(found){if(document.getElementById('gnDlg')?.open)gnDraw(true);else if(typeof view!=='undefined'&&view==='library'&&lib.tab==='mybooks')refreshLib()}
+  }finally{genreSweepOn=false}}
+setTimeout(()=>{try{genreSweep()}catch(e){}},20000);setTimeout(()=>{try{genreSweep()}catch(e){}},110000);
+/* Edit Book and Add Book ask when the book has no genre and no saved suggestion; the line appears if the box is still empty. */
+function gtSugAsk(t,root){if(!t||t.genre||t.genreSug||t.genreTried&&Date.now()-t.genreTried<GENRE_RETRY)return;
+  genreWant(t).then(()=>{if(!t.genreSug)return;save();const r=root();if(r&&!gtParts(r).inp.value)r.querySelector('.gt-sug').innerHTML=gtSugHTML(gsOk(t))}).catch(()=>{})}
+function adGenreAsk(d){const ex=d&&(d.t||(d.x&&olExisting(d.x)));if(!d||ex?.genre)return;
+  const box=()=>ad.detail===d&&addDlg.open?addDlg.querySelector('[data-gt="ax"]'):null;
+  if(ex){if(ex.genreSug)d.gsug=gsOk(ex);else gtSugAsk(ex,box);return}
+  const key=d.x?.key;if(!key||navigator.onLine===false)return;
+  fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent('key:'+key)}&fields=key,subject&limit=1`,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)}).then(r=>r.ok?r.json():null).then(j=>{
+    const w=j?.docs?.[0];if(!w||w.key!==key)return;const g=genreFromSubjects(w.subject,d.x.year,d.x.title);if(!g.length)return;d.gsug=g;
+    const r=box();if(r&&!gtParts(r).inp.value)r.querySelector('.gt-sug').innerHTML=gtSugHTML(g)}).catch(()=>{})}
 async function yearsWant(ids){for(const id of ids.slice(0,40)){const t=titleById(id);if(t&&!t.year&&!yearAsk[t.id]){await yearWant(t);await new Promise(r=>setTimeout(r,250))}}}
 const preMsg=(tid,y)=>`${titleById(tid)?.title||'This book'} was published in ${y}. Check the date, or tap Save Anyway.`;
 const finUnknown=b=>finDateFor===b.id?`<span class="fin-date"><input type="date" class="inp sm" data-finish-date name="finishOn" max="${today()}" aria-label="Finish date for ${esc(b.title)}"><button class="btn btn-primary sm" data-act="finDateSave" data-book="${b.id}">Save</button><button class="link-btn sm" data-act="finDateOpen" data-book="">Cancel</button></span>`
@@ -4260,7 +4377,7 @@ copyEditForm.addEventListener('submit',e=>{e.preventDefault();const c=S.copies.f
   copyEditDlg.close();render();if(bookDlg.open)renderBD(true);toast('Saved your copy.');
 });
 copyEditDlg.addEventListener('close',()=>{if(copyEditOpener?.isConnected)copyEditOpener.focus()});
-function bookIdentityTaken(id,title,author){return S.titles.some(t=>t.id!==id&&olKey(t.title)===olKey(title)&&olKey(t.author)===olKey(author))}
+function bookIdentityTaken(id,title,author){return S.titles.some(t=>t.id!==id&&olKey(t.title)===olKey(title)&&auKey(t.author)===auKey(author))}
 function updateBookIdentity(t,title,author,old=t.title){t.title=title;t.author=author;S.books.filter(b=>b.titleId===t.id).forEach(b=>{b.title=title;b.author=author});if(old!==title)S.activity.forEach(a=>{if(a.titleId===t.id)a.book=title})}
 function validReadingDate(d){return !d||/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d&&d<=today()}
 
@@ -4524,7 +4641,7 @@ function openTitleEdit(id){
     ${teField(full||!t.year,'Year Published <span class="sub">(first published)</span>','tYear',t.year||'','inputmode="numeric" maxlength="4"')}</div>
     ${full?`<label class="f"><span>ISBN <span class="sub">(optional)</span></span><input class="inp" name="tIsbn" inputmode="numeric" value="${esc(t.isbn||'')}" autocomplete="off"></label>`:''}
     <label class="f"><span>${full?'My Edition’s ISBN':'ISBN of My Edition'} <span class="sub">(optional, only you see it)</span></span><input class="inp" name="myIsbn" inputmode="numeric" value="${esc(me.isbn||'')}" autocomplete="off"></label>
-    ${full||!t.genre?genreField('t',t.genre,t.type):teRO('Genre',[t.genre,TYPE_L[t.type]].filter(Boolean).join(' · '))}
+    ${full||!t.genre?genreField('t',t.genre,t.type,gsOk(t)):teRO('Genre',[t.genre,TYPE_L[t.type]].filter(Boolean).join(' · '))}
     ${full||!t.series?`<div class="f2"><label class="f"><span>Series Name <span class="sub">(optional)</span></span><input class="inp" name="tSeries" list="teSeries" value="${esc(t.series||'')}" autocomplete="off"><datalist id="teSeries">${series.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
     <label class="f">Book Number<input class="inp" name="tSeriesNo" inputmode="decimal" value="${t.seriesNo??''}"></label></div>
     <label class="f"><span>Books in the Series <span class="sub">(if known)</span></span><input class="inp" name="tSeriesLen" inputmode="numeric" value="${t.series?(S.seriesLen?.[t.series]??''):''}"></label>`:teRO('Series',`${t.series}${t.seriesNo!=null?` · Book ${t.seriesNo}`:''}${S.seriesLen?.[t.series]?` of ${S.seriesLen[t.series]}`:''}`)}
@@ -4540,7 +4657,7 @@ function openTitleEdit(id){
       return rmBox('rmTitle',`Removes this book from My Books: ${[rs?(rs>1?`all ${rs} read-throughs with their sessions and ratings`:'your reading with its sessions and rating'):'',cs?(cs>1?`your ${cs} copies`:'your copy'):'',S.notes[id]?'your book note':''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')}. The book stays in the shared catalog for others.`)})()}
     <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="teClose">Cancel</button><button type="submit" class="btn btn-primary">Save Changes</button></div>
   </div>`;
-  tePanel();tePreview();titleDlg.showModal();
+  tePanel();tePreview();titleDlg.showModal();if(!t.genre)gtSugAsk(t,()=>titleDlg.open&&te?.id===t.id?titleForm.querySelector('[data-gt="t"]'):null);
 }
 function tePreview(){
   const t=titleById(te.id),v=n=>titleForm.querySelector(`[name=${n}]`)?.value.trim();
@@ -4648,7 +4765,7 @@ titleForm.addEventListener('submit',e=>{
     pctRecount(t.id);if(!save())return;titleDlg.close();render();if(bookDlg.open)renderBD(true);toast(Object.keys(fill).length?`Thanks for filling in ${t.title}.`:`Saved your changes to ${t.title}.`);return}
   const title=v('tTitle'),author=v('tAuthor')||'Unknown author',pages=v('tPages'),isbn=v('tIsbn').replace(/[-\s]/g,'').toUpperCase(),sn=v('tSeries'),no=v('tSeriesNo'),len=v('tSeriesLen');
   if(!title)return er('Enter a title.');
-  if(bookIdentityTaken(t.id,title,author)){const o=S.titles.find(x=>x.id!==t.id&&olKey(x.title)===olKey(title)&&olKey(x.author)===olKey(author));
+  if(bookIdentityTaken(t.id,title,author)){const o=S.titles.find(x=>x.id!==t.id&&olKey(x.title)===olKey(title)&&auKey(x.author)===auKey(author));
     er('Another book in Reading Ember already has this title and author.');
     if(o&&inMyBooks(t.id))document.getElementById('teErr').insertAdjacentHTML('beforeend',` <button type="button" class="link-btn sm" data-act="rwbUse" data-id="${t.id}" data-to="${esc(o.id)}" style="padding:0 2px">Move My Reading to That Book</button>`);return}
   if(pages&&!(/^\d+$/.test(pages)&&+pages>0))return er('Enter the number of pages as a whole number, or leave it blank.');
@@ -4706,7 +4823,7 @@ function adIsbnFill(d){const isbn=olIsbn(ad.q||'');if(!d||!isbn||(d.existing&&!d
     if(!used)return;d.edFrom=txt;if(addDlg.open){const sc=addDlg.scrollTop,f=document.activeElement?.id;renderAdd();addDlg.scrollTop=sc;if(f)document.getElementById(f)?.focus()}}).catch(()=>{})}
 function adChoose(t,x,manual=false){
   ad.scroll=addDlg.scrollTop;const resumed=manual&&ad.manualDetail&&(ad.manualDetail.t?.id||null)===(t?.id||null)?ad.manualDetail:null;ad.manualDetail=null;const r=t&&myReading(t.id),look=t||{title:x.title,author:x.author,pages:x.pages,genre:x.genre||'',type:x.type||'',c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-M.jpg`:''};
-  ad.detail={t:t||null,x:x||null,manual,look,existing:r||null,reread:false,status:r?.status||ad.lastStatus||'want',format:r?.format||(['reading','paused'].includes(ad.lastStatus)?'print':'unknown'),total:r?.total||look.pages||'',pos:'',started:'',finished:'',stopped:'',rating:'',own:false,share:shareDefault(),copyFormat:'physical',queue:false,reasons:[],edition:'',readingEdition:'',readingCopyId:'',extraCopy:false};if(resumed)ad.detail={...resumed,t:t||null,x:x||null,look,existing:r||null};renderAdd();addDlg.scrollTop=0;setTimeout(()=>document.getElementById('adDetailHeading')?.focus(),0);if(!resumed&&!manual)adIsbnFill(ad.detail);
+  ad.detail={t:t||null,x:x||null,manual,look,existing:r||null,reread:false,status:r?.status||ad.lastStatus||'want',format:r?.format||(['reading','paused'].includes(ad.lastStatus)?'print':'unknown'),total:r?.total||look.pages||'',pos:'',started:'',finished:'',stopped:'',rating:'',own:false,share:shareDefault(),copyFormat:'physical',queue:false,reasons:[],edition:'',readingEdition:'',readingCopyId:'',extraCopy:false};if(resumed)ad.detail={...resumed,t:t||null,x:x||null,look,existing:r||null};renderAdd();addDlg.scrollTop=0;setTimeout(()=>document.getElementById('adDetailHeading')?.focus(),0);if(!resumed&&!manual)adIsbnFill(ad.detail);if(!manual)adGenreAsk(ad.detail);
 }
 function adBack(){adCaptureDetail();if(ad.detail?.manual)ad.manualDetail=ad.detail;ad.detail=null;renderAdd();requestAnimationFrame(()=>{addDlg.scrollTop=ad.scroll||0;const el=document.getElementById(ad.tab==='manual'?'amTitle':'adQ');el?.focus({preventScroll:true})})}
 /* Add Book (Nov 10): an optional, closed Book Details section with the same rules as Edit Book. A new book is yours, so
@@ -4717,7 +4834,7 @@ function adMore(d){const ex=adMoreTarget(d),full=!ex||canEditTitle(ex),m=d.more|
   const inp=(edit,label,id,v,attrs='')=>edit?`<label class="f"><span>${label}</span><input class="inp" id="${id}" value="${esc(String(v??''))}" ${attrs} autocomplete="off"></label>`:teRO(label.replace(/ <span.*$/,''),v);
   return `<details class="addb-more" ${d.moreOpen?'open':''}><summary class="small"><b>Book Details</b> <span class="muted">(optional)</span></summary>
   <div class="form" style="margin-top:8px">${full?'':`<p class="xs muted" style="margin:0">This book is already in the shared catalog. Fill in anything that’s missing.</p>`}
-  ${full||!b.genre?genreField('ax',val('genre',look.genre),val('type',look.type)):teRO('Genre',[b.genre,TYPE_L[b.type]].filter(Boolean).join(' · '))}
+  ${full||!b.genre?genreField('ax',val('genre',look.genre),val('type',look.type),d.gsug||gsOk(b)):teRO('Genre',[b.genre,TYPE_L[b.type]].filter(Boolean).join(' · '))}
   ${full||!b.series?`<div class="f2">${inp(true,'Series Name <span class="sub">(optional)</span>','axSeries',val('series'))}${inp(true,'Book Number','axSeriesNo',val('seriesNo'),'inputmode="decimal"')}</div>`:teRO('Series',`${b.series}${b.seriesNo!=null?` · Book ${b.seriesNo}`:''}`)}
   ${inp(full||!b.year,'Year Published <span class="sub">(first published)</span>','axYear',val('year',d.x?.year),'inputmode="numeric" maxlength="4"')}
   ${full||!b.descText?`<label class="f"><span>Description <span class="sub">(optional, shown in About)</span></span><textarea class="inp" id="axDesc" rows="2" maxlength="3000" placeholder="What the book is about, without spoilers">${esc(m.descText??b.descText??'')}</textarea></label>`:teRO('Description',b.descText.length>120?b.descText.slice(0,120)+'…':b.descText)}
@@ -4787,7 +4904,7 @@ function adSave(){adCaptureDetail();const d=ad.detail;if(!d)return;const er=m=>{
   if(t&&d.own&&!d.extraCopy&&copiesOf(t.id).some(c=>c.owner==='me'&&c.format===d.copyFormat)){document.getElementById('adDetailError').innerHTML=`<div class="addb-notice">You already have a ${esc(FMT[d.copyFormat].toLowerCase())} copy of this book. Is this another copy?<div class="addb-existing-acts"><button type="button" class="link-btn sm" data-act="adViewCopies">View Existing Copies</button><button type="button" class="btn btn-ghost sm" data-act="adExtraCopy">Add Another Copy</button></div></div>`;return;}
   if(t&&reading){const current=myReading(t.id);if(current&&(!d.reread||!['finished','dnf'].includes(current.status)))return er('This book already has a reading. Go back and open My Reading to change it.');}
   const preEx=t||adMoreTarget(d),wasFull=!preEx||canEditTitle(preEx);
-  const snap=snapshot();if(!t){if(d.manual){t={id:'t'+uid(),by:'me',title:d.look.title,author:d.look.author,pages:d.look.pages||undefined,genre:d.look.genre||'',type:d.look.type||undefined,c:d.look.c,added:Date.now()};S.titles.push(t)}else t=olTitleFrom(d.x)}
+  const snap=snapshot();if(!t){if(d.manual){t={id:'t'+uid(),by:'me',title:d.look.title,author:d.look.author,pages:d.look.pages||undefined,genre:d.look.genre||'',type:d.look.type||undefined,c:d.look.c,added:Date.now()};S.titles.push(t)}else t=olTitleFrom(d.x)}if(t&&!t.genre&&d.gsug?.length&&!t.genreSug)t.genreSug=d.gsug;
   adMoreApply(t,d,wasFull||t.by==='me');
   let r=null,copy=null;if(reading){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:d.status==='want'?'unknown':d.format,total:total||0,pos:pos??0,status:d.status,c:t.c};
     if(d.status==='want')r.wantSince=today();
@@ -7642,6 +7759,16 @@ document.addEventListener('click',e=>{
     case 'impReview':{const L=S.lastImport;if(!L)break;const ids=L.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.onlyWhy=null;lib.sel=new Set(ids);render();window.scrollTo(0,0);break}
     case 'impRereads':{const L=S.lastImport;if(!L?.reread)break;const ids=L.reread.ids.filter(id=>titleById(id));lib.tab='mybooks';lib.mb='all';lib.q='';lib.f={...LIB0};lib.only=new Set(ids);lib.onlyWhy='rereads';lib.sel=null;render();window.scrollTo(0,0);break}
     case 'datesOpen':{const v=a.dataset.v;let ids=undatedTids();if(v==='import'&&S.lastImport)ids=S.lastImport.ids.filter(id=>ids.includes(id));if(v==='yir'){try{ids=yirData(yirOpenYear()).undatedList.map(b=>b.titleId)}catch(e){}}openDatesFor([...new Set(ids)]);break}
+    case 'genresOpen':openGenres();break;
+    case 'genresHide':{const was=S.settings.genresHid;S.settings.genresHid=genreMissing().length;save();refreshLib();toast('Hidden. It comes back if more books have no genre.',()=>{if(was==null)delete S.settings.genresHid;else S.settings.genresHid=was;save();refreshLib();return true});break}
+    case 'gnClose':document.getElementById('gnDlg')?.close();break;
+    case 'gnPick':{if(!gn)break;const id=a.dataset.id,v=a.dataset.v;if(genreKey(gn.pick[id])===genreKey(v))delete gn.pick[id];else gn.pick[id]=v;gn.now=true;gnDraw(true);break}
+    case 'gnFirst':{if(!gn)break;gn.ids.map(titleById).forEach(t=>{const g=gsOk(t)[0];if(t&&!t.genre&&g&&!gn.pick[t.id])gn.pick[t.id]=g});gn.now=true;gnDraw(true);break}
+    case 'gnSave':{if(!gn)break;let k=0;
+      for(const [id,g] of Object.entries(gn.pick)){const t=titleById(id);if(!t||t.genre||!g||genreConflict(t.type,g))continue;
+        const fill={genre:genreValue(g)},c=genreClass(fill.genre);if(!t.type&&(c==='fiction'||c==='nonfiction'))fill.type=c;
+        Object.assign(t,fill);delete t.genreSug;if(canEditTitle(t)){if(window.RR_TITLE_SAVED)RR_TITLE_SAVED(t)}else if(window.RR_FILL_TITLE)RR_FILL_TITLE(t,fill);k++}
+      if(!save())break;document.getElementById('gnDlg')?.close();refreshLib();toast(`Saved ${k===1?'a genre':'genres'} for ${k} book${k===1?'':'s'}.`);break}
     case 'datesHide':{const was=S.settings.datesHid;S.settings.datesHid=undatedTids().length;save();refreshLib();toast('Hidden. It comes back if more finished books have no date.',()=>{if(was==null)delete S.settings.datesHid;else S.settings.datesHid=was;save();refreshLib();return true});break}
     case 'ownerAll':lib.f.owner='all';refreshLib();break;
     case 'impAll':lib.only=null;lib.onlyWhy=null;refreshLib();break;
