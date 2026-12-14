@@ -5473,7 +5473,10 @@ function upMenuOpen(btn){const L=upList(),id=btn.dataset.id,i=L.findIndex(b=>b.i
   if(!m){m=document.createElement('div');m.id='upMenu';m.className='upq-menu';m.setAttribute('role','menu');if(typeof m.showPopover==='function')m.setAttribute('popover','auto');else m.hidden=true;document.body.appendChild(m);
     m.addEventListener('toggle',e=>{if(e.newState==='closed')upMenuDone()})}
   const it=(act,label,cls,v)=>`<button type="button" role="menuitem" class="link ${cls||''}" data-act="${act}" data-id="${id}"${v!=null?` data-v="${v}"`:''}>${label}</button>`;
-  m.innerHTML=[i>0?it('bdLog','Start Reading','upq-narrow'):'',i>0?it('upMove','Move Up','upq-narrow',-1):'',i<n-1?it('upMove','Move Down','upq-narrow',1):'',i>1?it('upTo','Move to Top','','top'):'',i<n-1?it('upTo','Move to Bottom','','bottom'):'',it('upRm','Remove from Queue')].join('');
+  // Move to Top for any book after the first, Move to Bottom for any before the last (Dec 14: the second of two books had only
+  // Remove); the arrows' Move Up and Move Down (in the menu on phones, and for First in Queue, which has no arrows) only
+  // where they differ from Top and Bottom, so no two items do the same thing
+  m.innerHTML=[i>0?it('bdLog','Start Reading','upq-narrow'):'',i>1?it('upMove','Move Up','upq-narrow',-1):'',i<n-2?it('upMove','Move Down',i===0?'':'upq-narrow',1):'',i>0?it('upTo','Move to Top','','top'):'',i<n-1?it('upTo','Move to Bottom','','bottom'):'',it('upRm','Remove from Queue')].join('');
   upMenuFor=btn;btn.setAttribute('aria-expanded','true');if(m.showPopover)m.showPopover();else m.hidden=false;
   const r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';m.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';
   [...m.querySelectorAll('[role=menuitem]')].find(x=>x.offsetParent)?.focus()}
