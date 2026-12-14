@@ -8215,9 +8215,17 @@ document.addEventListener('submit',e=>{
 });
 function finishDetails(e,b,p){
   e.preventDefault();e.stopImmediatePropagation();
+  // A new read-through (Read Again, or starting a book that isn't in My Books yet) saved as To Read or Queued with nothing
+  // logged: add it first, as a logged save does (James, Dec 14: Read Again, To Read, Save Reading added nothing)
+  const isNew=!S.books.includes(b)&&['want','queue'].includes(p.status),snap=isNew?snapshot():null;
+  if(isNew){S.books.push(b);if(pendingNew===b)pendingNew=null;
+    if(!b.titleId){const nt={id:'t'+uid(),by:'me',title:b.title,author:b.author,pages:b.format==='audio'?0:b.total,genre:'',c:b.c,added:Date.now()};S.titles.push(nt);b.titleId=nt.id}
+    commitStartCopy(b)}
   applyDetails(b,p,false);saveReadingEdition(b,readEdition(logForm,'logReading'));
   if(logForm.noPost)noPostSet(b.titleId,logForm.noPost.checked);
-  logForm.dataset.done='1';draftClear(logForm.dataset.dkey);if(!save())return;logDlg.close();render();if(bookDlg?.open)renderBD(true);toast(`Saved changes to ${b.title}.`);
+  logForm.dataset.done='1';draftClear(logForm.dataset.dkey);if(!save())return;logDlg.close();render();if(bookDlg?.open)renderBD(true);
+  if(isNew)toast(`Added ${b.title} to your ${(S.upNext||[]).includes(b.id)?'Reading Queue':'To Read list'}.`,restoreTo(snap));
+  else toast(`Saved changes to ${b.title}.`);
 }
 function readDetails(F,b){
   const audio=b.format==='audio',pc=isPct(b),p={};
