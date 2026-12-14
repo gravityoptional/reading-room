@@ -333,6 +333,8 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 .upq-later>summary::-webkit-details-marker{display:none}.upq-later>summary>.small{flex:1}
 .upq-later>summary svg.i{transition:transform .15s}.upq-later[open]>summary svg.i{transform:rotate(180deg)}
 .upq-later[open]>summary{border-bottom:1px solid var(--border)}
+/* Later in Queue on wide screens: two columns, read down the left, then down the right (James, Dec 14) */
+@media (min-width:1100px){.upq-later-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(var(--rows,1),auto);grid-auto-flow:column;column-gap:36px}.upq-later-list .b-row.upq-col2{border-top:0}}
 .upq-thumbs{display:flex;gap:3px}.upq-thumbs .cover{width:24px;padding:2px}.upq-thumbs .cover .ct,.upq-thumbs .cover .ca,.upq-thumbs .cover .fmt{display:none}
 .upq-grid .cw-reorder-tile{position:relative}
 .upq-num{position:absolute;bottom:4px;left:2px;z-index:1;min-width:18px;padding:0 4px;border-radius:6px;background:var(--surface);color:var(--text);font-size:11px;font-weight:700;line-height:18px;text-align:center;border:1px solid var(--border)}
@@ -5424,25 +5426,26 @@ const upList=()=>(S.upNext||[]).map(id=>book(id)).filter(b=>b&&b.status==='want'
    25. Each book's ⋯ holds Move to Top, Move to Bottom and Remove from Queue (on phones also Start Reading and the arrows).
    Reorder shows every book as a cover, like a Book List challenge's Reorder: select a cover and move it, or drag it by its
    grip; Cancel or Done. */
+const UPQ_LATER=5;   // the 6th book on is Later in Queue: arranged there, not started there, so no Start Reading on its rows
 let upLaterOpen=false,upOrder=null,upDrag=null,upMenuFor=null,upMenuShut={id:null,t:0},upRun=null;
 // where a move left a book, for its note: the top, the end, or its number in between
 const upWhere=(j,n)=>j===0?'to the top of':j===n-1?'to the end of':`to number ${j+1} in`;
 const upOp=b=>{const tt=b.titleId&&titleById(b.titleId);return tt?`data-act="openTitle" data-id="${tt.id}"`:`data-act="editBook" data-book="${b.id}"`};
 const upMenuBtn=b=>`<button type="button" class="icon-btn upq-more" data-act="upMenu" data-id="${b.id}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(b.title)}">${ic('dots')}</button>`;
-function upRow(b,i,n){const tt=b.titleId&&titleById(b.titleId),op=upOp(b);
-  return `<div class="b-row upq-row"><span class="b-n">${i+1}</span><button type="button" class="cover-btn" ${op} tabindex="-1" aria-hidden="true">${libCover(tt||b)}</button><div class="cp-main"><button type="button" class="up-open" ${op}><span class="small"><b>${esc(b.title)}</b></span><span class="xs muted">${esc(b.author)}</span></button></div>
-    <span class="up-acts"><button class="icon-btn upq-wide" data-act="upMove" data-id="${b.id}" data-v="-1" ${i===0?'disabled':''} aria-label="Move up">${ic('chevUp')}</button><button class="icon-btn upq-wide" data-act="upMove" data-id="${b.id}" data-v="1" ${i===n-1?'disabled':''} aria-label="Move down">${ic('chev')}</button><button class="btn btn-ghost sm upq-wide" data-act="bdLog" data-id="${b.id}">${ic('play')}Start Reading</button>${upMenuBtn(b)}</span></div>`}
+function upRow(b,i,n,cls){const tt=b.titleId&&titleById(b.titleId),op=upOp(b);
+  return `<div class="b-row upq-row${cls?' '+cls:''}"><span class="b-n">${i+1}</span><button type="button" class="cover-btn" ${op} tabindex="-1" aria-hidden="true">${libCover(tt||b)}</button><div class="cp-main"><button type="button" class="up-open" ${op}><span class="small"><b>${esc(b.title)}</b></span><span class="xs muted">${esc(b.author)}</span></button></div>
+    <span class="up-acts"><button class="icon-btn upq-wide" data-act="upMove" data-id="${b.id}" data-v="-1" ${i===0?'disabled':''} aria-label="Move up">${ic('chevUp')}</button><button class="icon-btn upq-wide" data-act="upMove" data-id="${b.id}" data-v="1" ${i===n-1?'disabled':''} aria-label="Move down">${ic('chev')}</button>${i<UPQ_LATER?`<button class="btn btn-ghost sm upq-wide" data-act="bdLog" data-id="${b.id}">${ic('play')}Start Reading</button>`:''}${upMenuBtn(b)}</span></div>`}
 function upNextPanel(){
   const L=upList(),n=L.length;
   const head=`<div class="card-h"><span class="ico o">${ic('play')}</span><h2>Reading Queue</h2><span class="count">${n?`${n} of ${QUEUE_MAX}`:''}</span>${n>1&&!upOrder?`<button type="button" class="btn btn-ghost sm upq-reorder" data-act="upOrderStart">Reorder</button>`:''}</div>`;
   if(!n)return `<section class="card upn">${head}<p class="small muted" style="margin:0">Line up the next books you want to read. Tap Add to Reading Queue on any To Read book below.</p></section>`;
   if(upOrder&&n>1)return `<section class="card upn">${head}${upOrderView(L)}</section>`;
-  const f=L[0],ft=f.titleId&&titleById(f.titleId),op=upOp(f),next=L.slice(1,5),later=L.slice(5);
+  const f=L[0],ft=f.titleId&&titleById(f.titleId),op=upOp(f),next=L.slice(1,UPQ_LATER),later=L.slice(UPQ_LATER),rows=Math.ceil(later.length/2);
   const first=`<div class="upq-first"><button type="button" class="cover-btn" ${op} tabindex="-1" aria-hidden="true">${libCover(ft||f,76)}</button><div class="upq-first-main"><span class="xs muted">First in Queue</span>
     <button type="button" class="up-open upq-first-t" ${op}><span class="upq-title"><b>${esc(f.title)}</b></span><span class="small muted">${esc(f.author)}</span></button>
     <div class="upq-first-acts"><button class="btn btn-ghost sm" data-act="bdLog" data-id="${f.id}">${ic('play')}Start Reading</button>${n>1?upMenuBtn(f):`<button class="link-btn sm" data-act="upRm" data-id="${f.id}">Remove</button>`}</div></div></div>`;
   return `<section class="card upn">${head}<div class="upq-top">${first}${next.length?`<div class="upq-next"><div class="xs muted upq-h">Up Next</div>${next.map((b,i)=>upRow(b,i+1,n)).join('')}</div>`:''}</div>
-    ${later.length?`<details class="upq-later" ${upLaterOpen?'open':''}><summary><span class="small"><b>Later in Queue</b> <span class="muted">${later.length} book${later.length===1?'':'s'}</span></span><span class="upq-thumbs" aria-hidden="true">${later.slice(0,3).map(b=>libCover((b.titleId&&titleById(b.titleId))||b,26)).join('')}</span>${ic('chev')}</summary><div class="upq-later-list">${later.map((b,i)=>upRow(b,i+5,n)).join('')}</div></details>`:''}</section>`;
+    ${later.length?`<details class="upq-later" ${upLaterOpen?'open':''}><summary><span class="small"><b>Later in Queue</b> <span class="muted">${later.length} book${later.length===1?'':'s'}</span></span><span class="upq-thumbs" aria-hidden="true">${later.slice(0,3).map(b=>libCover((b.titleId&&titleById(b.titleId))||b,26)).join('')}</span>${ic('chev')}</summary><div class="upq-later-list" style="--rows:${rows}">${later.map((b,i)=>upRow(b,i+UPQ_LATER,n,i===rows?'upq-col2':'')).join('')}</div></details>`:''}</section>`;
 }
 function upOrderView(L){const d=upOrder,have=new Set(L.map(b=>b.id)),ids=d.ids.filter(id=>have.has(id)),si=ids.indexOf(d.selected),sb=book(d.selected);
   return `<div class="cw-heading upq-order-h"><p class="small muted cw-reorder-help" style="margin:0">Select a cover, then move it. With a mouse, you can drag a cover by its grip.</p><div class="cw-actions"><button type="button" class="btn btn-ghost sm" data-act="upOrderCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="upOrderDone">Done</button></div></div>
@@ -5477,8 +5480,9 @@ function upMenuOpen(btn){const L=upList(),id=btn.dataset.id,i=L.findIndex(b=>b.i
   const it=(act,label,cls,v)=>`<button type="button" role="menuitem" class="link ${cls||''}" data-act="${act}" data-id="${id}"${v!=null?` data-v="${v}"`:''}>${label}</button>`;
   // Move to Top for any book after the first, Move to Bottom for any before the last (Dec 14: the second of two books had only
   // Remove); the arrows' Move Up and Move Down (in the menu on phones, and for First in Queue, which has no arrows) only
-  // where they differ from Top and Bottom, so no two items do the same thing
-  m.innerHTML=[i>0?it('bdLog','Start Reading','upq-narrow'):'',i>1?it('upMove','Move Up','upq-narrow',-1):'',i<n-2?it('upMove','Move Down',i===0?'':'upq-narrow',1):'',i>0?it('upTo','Move to Top','','top'):'',i<n-1?it('upTo','Move to Bottom','','bottom'):'',it('upRm','Remove from Queue')].join('');
+  // where they differ from Top and Bottom, so no two items do the same thing. Start Reading is here on phones, and at every
+  // width for Later in Queue's books, whose rows don't show it
+  m.innerHTML=[i>0?it('bdLog','Start Reading',i>=UPQ_LATER?'':'upq-narrow'):'',i>1?it('upMove','Move Up','upq-narrow',-1):'',i<n-2?it('upMove','Move Down',i===0?'':'upq-narrow',1):'',i>0?it('upTo','Move to Top','','top'):'',i<n-1?it('upTo','Move to Bottom','','bottom'):'',it('upRm','Remove from Queue')].join('');
   upMenuFor=btn;btn.setAttribute('aria-expanded','true');if(m.showPopover)m.showPopover();else m.hidden=false;
   const r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';m.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';
   [...m.querySelectorAll('[role=menuitem]')].find(x=>x.offsetParent)?.focus()}
