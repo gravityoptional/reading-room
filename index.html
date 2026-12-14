@@ -5424,7 +5424,9 @@ const upList=()=>(S.upNext||[]).map(id=>book(id)).filter(b=>b&&b.status==='want'
    25. Each book's ⋯ holds Move to Top, Move to Bottom and Remove from Queue (on phones also Start Reading and the arrows).
    Reorder shows every book as a cover, like a Book List challenge's Reorder: select a cover and move it, or drag it by its
    grip; Cancel or Done. */
-let upLaterOpen=false,upOrder=null,upDrag=null,upMenuFor=null,upMenuShut={id:null,t:0};
+let upLaterOpen=false,upOrder=null,upDrag=null,upMenuFor=null,upMenuShut={id:null,t:0},upRun=null;
+// where a move left a book, for its note: the top, the end, or its number in between
+const upWhere=(j,n)=>j===0?'to the top of':j===n-1?'to the end of':`to number ${j+1} in`;
 const upOp=b=>{const tt=b.titleId&&titleById(b.titleId);return tt?`data-act="openTitle" data-id="${tt.id}"`:`data-act="editBook" data-book="${b.id}"`};
 const upMenuBtn=b=>`<button type="button" class="icon-btn upq-more" data-act="upMenu" data-id="${b.id}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(b.title)}">${ic('dots')}</button>`;
 function upRow(b,i,n){const tt=b.titleId&&titleById(b.titleId),op=upOp(b);
@@ -5449,9 +5451,9 @@ function upOrderView(L){const d=upOrder,have=new Set(L.map(b=>b.id)),ids=d.ids.f
   <div class="cw upq-grid">${ids.map((id,i)=>{const b=book(id),t=(b.titleId&&titleById(b.titleId))||b;return `<button type="button" class="cw-reorder-tile" data-act="upOrderSelect" data-id="${esc(id)}" aria-pressed="${id===d.selected}" aria-label="${esc(`${b.title}, position ${i+1} of ${ids.length}`)}"><span class="upq-num" aria-hidden="true">${i+1}</span>${libCover(t,74)}<span class="cw-grip" aria-hidden="true"><span>⠿</span></span></button>`}).join('')}</div>`}
 function upOrderRedraw(focus){refreshLib();const el=focus&&document.querySelector(focus);(el&&!el.disabled?el:document.querySelector('.upq-grid [aria-pressed=true]'))?.focus({preventScroll:true})}
 function upOrderMove(id,to,focus){const d=upOrder,from=d?d.ids.indexOf(id):-1;if(from<0||to<0||to>=d.ids.length)return;d.ids.splice(from,1);d.ids.splice(to,0,id);d.selected=id;upOrderRedraw(focus||`.upq-grid [data-id="${id}"]`)}
-function upOrderEnd(commit){const d=upOrder;if(!d)return;upClearDrag();upOrder=null;let saved=false;
-  if(commit&&d.ids.some((id,i)=>id!==d.original[i])){const cur=upList().map(b=>b.id);S.upNext=d.ids.filter(id=>cur.includes(id)).concat(cur.filter(id=>!d.ids.includes(id)));saved=save()}   // a book that left the queue meanwhile stays out
-  upOrderRedraw('[data-act=upOrderStart]');if(saved)toast('Reading Queue order saved.')}
+function upOrderEnd(commit){const d=upOrder;if(!d)return;upClearDrag();upOrder=null;let saved=false,snap;
+  if(commit&&d.ids.some((id,i)=>id!==d.original[i])){snap=snapshot();const cur=upList().map(b=>b.id);S.upNext=d.ids.filter(id=>cur.includes(id)).concat(cur.filter(id=>!d.ids.includes(id)));saved=save()}   // a book that left the queue meanwhile stays out
+  upOrderRedraw('[data-act=upOrderStart]');if(saved)toast('Reading Queue order saved.',restoreTo(snap))}
 /* dragging a cover in Reorder, with a mouse anywhere on it or a finger on its grip (as on the cover wall) */
 function upClearDrag(){const d=upDrag;if(!d)return;upDrag=null;cancelAnimationFrame(d.frame);d.ghost?.remove();d.tile.classList.remove('cw-dragging');d.target?.classList.remove('cw-target');try{if(d.tile.hasPointerCapture(d.pointer))d.tile.releasePointerCapture(d.pointer)}catch(e){}}
 function upDropTarget(d){const t=document.elementFromPoint(d.x,d.y)?.closest('.upq-grid .cw-reorder-tile');if(d.target===t)return;d.target?.classList.remove('cw-target');d.target=t;t?.classList.toggle('cw-target',t!==d.tile)}
@@ -7470,17 +7472,20 @@ document.addEventListener('click',e=>{
     case 'closeSess':sessDlg.close();break;
     case 'cancelSess':{const id=sessForm.dataset.id;draftCancel(sessForm,sessDlg,()=>openSess(id),'changes');break}
     case 'sessDel':{sessForm.dataset.done='1';draftClear(sessForm.dataset.dkey);const snap=snapshot(),x=S.sessions.find(y=>y.id===sessForm.dataset.id);ensureProgressBase(book(x.bookId));S.sessions=S.sessions.filter(y=>y!==x);sessPostsSync(x,book(x.bookId),true);trashPut('session',x,book(x.bookId)?.title);syncPos(book(x.bookId));save();sessDlg.close();render();toast('Session deleted.',restoreTo(snap),'Kept in History → Recently Deleted for 30 days.');break}
-    case 'upAdd':{S.upNext=S.upNext||[];if(upList().length>=QUEUE_MAX){toast(QUEUE_FULL);break}if(!S.upNext.includes(a.dataset.id))S.upNext.push(a.dataset.id);save();refreshLib();toast(`Added ${book(a.dataset.id).title} to your Reading Queue.`);break}
-    case 'upRm':{S.upNext=(S.upNext||[]).filter(x=>x!==a.dataset.id);save();refreshLib();break}
+    case 'upAdd':{S.upNext=S.upNext||[];if(upList().length>=QUEUE_MAX){toast(QUEUE_FULL);break}const snap=snapshot();if(!S.upNext.includes(a.dataset.id))S.upNext.push(a.dataset.id);save();refreshLib();toast(`Added ${book(a.dataset.id).title} to your Reading Queue.`,restoreTo(snap));break}
+    case 'upRm':{const snap=snapshot();S.upNext=(S.upNext||[]).filter(x=>x!==a.dataset.id);save();refreshLib();toast(`Removed ${book(a.dataset.id).title} from your Reading Queue.`,restoreTo(snap),'It stays on your To Read list.');break}
     case 'upMenu':upMenuOpen(a);break;
-    case 'upTo':{const L=upList().map(b=>b.id),id=a.dataset.id,i=L.indexOf(id);if(i<0)break;L.splice(i,1);if(a.dataset.v==='top')L.unshift(id);else L.push(id);S.upNext=L;save();refreshLib();toast(`Moved ${book(id).title} to the ${a.dataset.v==='top'?'top':'end'} of your Reading Queue.`);break}
+    case 'upTo':{const L=upList().map(b=>b.id),id=a.dataset.id,i=L.indexOf(id);if(i<0)break;const snap=snapshot();L.splice(i,1);if(a.dataset.v==='top')L.unshift(id);else L.push(id);S.upNext=L;save();refreshLib();toast(`Moved ${book(id).title} ${upWhere(L.indexOf(id),L.length)} your Reading Queue.`,restoreTo(snap));break}
     case 'upOrderStart':{const L=upList().map(b=>b.id);if(L.length<2)break;upOrder={original:L,ids:[...L],selected:L[0]};upOrderRedraw('.upq-grid [aria-pressed=true]');break}
     case 'upOrderSelect':if(upOrder){upOrder.selected=a.dataset.id;upOrderRedraw(`.upq-grid [data-id="${a.dataset.id}"]`)}break;
     case 'upOrderStep':if(upOrder)upOrderMove(upOrder.selected,upOrder.ids.indexOf(upOrder.selected)+(+a.dataset.v),`[data-act=upOrderStep][data-v="${a.dataset.v}"]`);break;
     case 'upOrderTo':if(upOrder)upOrderMove(upOrder.selected,a.dataset.v==='top'?0:upOrder.ids.length-1);break;
     case 'upOrderCancel':upOrderEnd(false);break;
     case 'upOrderDone':upOrderEnd(true);break;
-    case 'upMove':{const L=upList().map(b=>b.id),i=L.indexOf(a.dataset.id),j=i+(+a.dataset.v);if(j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];S.upNext=L;save();refreshLib();break}
+    case 'upMove':{const L=upList().map(b=>b.id),id=a.dataset.id,i=L.indexOf(id),j=i+(+a.dataset.v);if(i<0||j<0||j>=L.length)break;
+      // several clicks on one book's arrows while its note shows are one change: Undo puts the book back where it started
+      if(!(upRun&&upRun.id===id&&undoFn&&undoFn===upRun.undo))upRun={id,snap:snapshot()};
+      [L[i],L[j]]=[L[j],L[i]];S.upNext=L;save();refreshLib();upRun.undo=restoreTo(upRun.snap);toast(`Moved ${book(id).title} ${upWhere(j,L.length)} your Reading Queue.`,upRun.undo);break}
     case 'cbAdd':renderCbPicker();break;
     case 'cbBack':chMode='ch';renderCh();break;
     case 'pubYearSave':{const id=a.dataset.id,t=titleById(id),i=document.querySelector(`[data-pubyear="${id}"]`),y=+(i?.value||0),cy=new Date().getFullYear(),er=document.getElementById('pubErr');
