@@ -993,7 +993,7 @@ main section.card .card-h .ico{display:none}
 .tour-act .row{display:flex;gap:12px;align-items:center;justify-content:space-between}
 .tour-books{display:grid;gap:6px}.tour-btns{display:flex;gap:8px;flex-wrap:wrap}
 /* Desktop and tablet: just below the profile controls at the top right. Phones: above the bottom tab bar. */
-.tour-offer{position:fixed;left:max(16px,calc(50% - 620px + 20px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:55;display:grid;gap:10px;max-width:320px;padding:14px 16px;box-shadow:0 12px 32px rgba(15,23,42,.18)}
+.tour-offer{position:fixed;right:max(16px,calc(50% - 620px + 20px));top:calc(env(safe-area-inset-top,0px) + 76px);z-index:55;display:grid;gap:10px;max-width:320px;padding:14px 16px;box-shadow:0 12px 32px rgba(15,23,42,.18)}.tour-offer.compact{display:flex;align-items:center;gap:14px;max-width:none;padding:8px 10px 8px 14px}.tour-offer.compact .small .muted{display:none!important}.tour-offer.compact .tour-btns{margin:0;flex-wrap:nowrap}
 @media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
@@ -2451,6 +2451,23 @@ function maybeOfferTour(){
   const T=tourPrefs();T.visits=(T.visits||0)+1;save();
   if(!T.seen&&T.notNow<2&&T.visits>=(T.askAt||0))showTourOffer('full');
 }
+/* The tour offer sits near your profile at the top right. Where a page has its own buttons there (Create Challenge, Add a
+   Book), it moves left until they're clear (James, Dec 15: "moved to a blanker space ... near the profile where I think it
+   belongs"; the reader trial's B1). Phones keep it above the bottom bar. */
+function placeTourOffer(){const o=document.getElementById('tourOffer');if(!o)return;o.style.right='';o.style.top='';if(matchMedia('(max-width:720px)').matches)return;
+  // what it mustn't cover: the header's links and buttons, and near the top of the page its buttons, fields, headings and lines of text
+  const hd=document.querySelector('header.top'),top0=Math.round((hd?hd.getBoundingClientRect().bottom:64)+12),txt=el=>{const r=document.createRange();r.selectNodeContents(el);return [...r.getClientRects()]};
+  const obs=[...(hd?hd.querySelectorAll('a,button'):[]),...document.querySelectorAll('#main button,#main a,#main input,#main select,#main [role=tab]')].filter(el=>el.offsetParent&&!o.contains(el)).map(el=>Object.assign(el.getBoundingClientRect().toJSON(),{w:10}))   // covering a button is far worse than covering text
+    .concat([...document.querySelectorAll('#main h1,#main h2,#main p')].filter(el=>el.offsetParent&&el.getBoundingClientRect().top<top0+260).flatMap(txt).map(b=>Object.assign(b.toJSON(),{w:1}))).filter(b=>b.width>0&&b.height>0);
+  const edge=innerWidth-Math.max(16,(innerWidth-1240)/2+20);
+  // under the profile first; then left of whatever is there; then below it. The full card where it fits clear, else one line
+  const place=()=>{const W=o.offsetWidth,H=o.offsetHeight,hits=(x,y)=>obs.filter(b=>!(b.right<=x||b.left>=x+W||b.bottom<=y||b.top>=y+H));
+    const c1=hits(edge-W,top0),c2x=c1.length?Math.min(...c1.map(b=>b.left))-12-W:edge-W,c3y=c1.length?Math.max(...c1.map(b=>b.bottom))+12:top0;
+    const cands=[[edge-W,top0],[c2x,top0],[edge-W,c3y]].filter(([x])=>x>=16).map(([x,y])=>({x,y,W,n:hits(x,y).reduce((t,b)=>t+b.w,0)}));
+    return cands.find(c=>!c.n)||cands.sort((a,b)=>a.n-b.n)[0]};
+  o.classList.remove('compact');let best=place();if(best&&best.n){o.classList.add('compact');const b2=place();if(b2&&b2.n<=best.n)best=b2;else o.classList.remove('compact')}
+  if(best){o.style.right=Math.round(innerWidth-best.x-best.W)+'px';o.style.top=Math.round(best.y)+'px'}}
+addEventListener('resize',()=>placeTourOffer());
 function showTourOffer(mode){
   hideTourOffer();const d=document.createElement('div');d.id='tourOffer';d.className='tour-offer card';d.setAttribute('role','region');d.setAttribute('aria-label','Tour');
   d.innerHTML=mode==='group'?`<div class="small"><b>Welcome to ${esc(GN())}</b><span class="muted" style="display:block">Take a quick look at what’s new with a group? A few quick stops.</span></div><div class="tour-btns"><button class="btn btn-primary sm" data-act="tourGo" data-v="group">Show Me</button><button class="btn btn-ghost sm" data-act="tourLater" data-v="group">Not Now</button></div>`
@@ -3031,7 +3048,7 @@ function seriesView(){
       <div class="ser-bar" role="img" aria-label="${x.done} of ${x.len} read"><span style="width:${Math.min(100,Math.round(x.done/x.len*100))}%"></span></div>
       ${nextLine?`<p class="small" style="margin:0">${nextLine}</p>`:''}
       ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id));   // Add the Rest (James, Dec 2)
-        return rest.length||qa.length?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">Add to Reading Queue (${qa.length})</button>`:''}</div>`:''})()}
+        return rest.length||qa.length?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">${queueFull()?'Reading Queue Full':`Add to Reading Queue (${qa.length})`}</button>`:''}</div>`:''})()}
       <ol class="ser-books">${x.ts.map(t=>{const k=x.st(t);return `<li><button class="ser-b" data-act="openTitle" data-id="${t.id}" aria-label="Book ${t.seriesNo}: ${esc(dispT(t.title))}, ${SER_ST[k]}">${libCover(t,44)}<span class="ser-t"><span class="xs muted">Book ${t.seriesNo}</span><span class="small ser-n">${esc(dispT(t.title))}</span><span class="xs ser-s ${k}">${SER_ST[k]}</span></span></button></li>`}).join('')}
       ${gaps.length?`<li class="ser-gap xs muted">${gaps.length===1?`Book ${gaps[0]} isn’t in your library.`:`Books ${gaps.slice(0,-1).join(', ')} and ${gaps[gaps.length-1]} aren’t in your library.`} <button class="link-btn sm" data-act="srOpen" data-id="${x.ts[0].id}" style="padding:0 2px">Find ${gaps.length===1?'It':'Them'}</button></li>`:''}</ol></section>`}).join('')}</div>`;
 }
@@ -3046,7 +3063,7 @@ function mbCard(t){
   const chip=st==='owned'?`<span class="st">Own but Not Started</span>`:`<span class="st st-${st}">${MB_LABEL[st]}${(st==='reading'||st==='paused')&&hasLen(r)?` · ${pct(r)}%`:''}</span>`;
   let act='';
   if(st==='reading'||st==='paused')act=`<button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`;
-  else if(st==='want'){const on=(S.upNext||[]).includes(r.id);act=`<button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button><button class="link-btn sm up-tog" data-act="${on?'upRm':'upAdd'}" data-id="${r.id}">${on?`${ic('check')}In Reading Queue`:`${ic('plus')}Add to Reading Queue`}</button>`}
+  else if(st==='want'){const on=(S.upNext||[]).includes(r.id);act=`<button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button><button class="link-btn sm up-tog" data-act="${on?'upRm':'upAdd'}" data-id="${r.id}">${on?`${ic('check')}In Reading Queue`:queueFull()?'Reading Queue Full':`${ic('plus')}Add to Reading Queue`}</button>`}
   else if(st==='owned')act=`<button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">${ic('play')}Start Reading</button>`;
   else if(st==='finished')act=`<button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">Read Again</button>`;
   else if(st==='dnf')act=`<div class="two"><button class="btn btn-ghost sm" data-act="pickup" data-book="${r.id}">Pick Up Again</button><button class="btn btn-ghost sm" data-act="startTitle" data-id="${t.id}">Start Over</button></div>`;
@@ -4517,7 +4534,7 @@ function renderBD0(){
   if(S.settings.solo&&bd.tab==='activity')bd.tab='copies';
   let prim='';
   if(r&&(r.status==='reading'||r.status==='paused'))prim=`<button class="btn btn-primary" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`;
-  else if(r&&r.status==='want')prim=`<button class="btn btn-primary" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button><button class="btn btn-ghost on tw" data-act="toggleWant" data-id="${t.id}" title="Remove from To Read" aria-label="On your To Read. Remove from To Read">${ic('check')}<span class="tw-w" aria-hidden="true"><span class="tw-l">To Read</span><span class="tw-h">Remove from To Read</span></span></button>${(S.upNext||[]).includes(r.id)?`<button class="btn btn-ghost on" data-act="upRm" data-id="${r.id}" title="Remove from Reading Queue">${ic('check')}In Reading Queue</button>`:`<button class="btn btn-ghost" data-act="upAdd" data-id="${r.id}">${ic('plus')}Add to Reading Queue</button>`}`;
+  else if(r&&r.status==='want')prim=`<button class="btn btn-primary" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button><button class="btn btn-ghost on tw" data-act="toggleWant" data-id="${t.id}" title="Remove from To Read" aria-label="On your To Read. Remove from To Read">${ic('check')}<span class="tw-w" aria-hidden="true"><span class="tw-l">To Read</span><span class="tw-h">Remove from To Read</span></span></button>${(S.upNext||[]).includes(r.id)?`<button class="btn btn-ghost on" data-act="upRm" data-id="${r.id}" title="Remove from Reading Queue">${ic('check')}In Reading Queue</button>`:`<button class="btn btn-ghost" data-act="upAdd" data-id="${r.id}">${queueFull()?'Reading Queue Full':`${ic('plus')}Add to Reading Queue`}</button>`}`;
   else if(r&&r.status==='finished')prim=`<button class="btn btn-primary" data-act="startTitle" data-id="${t.id}">${ic('play')}Read Again</button>`;
   else if(r&&r.status==='dnf')prim=`<button class="btn btn-primary" data-act="pickup" data-book="${r.id}">${ic('play')}Pick Up Again</button>`;
   else prim=`<button class="btn btn-primary" data-act="toggleWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`;
@@ -4927,7 +4944,7 @@ function adDetails(){const d=ad.detail,t=d.look,locked=d.existing&&!d.reread,aud
       ${active?input('adStarted',`Start Date ${opt}`,d.started,`type="date" max="${today()}"`):''}
       ${d.status==='finished'?`${input('adFinished',`Finish Date ${opt}`,d.finished,`type="date" max="${today()}"`)}<p class="xs muted addb-help">Leave blank for Finished, date unknown.</p><label class="f"><span>My Rating ${opt}</span><select class="inp" id="adRating"><option value="">Not Rated</option>${Array.from({length:10},(_,i)=>(i+1)/2).map(n=>`<option value="${n}" ${+d.rating===n?'selected':''}>${n} ${n===1?'star':'stars'}</option>`).join('')}</select></label>`:''}
       ${d.status==='dnf'?`${input('adStopped',`Stopped Date ${opt}`,d.stopped,`type="date" max="${today()}"`)}<fieldset class="addb-reasons" id="adReasons"><legend class="small">Why I Stopped ${opt}</legend>${DNF_WHY.map(([k,l])=>`<label class="chk small"><input type="checkbox" value="${k}" ${d.reasons.includes(k)?'checked':''}> ${l}</label>`).join('')}</fieldset>`:''}
-      ${d.status==='want'?`<label class="chk small"><input id="adQueue" type="checkbox" ${d.queue?'checked':''}> Add to Reading Queue</label>`:''}
+      ${d.status==='want'?`<label class="chk small"><input id="adQueue" type="checkbox" ${d.queue?'checked':''} ${queueFull()&&!d.queue?'disabled':''}> Add to Reading Queue${queueFull()&&!d.queue?' <span class="xs muted">(your Reading Queue is full)</span>':''}</label>`:''}
       ${readingEditionFields({titleId:d.t?.id,edition:d.readingEdition,editionCopyId:d.readingCopyId},'adReading',d.own)}${d.edFrom&&!d.own&&d.readingEdition===d.edFrom?'<p class="xs muted addb-help">Edition filled in from Open Library using the ISBN you searched. Change it if you like.</p>':''}
       <p class="xs muted addb-help">This adds your reading status, not a reading session.</p></div>`:''}
     <section class="addb-ownership"><label class="chk"><input id="adOwnCopy" type="checkbox" ${d.own?'checked':''}> <b>${owned.length?'I Own Another Copy':'I Own a Copy'}</b></label>${owned.length?`<p class="xs muted addb-help">You already own: ${[...new Set(owned.map(c=>FMT[c.format]))].map(esc).join(', ')}.</p>`:''}
@@ -6062,7 +6079,7 @@ function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.
   if(c.type==='list'){const done=new Set(it.map(i=>i.titleId));if(!(c.titleIds||[]).length)return '';
     const draft=cv.coverOrder,ids=draft?.ids||challengeCoverOrder(c,done),selected=ids.indexOf(draft?.selected);
     const actions=draft?`<div class="cw-actions"><button type="button" class="btn btn-ghost sm" data-act="chOrderCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="chOrderSave">Done</button></div>`
-      :(()=>{const qa=isMine(c)?listQueueable(ids).length:0,ro=c.creator==='me'&&ids.length>1;return qa||ro?`<div class="cw-actions">${qa?`<button type="button" class="btn btn-ghost sm" data-act="chQueue" data-id="${esc(c.id)}">${ic('plus')}Add to Reading Queue (${qa})</button>`:''}${ro?'<button type="button" class="btn btn-ghost sm" data-act="chOrderStart">Reorder</button>':''}</div>`:''})();
+      :(()=>{const qa=isMine(c)?listQueueable(ids).length:0,ro=c.creator==='me'&&ids.length>1;return qa||ro?`<div class="cw-actions">${qa?`<button type="button" class="btn btn-ghost sm" data-act="chQueue" data-id="${esc(c.id)}">${queueFull()?'Reading Queue Full':`${ic('plus')}Add to Reading Queue (${qa})`}</button>`:''}${ro?'<button type="button" class="btn btn-ghost sm" data-act="chOrderStart">Reorder</button>':''}</div>`:''})();
     const controls=draft?`<p class="small muted cw-reorder-help">Drag a cover by its grip, or select a cover to move it.</p>
       <div class="cw-move"><span class="cw-selected small" role="status"><b>${esc(titleById(draft.selected)?.title||'Book')}</b><span class="xs muted">Position ${selected+1} of ${ids.length}</span></span>
       <div class="cw-actions"><button type="button" class="btn btn-ghost sm" data-act="chOrderEarlier" ${selected<=0?'disabled':''}>Move Earlier</button>
@@ -6288,7 +6305,7 @@ function renderChForm(){
   const unit={books:'books',pages:'pages',minutes:'hours',days:'days',goaldays:'days'}[cf.type];
   const so=cf.type==='list'&&seriesOrder(cf.titleIds),inSo=so&&!cf.ordered;if(inSo)cf.titleIds=so;
   const listPick=cf.type==='list'?`<div class="f"><span class="fl" style="margin:0">Books <span class="sub">${cf.titleIds.length>1?'(in reading order)':''}</span></span>${cf.titleIds.length?`<ol class="cf-order">${cf.titleIds.map((id,i,a)=>`<li data-id="${id}">${a.length>1?'<span class="cf-grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>':''}<span class="cf-n">${i+1}.</span><span class="cf-t">${esc(titleById(id)?.title||'')}${titleById(id)?.seriesNo!=null&&so?` <span class="xs muted">#${titleById(id).seriesNo}</span>`:''}${queuedNo(id)?` <span class="xs muted">· Queued #${queuedNo(id)}</span>`:''}</span>${a.length>1?`<button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} up">↑</button><button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="1" ${i===a.length-1?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} down">↓</button>`:''}<button class="icon-btn" style="padding:2px" data-act="cfRm" data-id="${id}" aria-label="Remove ${esc(titleById(id)?.title||'')}">${ic('x')}</button></li>`).join('')}</ol>`:'<span class="xs muted">No books yet.</span>'}${inSo?'<span class="xs muted">In series order, by book number. Move a book to set your own order.</span>':so&&cf.ordered?'<span class="xs muted">Your own order. <button type="button" class="link-btn sm" data-act="cfSeries">Use Series Order</button></span>':''}
-    <label class="search" style="margin-top:6px">${ic('search')}<input id="cfQ" type="search" placeholder="Add a book by title or author" value="${esc(cf.q)}" autocomplete="off" aria-label="Add a book"></label><div id="cfRes" class="pick-list" style="margin-top:6px">${cfResults()}</div><span class="xs muted">Books that aren’t in My Books yet are added to your To Read list${cf.mode==='personal'?'':', and to each person’s who joins'}.</span>${cf.id?'':`<label class="chk"><input type="checkbox" id="cfQueue" ${cf.toQueue?'checked':''}> Add these books to my Reading Queue</label>`}</div>`:'';
+    <label class="search" style="margin-top:6px">${ic('search')}<input id="cfQ" type="search" placeholder="Add a book by title or author" value="${esc(cf.q)}" autocomplete="off" aria-label="Add a book"></label><div id="cfRes" class="pick-list" style="margin-top:6px">${cfResults()}</div><span class="xs muted">Books that aren’t in My Books yet are added to your To Read list${cf.mode==='personal'?'':', and to each person’s who joins'}.</span>${cf.id?'':`<label class="chk"><input type="checkbox" id="cfQueue" ${cf.toQueue&&!queueFull()?'checked':''} ${queueFull()?'disabled':''}> Add these books to my Reading Queue${queueFull()?' <span class="xs muted">(your Reading Queue is full)</span>':''}</label>`}</div>`:'';
   const tplOn=!cf.id&&!cf.dup,tp=tplOn&&cfTpl.pick?TPL_BY[cfTpl.pick]:null;
   const headH=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">${cf.id?'Edit Challenge':cf.dup?'Duplicate Challenge':'Create a Challenge'}</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>`;
   const modeH=cf.id?'':`<div class="vseg addb-tabs" role="group" aria-label="Who is it for">${[['personal','Personal'],['coop','Group Cooperative'],['comp','Group Competition']].map(([k,l])=>`<button aria-pressed="${cf.mode===k}" data-act="cfMode" data-v="${k}">${l}</button>`).join('')}</div>
@@ -6407,13 +6424,16 @@ const tbrSaid=n=>n?`${n===1?'1 book':`${n} books`} added to your To Read list.`:
    that the two orders stay independent, and each queued book on a list shows where it sits (Queued #16). Books not in My
    Books go on To Read first; books finished, being read, paused or stopped are skipped; books already queued stay put. */
 const queuedNo=tid=>upList().findIndex(b=>b.titleId===tid)+1;
+/* A full queue shows on the buttons that add to it (reader trial B2, Dec 15): they say Reading Queue Full and stay tappable;
+   the note offers Open Reading Queue, to make room. */
+const queueFull=()=>upList().length>=QUEUE_MAX,QFULL_GO={act:'goToRead',label:'Open Reading Queue'},queueFullSay=()=>toast(QUEUE_FULL,null,'',false,QFULL_GO);
 const listQueueable=ids=>ids.filter(id=>{const r=myReading(id);return titleById(id)&&(!r||r.status==='want'&&!(S.upNext||[]).includes(r.id))});
 function listToQueue(ids){S.upNext=S.upNext||[];let n=0,full=0;
   for(const id of listQueueable(ids)){if(upList().length>=QUEUE_MAX){full++;continue}const t=titleById(id);let r=myReading(id);
     if(!r){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()};S.books.push(r)}
     S.upNext.push(r.id);n++}
   return {n,full}}
-const listQueueSaid=({n,full})=>n?`Added ${n} book${n===1?'':'s'} to your Reading Queue, in list order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:full?`Your Reading Queue is full: it holds ${QUEUE_MAX} books.`:'';
+const listQueueSaid=({n,full})=>n?`Added ${n} book${n===1?'':'s'} to your Reading Queue, in list order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:full?QUEUE_FULL:'';
 /* The Book List search: books already here first, then Open Library, so any book can go on the list. */
 function cfResults(){const raw=cf.q.trim(),q=raw.toLowerCase();if(!q)return '';
   const mine=S.titles.filter(t=>!cf.titleIds.includes(t.id)&&qHas(t.title+' '+t.author,q)).slice(0,6);
@@ -6802,7 +6822,7 @@ function syncRoute(){
   routedView=view;
 }
 window.addEventListener('popstate',()=>{readRoute();closeMenus();render();window.scrollTo(0,0)});
-function render(){const was=chMemo;if(!was)chMemo={p:new Map(),c:new Map()};try{return render0()}finally{if(!was)chMemo=null}}
+function render(){const was=chMemo;if(!was)chMemo={p:new Map(),c:new Map()};try{return render0()}finally{if(!was)chMemo=null;if(document.getElementById('tourOffer'))requestAnimationFrame(placeTourOffer)}}
 function render0(){
   if(view==='discover'){view='library';lib.tab='discover'}// Discover is a Library tab
   syncRoute();queueMicrotask(()=>{tabEdges();if(saveFailed)showSaveFailure()});
@@ -7525,7 +7545,7 @@ document.addEventListener('click',e=>{
     case 'setStatus':{if(a.closest('#editForm')){editForm.dataset.nextStatus=a.dataset.v;editForm.querySelectorAll('[data-act=setStatus]').forEach(x=>{x.disabled=false;x.setAttribute('aria-pressed',String(x===a))});editForm.querySelector('[data-edit-finish]').hidden=a.dataset.v!=='finished';break;}const b=book(a.dataset.book),v=a.dataset.v,snap=snapshot(),has=S.sessions.some(x=>x.bookId===b.id&&(x.pages||x.minutes||x.est)),prev=b.status;
       if(b.format==='unknown'&&['reading','paused'].includes(v)){if(editDlg.open)editDlg.close();if(bookDlg.open)bookDlg.close();drawLog(b,null,null,v);logDlg.showModal();break}
       if(['want','queue'].includes(v)&&S.timer?.bookId===b.id){toast('Log or discard this book’s timer before moving it to To Read.');break}
-      if(v==='queue'&&!(S.upNext||[]).includes(b.id)&&upList().length>=QUEUE_MAX){toast(QUEUE_FULL);break}
+      if(v==='queue'&&!(S.upNext||[]).includes(b.id)&&upList().length>=QUEUE_MAX){queueFullSay();break}
       const wasQ=(S.upNext||[]).includes(b.id);if(prev==='finished'&&v!=='finished')delete b.finished;delete b.pausedOn;delete b.dnfOn;
       S.upNext=(S.upNext||[]).filter(x=>x!==b.id);
       if(v==='reading'){if(prev==='want'){if(wasQ)b.fromQueue=true;if(b.wantSince&&daysBetween(b.wantSince,today())>=365)b.rescued=today()}b.status='reading';if(!b.started)b.started=today()}
@@ -7556,7 +7576,7 @@ document.addEventListener('click',e=>{
     case 'grpSel':{const was=!!S.settings.solo;S.settings.solo=a.dataset.v==='solo';if(was&&!S.settings.solo&&!tourPrefs().groupSeen)setTimeout(()=>showTourOffer('group'),400);}if(S.settings.solo){if(lib.tab==='family')lib.tab='mybooks';if(chTab==='family')chTab='mine'}save();closeMenus();render();toast(S.settings.solo?'Showing the solo view: no group features.':`Showing ${GN()}.`);break;
     case 'heroPhoto':document.getElementById('heroUpload').click();break;
     case 'heroRemove':try{localStorage.removeItem(HERO_KEY)}catch(e){}closeMenus();render();if(window.RR_HERO_SAVE)RR_HERO_SAVE(null).then(m=>toast(m||'Dashboard photo removed from all your devices.'));else toast('Dashboard photo removed.');break;
-    case 'goToRead':view='library';lib.tab='mybooks';lib.mb='want';closeMenus();render();window.scrollTo(0,0);break;
+    case 'goToRead':document.querySelectorAll('dialog[open]').forEach(d=>d.close());view='library';lib.tab='mybooks';lib.mb='want';closeMenus();render();window.scrollTo(0,0);break;
     case 'jumpShelf':document.getElementById(a.dataset.v)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});break;
     case 'closeLog':logDlg.close();break;
     case 'cancelLog':{if(logForm.dataset.mode!=='log'){logDlg.close();break}const bid=logForm.dataset.book,b0=findB(bid),copyDraft=startCopyDrafts.get(bid);startCopyDrafts.delete(bid);if(b0)startSetupDone.delete(b0);draftCancel(logForm,logDlg,()=>{if(copyDraft)startCopyDrafts.set(bid,copyDraft);if(b0)startSetupDone.add(b0);if(book(bid))openLog(bid);else if(b0){pendingNew=b0;drawLog(b0);logDlg.showModal()}},'reading entry');break}
@@ -7567,7 +7587,7 @@ document.addEventListener('click',e=>{
     case 'closeSess':sessDlg.close();break;
     case 'cancelSess':{const id=sessForm.dataset.id;draftCancel(sessForm,sessDlg,()=>openSess(id),'changes');break}
     case 'sessDel':{sessForm.dataset.done='1';draftClear(sessForm.dataset.dkey);const snap=snapshot(),x=S.sessions.find(y=>y.id===sessForm.dataset.id);ensureProgressBase(book(x.bookId));S.sessions=S.sessions.filter(y=>y!==x);sessPostsSync(x,book(x.bookId),true);trashPut('session',x,book(x.bookId)?.title);syncPos(book(x.bookId));save();sessDlg.close();render();toast('Session deleted.',restoreTo(snap),'Kept in History → Recently Deleted for 30 days.');break}
-    case 'upAdd':{S.upNext=S.upNext||[];if(upList().length>=QUEUE_MAX){toast(QUEUE_FULL);break}const snap=snapshot();if(!S.upNext.includes(a.dataset.id))S.upNext.push(a.dataset.id);save();refreshLib();toast(`Added ${book(a.dataset.id).title} to your Reading Queue.`,restoreTo(snap));break}
+    case 'upAdd':{S.upNext=S.upNext||[];if(upList().length>=QUEUE_MAX){queueFullSay();break}const snap=snapshot();if(!S.upNext.includes(a.dataset.id))S.upNext.push(a.dataset.id);save();refreshLib();toast(`Added ${book(a.dataset.id).title} to your Reading Queue.`,restoreTo(snap));break}
     case 'upRm':{const snap=snapshot();S.upNext=(S.upNext||[]).filter(x=>x!==a.dataset.id);save();refreshLib();toast(`Removed ${book(a.dataset.id).title} from your Reading Queue.`,restoreTo(snap),'It stays on your To Read list.');break}
     case 'upMenu':upMenuOpen(a);break;
     case 'upTo':{const L=upList().map(b=>b.id),id=a.dataset.id,i=L.indexOf(id);if(i<0)break;const snap=snapshot();L.splice(i,1);if(a.dataset.v==='top')L.unshift(id);else L.push(id);S.upNext=L;save();refreshLib();toast(`Moved ${book(id).title} ${upWhere(L.indexOf(id),L.length)} your Reading Queue.`,restoreTo(snap));break}
@@ -7647,7 +7667,7 @@ document.addEventListener('click',e=>{
     case 'cfMove':{captureCf();const i=+a.dataset.i,j=i+(+a.dataset.d),t=cf.titleIds;if(j<0||j>=t.length)break;[t[i],t[j]]=[t[j],t[i]];cf.ordered=true;renderChForm();setTimeout(()=>document.querySelector(`[data-act=cfMove][data-i="${j}"][data-d="${a.dataset.d}"]:not([disabled])`)?.focus()||document.querySelector(`[data-act=cfMove][data-i="${j}"]`)?.focus(),20);break}
     case 'cfSeries':{captureCf();cf.ordered=false;renderChForm();break}
     case 'cfSave':saveCf();break;
-    case 'chQueue':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c)break;const snap=snapshot(),r=listToQueue(listOrder(c));if(r.n){save();refreshLib()}toast(listQueueSaid(r),r.n?restoreTo(snap):null);break}
+    case 'chQueue':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c)break;const snap=snapshot(),r=listToQueue(listOrder(c));if(r.n){save();refreshLib()}toast(listQueueSaid(r),r.n?restoreTo(snap):null,'',false,!r.n&&r.full?QFULL_GO:null);break}
     case 'openBattle':openBattle(a.dataset.id);break;
     case 'bTab':bv.tab=a.dataset.v;bv.qEdit=null;renderBattle();break;
     case 'bqNew':bv.qEdit={titleId:a.dataset.id};renderBattle();setTimeout(()=>{const t=document.getElementById('bqText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},30);break;
@@ -8012,7 +8032,7 @@ document.addEventListener('click',e=>{
       for(const t of x.ts){const k=x.st(t);if(q?!['none','owned','want'].includes(k):!['none','owned'].includes(k))continue;let r=myReading(t.id);
         if(!r||!['want'].includes(r.status)){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:T};S.books.push(r)}
         if(q){if(S.upNext.includes(r.id))continue;if(upList().length>=QUEUE_MAX){full++;continue}S.upNext.push(r.id)}n++}
-      save();refreshLib();toast(n?`Added ${n} book${n===1?'':'s'} of ${x.sn} to ${q?'your Reading Queue':'To Read'}, in series order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:`Your Reading Queue is full: it holds ${QUEUE_MAX} books.`,n?restoreTo(snap):null);break}
+      save();refreshLib();toast(n?`Added ${n} book${n===1?'':'s'} of ${x.sn} to ${q?'your Reading Queue':'To Read'}, in series order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:QUEUE_FULL,n?restoreTo(snap):null,'',false,n?null:QFULL_GO);break}
     case 'bkOpen':if(lib.sel&&lib.sel.size)bkOpen(a.dataset.v);break;
     case 'bkPick':if(bk){bk.v=a.dataset.v;bkDraw()}break;
     case 'bkClose':document.getElementById('bkDlg')?.close();bk=null;break;
