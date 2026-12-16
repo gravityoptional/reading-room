@@ -329,6 +329,14 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 .upq-row{flex-wrap:nowrap}.upq-row .cp-main{flex:1;min-width:0}
 .upq-more{padding:6px}
 .upq-later{margin-top:10px;border:1px solid var(--border);border-radius:12px;padding:0 12px;background:var(--surface)}
+/* Your Years in Books on History (Dec 16): Earlier Years folds the way Later in Queue does */
+.yyb{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}.yyb-h{font-size:15px;margin:0 0 10px}
+.yyb-top{display:flex;flex-wrap:wrap;gap:8px}
+.yyb-more{margin-top:10px;border:1px solid var(--border);border-radius:12px;padding:0 12px;background:var(--surface)}
+.yyb-more>summary{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;list-style:none}.yyb-more>summary::-webkit-details-marker{display:none}.yyb-more>summary>.small{flex:1}
+.yyb-more>summary svg.i{transition:transform .15s}.yyb-more[open]>summary svg.i{transform:rotate(180deg)}.yyb-more[open]>summary{border-bottom:1px solid var(--border)}
+.yyb-dec{display:grid;gap:8px;padding:10px 0 12px}.yyb-row{display:flex;gap:12px;align-items:baseline}.yyb-d{flex:0 0 46px;font-weight:600}
+.yyb-ys{flex:1;min-width:0;line-height:1.9}.yyb-ys .link-btn{white-space:nowrap;padding:0;min-height:0}
 .upq-later>summary{display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;list-style:none}
 .upq-later>summary::-webkit-details-marker{display:none}.upq-later>summary>.small{flex:1}
 .upq-later>summary svg.i{transition:transform .15s}.upq-later[open]>summary svg.i{transform:rotate(180deg)}
@@ -2305,22 +2313,37 @@ function yirChart(d){const W=360,H=120,pad=18,bw=(W-8)/12,max=Math.max(1,d.top);
     <text x="${x+w/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--text-2)">${MONTHS[i][0]}</text></g>`}).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Books finished each month in ${d.Y}"><line x1="4" x2="${W-4}" y1="${H-pad}" y2="${H-pad}" stroke="var(--border)"/>${bars}</svg>
   <table class="sr-only"><caption>Books finished each month</caption>${d.months.map((n,i)=>`<tr><th>${MONTHS[i]}</th><td>${n}</td></tr>`).join('')}</table>`}
+/* Your Years in Books (James, Dec 14: "Goodreads has a Year in Books page. We should keep it accessible on History.";
+   built Dec 16): History lists the five most recent years with a finished, dated book, newest first, each opening that
+   year's window; the rest fold into Earlier Years, one row per decade. This year joins on Dec 15, with the Dashboard card,
+   so the December reveal stays. */
+function yybYears(){const t=today(),cy=+t.slice(0,4),inSeason=t.slice(5)>='12-15',n={};
+  S.books.forEach(b=>{if(b.status!=='finished'||!b.finished)return;const y=+b.finished.slice(0,4);if(!y||y>cy||(y===cy&&!inSeason))return;n[y]=(n[y]||0)+1});
+  return Object.keys(n).map(Number).sort((a,b)=>b-a).map(y=>({y,n:n[y]}))}
+const yirNewest=()=>Math.max(yirOpenYear()??0,yybYears()[0]?.y??0);   // the "no finish date" note belongs to the newest year only
+let yybOpen=false;
+function yybSection(){const L=yybYears();if(!L.length)return '';const top=L.slice(0,5),rest=L.slice(5),dec={};rest.forEach(x=>{const d=Math.floor(x.y/10)*10;(dec[d]=dec[d]||[]).push(x)});
+  const btn=(x,cls)=>`<button type="button" class="${cls}" data-act="yirYear" data-v="${x.y}">${x.y} <span class="muted">(${x.n}<span class="sr-only"> book${x.n===1?'':'s'}</span>)</span></button>`;
+  return `<div class="yyb"><h3 class="yyb-h">Your Years in Books</h3><div class="yyb-top">${top.map(x=>btn(x,'btn btn-ghost sm')).join('')}</div>
+    ${rest.length?`<details class="yyb-more" ${yybOpen?'open':''}><summary><span class="small"><b>Earlier Years</b> <span class="muted">(${rest.length})</span></span>${ic('chev')}</summary><div class="yyb-dec">${Object.keys(dec).map(Number).sort((a,b)=>b-a).map(d=>`<div class="yyb-row"><span class="small yyb-d">${d}s</span><span class="yyb-ys">${dec[d].map(x=>btn(x,'link-btn sm')).join('<span class="muted" aria-hidden="true"> · </span>')}</span></div>`).join('')}</div></details>`:''}</div>`}
+document.addEventListener('toggle',e=>{if(e.target.matches?.('.yyb-more'))yybOpen=e.target.open},true);
 /* Finished books with no finish date (Nov 10, James): the footnote opens a list, each with Add the Date (Edit Reading). */
-let yirShowUndated=false;
-function yirOpen(keep){const Y=yirOpenYear();if(Y==null)return;const d=yirData(Y);
+let yirShowUndated=false,yirShown=null;
+/* yirOpen(): the Dashboard card's year; yirOpen(false,2019): a year from History; yirOpen(true): redraw the year showing. */
+function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpenYear());if(Y==null)return;if(Y!==yirShown)yirShowUndated=false;yirShown=Y;const d=yirData(Y),ud=Y===yirNewest()?d.undated:0;
   let dl=document.getElementById('yirDlg');if(!dl){dl=document.createElement('dialog');dl.id='yirDlg';dl.setAttribute('aria-labelledby','yirTitle');document.body.appendChild(dl)}
   const tile=(n,l,sub)=>`<div class="yir-tile"><b>${n}</b><span>${l}</span>${sub?`<span class="xs muted">${sub}</span>`:''}</div>`;
   const tiles=[tile(d.done.length,`book${d.done.length===1?'':'s'} finished`,d.rereads?`including ${d.rereads} reread${d.rereads===1?'':'s'}`:''),d.pages?tile(d.pages.toLocaleString(),'pages in books finished',d.rereads?'rereads count again':''):''].join('');
   const time=d.hasSessions?[d.minutes?tile(fmtMin(d.minutes),'reading time logged'):'',d.streak.n?tile(d.streak.n,`day${d.streak.n===1?'':'s'} in your longest streak`):'',d.goalDays?tile(d.goalDays,`day${d.goalDays===1?'':'s'} you met your goal`):''].join(''):'';
-  dl.innerHTML=`<div class="dlg yir"><div class="dlg-h"><div><h2 id="yirTitle">Your ${Y} in Books</h2><p class="small muted" style="margin:2px 0 0">${esc(S.me.name)}${yirYear()==null?' · Preview':''}</p></div><button type="button" class="icon-btn x" data-act="yirClose" aria-label="Close">${ic('x')}</button></div>
+  dl.innerHTML=`<div class="dlg yir"><div class="dlg-h"><div><h2 id="yirTitle">Your ${Y} in Books</h2><p class="small muted" style="margin:2px 0 0">${esc(S.me.name)}${Y===+today().slice(0,4)&&yirYear()!==Y?' · Preview':''}</p></div><button type="button" class="icon-btn x" data-act="yirClose" aria-label="Close">${ic('x')}</button></div>
   <div class="yir-tiles">${tiles}</div>
   ${d.top?`<section class="yir-sec"><h3>Your Favorite Month${d.best.length>1?'s':''}</h3><p class="small" style="margin:0 0 6px">${d.best.join(' and ')}, with ${d.top} book${d.top===1?'':'s'} finished${d.best.length>1?' each':''}.</p>${yirChart(d)}</section>`:''}
   ${d.favs.length?`<section class="yir-sec"><h3>Your Favorites of ${d.Y}</h3><div class="yir-rated">${d.favs.map(b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span><span class="xs yir-fav" aria-label="Favorite">♥</span></button>`}).join('')}</div></section>`:''}
   ${d.rated.length?`<section class="yir-sec"><h3>Your Highest Rated</h3><div class="yir-rated">${d.rated.map(b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span><span class="xs" style="color:var(--orange);font-weight:600">${b.rating}★</span></button>`}).join('')}</div></section>`:''}
   ${yirChallenges(d.Y)}
   ${time?`<section class="yir-sec"><h3>Your Reading Habit</h3><div class="yir-tiles">${time}</div></section>`:''}
-  <p class="xs muted" style="margin:16px 0 0">${[d.imported||d.importedSG?`Includes books imported from ${[d.imported?'Goodreads':'',d.importedSG?'StoryGraph':''].filter(Boolean).join(' and ')}.`:'',d.undated?`<button type="button" class="link-btn sm yir-ud-btn" data-act="yirUndated" aria-expanded="${yirShowUndated}" aria-controls="yirUndated">${d.undated} finished book${d.undated===1?' has':'s have'} no finish date</button>, so ${d.undated===1?'it isn’t':'they aren’t'} counted. <button type="button" class="link-btn sm" data-act="datesOpen" data-v="yir">Add Dates</button>`:''].filter(Boolean).join(' ')}</p>
-  ${d.undated&&yirShowUndated?`<div class="yir-ud" id="yirUndated">${d.undatedList.map(b=>{const t=titleById(b.titleId)||b;return `<div class="yir-ud-row">${openCover(b.titleId,t,34)}${titleById(b.titleId)?`<button type="button" class="small yir-ud-t t-open" data-act="openTitle" data-id="${b.titleId}"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></button>`:`<span class="small yir-ud-t"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></span>`}<button type="button" class="btn btn-ghost sm" data-act="datesOne" data-id="${b.titleId}">Add the Date</button></div>`}).join('')}</div>`:''}</div>`;
+  <p class="xs muted" style="margin:16px 0 0">${[d.imported||d.importedSG?`Includes books imported from ${[d.imported?'Goodreads':'',d.importedSG?'StoryGraph':''].filter(Boolean).join(' and ')}.`:'',ud?`<button type="button" class="link-btn sm yir-ud-btn" data-act="yirUndated" aria-expanded="${yirShowUndated}" aria-controls="yirUndated">${ud} finished book${ud===1?' has':'s have'} no finish date</button>, so ${ud===1?'it isn’t':'they aren’t'} counted. <button type="button" class="link-btn sm" data-act="datesOpen" data-v="yir">Add Dates</button>`:''].filter(Boolean).join(' ')}</p>
+  ${ud&&yirShowUndated?`<div class="yir-ud" id="yirUndated">${d.undatedList.map(b=>{const t=titleById(b.titleId)||b;return `<div class="yir-ud-row">${openCover(b.titleId,t,34)}${titleById(b.titleId)?`<button type="button" class="small yir-ud-t t-open" data-act="openTitle" data-id="${b.titleId}"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></button>`:`<span class="small yir-ud-t"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></span>`}<button type="button" class="btn btn-ghost sm" data-act="datesOne" data-id="${b.titleId}">Add the Date</button></div>`}).join('')}</div>`:''}</div>`;
   if(!dl.open)dl.showModal();if(!keep)setTimeout(()=>dl.querySelector('[data-act=yirClose]')?.focus(),40)}
 const actTitle=a=>a.titleId?titleById(a.titleId):a.book?(ts=>ts.length===1?ts[0]:null)(S.titles.filter(x=>x.title===a.book)):null;   // the book a post is about
 function activityCard(){
@@ -2784,7 +2807,7 @@ function historyView(){
   return `<div class="hist"><div><h1 class="page-h">History</h1><p class="muted" style="margin:2px 0 0">Your reading over time. Only you can see this page.</p></div>
   <section class="ns" aria-label="Search My Notes"><label class="search">${ic('search')}<input id="notesQ" type="search" placeholder="Search my notes" value="${esc(hist.nq||'')}" aria-label="Search my book, session, and calendar notes" autocomplete="off"></label><div id="notesRes" class="ns-res">${notesResults()}</div>${(()=>{const n=trashList().length;return n?`<button type="button" class="link-btn sm tr-link" data-act="trashOpen">Recently Deleted (${n})</button>`:''})()}</section>
   <section class="card"><div class="card-h"><span class="ico">${ic('chart')}</span><h2>This Year</h2></div><div class="stats hstats">${stats.map(([i,n,l,c])=>`<div class="stat ${i==='flame'?'o':''}">${ic(i)}<div class="n">${n}</div><div class="l">${l}</div>${c||''}</div>`).join('')}</div>${hist.panel==='read'?(()=>{const last={};ys.forEach(x=>{const id=book(x.bookId)?.titleId;if(id&&(!last[id]||x.date>last[id]))last[id]=x.date});const ids=Object.keys(last).sort((a,b)=>last[b].localeCompare(last[a]));
-    return bookPanel(`Books you logged reading for in ${y}, most recent first`,ids.map(id=>[id,`Last read ${fmtDate(last[id])}`]))})():hist.panel==='fin'?bookPanel(`Books you finished in ${y}, most recent first`,finishedIn(y)):''}</section>
+    return bookPanel(`Books you logged reading for in ${y}, most recent first`,ids.map(id=>[id,`Last read ${fmtDate(last[id])}`]))})():hist.panel==='fin'?bookPanel(`Books you finished in ${y}, most recent first`,finishedIn(y)):''}${yybSection()}</section>
   <div class="hgrid"><section class="card" data-tour="calendar"><div class="card-h"><span class="ico">${ic('cal')}</span><h2>${hist.mode==='year'?Y:`${MONF[M-1]} ${Y}`}</h2><span class="vseg cal-mode" role="group" aria-label="Calendar view"><button aria-pressed="${hist.mode!=='year'}" data-act="histMode" data-v="month">Month</button><button aria-pressed="${hist.mode==='year'}" data-act="histMode" data-v="year">Year</button></span><span class="cal-nav"><button class="icon-btn" data-act="histM" data-v="${hist.mode==='year'?-12:-1}" aria-label="Previous ${hist.mode==='year'?'year':'month'}">${ic('chevL')}</button><button class="icon-btn" data-act="histM" data-v="${hist.mode==='year'?12:1}" aria-label="Next ${hist.mode==='year'?'year':'month'}" ${(hist.mode==='year'?String(Y)>=t.slice(0,4):m>=t.slice(0,7))?'disabled':''}>${ic('chevR')}</button></span></div>
     ${hist.mode==='year'?yearCal(Y,ratio):`<div class="cal cal-wk">${cells}</div>`}
     <div class="cal-legend xs muted"><span class="lg-scale">Less <i class="lg lv1"></i><i class="lg lv2"></i><i class="lg lv3"></i><i class="lg lv4"></i> More</span><span><i class="lg-ok" aria-hidden="true">✓</i>Goal met</span>${hist.mode==='year'?'':'<span><i class="mk-s"></i>Started</span><span><i class="mk-f"></i>Finished</span>'+(S.sessions.some(x=>isCU(x)&&x.date.slice(0,7)===m)?'<span><i class="mk-c"></i>Catch-up</span>':'')+'<span><i class="mk-n lg-n"></i>Note</span><span><i class="lg rest"></i>Rest day</span>'}</div>
@@ -7982,7 +8005,8 @@ render();window.scrollTo(0,0);break;
     case 'closeAdd':addDlg.close();refreshLib();break;
     case 'yirOpen':yirOpen();break;
     case 'yirClose':document.getElementById('yirDlg')?.close();break;
-    case 'yirUndated':yirShowUndated=!yirShowUndated;yirOpen();if(yirShowUndated)setTimeout(()=>document.getElementById('yirUndated')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);break;
+    case 'yirYear':yirOpen(false,+a.dataset.v);break;
+    case 'yirUndated':yirShowUndated=!yirShowUndated;yirOpen(true);document.querySelector('#yirDlg [data-act=yirUndated]')?.focus({preventScroll:true});if(yirShowUndated)setTimeout(()=>document.getElementById('yirUndated')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);break;
     case 'yirDate':{const id=a.dataset.id;openEdit(id);setTimeout(()=>logForm.querySelector('[name=finDate]')?.focus(),60);break}
     case 'yirBook':document.getElementById('yirDlg')?.close();openTitle(a.dataset.id);break;
     case 'acctOpen':closeMenus();acctOpen();break;
