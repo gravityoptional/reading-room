@@ -6027,9 +6027,11 @@ function givenAwards(){
 }
 /* Challenge results (Nov 23): what a finished or ended challenge achieved, for Past Challenges and Your Year in Books.
    James: readers want to recognize progress, not just counts, so a result says when it was finished and how early. */
-function chResult(c){const p=chProg(c),done=p.t>0&&p.v>=p.t,dd=done?chDoneDate(c):null;
-  let early='';if(dd&&c.end&&dd<c.end){const n=daysBetween(dd,c.end);early=n>=730?`, ${Math.round(n/365.25)} years early`:n>=60?`, ${Math.round(n/30.44)} months early`:n>=28?', a month early':n>=14?`, ${Math.round(n/7)} weeks early`:n>=7?', a week early':n>1?`, ${n} days early`:''}
-  return {done,dd,text:c.mode==='comp'?p.label:`${fmtV(c,p.v)} of ${fmtV(c,p.t)}${unitOf(c,p.t)}${done?' ✓':''}`,when:dd?`finished ${fmtDateY(dd)}${early}`:c.end&&c.end<today()?`ended ${fmtDateY(c.end)}`:''}}
+/* Complete before it began (James's Test Challenge, Dec 16): a list counting books read before its start date reaches its
+   goal the day it starts; "finished Feb 17, 2016, 11 years early" for a 2026 challenge read as a mistake. */
+function chResult(c){const p=chProg(c),done=p.t>0&&p.v>=p.t,dd0=done?chDoneDate(c):null,pre=!!(dd0&&c.start&&dd0<c.start),dd=pre?c.start:dd0;
+  let early='';if(dd&&!pre&&c.end&&dd<c.end){const n=daysBetween(dd,c.end);early=n>=730?`, ${Math.round(n/365.25)} years early`:n>=60?`, ${Math.round(n/30.44)} months early`:n>=28?', a month early':n>=14?`, ${Math.round(n/7)} weeks early`:n>=7?', a week early':n>1?`, ${n} days early`:''}
+  return {done,dd,text:c.mode==='comp'?p.label:`${fmtV(c,p.v)} of ${fmtV(c,p.t)}${unitOf(c,p.t)}${done?' ✓':''}`,when:dd?(pre?`complete from its start, ${fmtDateY(c.start)}`:`finished ${fmtDateY(dd)}${early}`):c.end&&c.end<today()?`ended ${fmtDateY(c.end)}`:''}}
 /* Test site (Nov 23): a challenge repeated by year ("Books in 2026", "Books in 2027") shows its other years on its card:
    "2025: 47 of 50 · 2026: 12 of 12 ✓". Matched by name with the year taken out, and the same type. */
 const chBase=c=>String(c.name||'').replace(/\b(19|20)\d\d\b/g,'').replace(/\s+/g,' ').trim().toLowerCase();
