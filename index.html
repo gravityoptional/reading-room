@@ -388,6 +388,7 @@ textarea.inp{resize:none;min-height:0;overflow-y:hidden;max-height:240px}#bdNote
 main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid var(--primary);border-radius:16px;background:color-mix(in srgb,var(--primary-light) 40%,var(--card))}.fl-in{display:flex;gap:18px;align-items:flex-start}.fl-cover{flex:none}.fl-txt{min-width:0}.fl-h{margin:2px 0 0;font-size:24px}.fl-p{margin:4px 0 12px}.fl-b{margin:0 0 12px}.fl-acts{display:flex;flex-wrap:wrap;gap:8px}.fl-other{padding:8px 0 0}
 @media(max-width:480px){main section.card.fl-card{padding:14px}.fl-in{gap:12px}.fl-cover .cover{width:64px!important}.fl-h{font-size:20px}.fl-acts .btn{flex:1 1 auto}}
 .ch-years{margin-top:4px}.ch-past{margin-top:22px}.ch-past h3.shelf-l{font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--text-2);margin:16px 0 6px;letter-spacing:.02em}.ch-past>summary{cursor:pointer;list-style:none}.ch-past>summary::-webkit-details-marker{display:none}.ch-past-h{display:inline;font-size:20px}.ch-past>summary::after{content:'▸';margin-left:8px;color:var(--text-2)}.ch-past[open]>summary::after{content:'▾'}
+.yir-ch-open{border:0;background:none;padding:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.yir-ch-open:hover{text-decoration-color:currentColor}
 .ch-past-list,.yir-ch{display:grid;gap:0;border-top:1px solid var(--border)}.ch-past-row,.yir-ch-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;color:inherit;width:100%}.ch-past-row:hover{background:var(--surface-alt)}.ch-past-n{display:grid;gap:2px;min-width:0}.ch-past-ok{color:var(--primary);font-weight:600;white-space:nowrap}
 .cw-strip{display:flex;gap:6px;margin:10px 0 4px;align-items:flex-end}.cw-strip .cover{width:30px!important;padding:0}.cw-strip .cover .ct,.cw-strip .cover .ca{display:none}.cw-more{font-size:12px;color:var(--text-2);margin-left:4px}
 .cw-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-top:14px}
@@ -1858,9 +1859,13 @@ S.notifs.forEach(n=>{if(!n.link){n.link=({n1:{type:'lib'},n2:{type:'ch',id:'f1'}
 if(!S.wantSeeded){S.wantSeeded=true;if(!S.books.some(b=>b.status==='want'))S.books.push(...seed().books.filter(b=>b.status==='want'))}
 }
 prepState();
+/* The window on top is the one opened last, whatever its place in the page (Dec 16): Year in Review opens a book or a
+   challenge over itself, and a note or warning put in the last window in page order would sit behind them, out of reach. */
+{let z=0;const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...a){this.dataset.z=++z;return sm.apply(this,a)}}
+const topDlg=()=>[...document.querySelectorAll('dialog[open]')].sort((a,b)=>(+a.dataset.z||0)-(+b.dataset.z||0)).pop()||null;
 function showSaveFailure(){
   document.querySelectorAll('.save-warning').forEach(e=>e.remove());if(!saveFailed)return;
-  const host=[...document.querySelectorAll('dialog[open]')].pop()?.querySelector('.dlg')||document.body;
+  const host=topDlg()?.querySelector('.dlg')||document.body;
   const box=document.createElement('div');box.className='save-warning';box.setAttribute('role','alert');
   /* Load Latest Saved Data always answers (Nov 24): without a downloaded copy it first asks, in place. */
   if(saveConflict&&conflictAsk&&!conflictDownloaded){box.innerHTML='<div><b>Load the latest saved data?</b> Changes in this tab that weren’t saved will be lost. Download them first if you might need them.</div><button type="button" class="btn btn-ghost sm" data-act="downloadConflict">Download My Unsaved Copy</button><button type="button" class="btn btn-ghost sm" data-act="loadLatest">Load Anyway</button>';host.prepend(box);return;}
@@ -2291,7 +2296,7 @@ function yirChallenges(Y){const ys=String(Y),T=today(),list=S.challenges.filter(
   const rows=list.map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).filter(x=>yearOf(x)===ys).sort((a,b)=>(b.r.done-a.r.done)||(a.c.end||'').localeCompare(b.c.end||''));if(!rows.length)return '';
   const nd=rows.filter(x=>x.r.done).length;
   return `<section class="yir-sec"><h3>Your Challenges</h3><p class="small" style="margin:0 0 8px">${nd?`You completed ${nd} of ${rows.length} challenge${rows.length===1?'':'s'}${String(today()).slice(0,4)===ys?' so far':''}.`:`${rows.length} challenge${rows.length===1?'':'s'} ${T.slice(0,4)===ys?'this year':'in '+ys}.`}</p>
-    <div class="yir-ch">${rows.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><b>${esc(c.name)}</b><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}</div></section>`}
+    <div class="yir-ch">${rows.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}</div></section>`}
 function yirData(Y){const ys=String(Y),fin=S.books.filter(b=>b.status==='finished');
   const done=fin.filter(b=>(b.finished||'').startsWith(ys)).sort((a,b)=>a.finished.localeCompare(b.finished));
   const undated=fin.filter(b=>!b.finished).length;
@@ -2349,6 +2354,15 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
   <p class="xs muted" style="margin:16px 0 0">${[d.imported||d.importedSG?`Includes books imported from ${[d.imported?'Goodreads':'',d.importedSG?'StoryGraph':''].filter(Boolean).join(' and ')}.`:'',ud?`<button type="button" class="link-btn sm yir-ud-btn" data-act="yirUndated" aria-expanded="${yirShowUndated}" aria-controls="yirUndated">${ud} finished book${ud===1?' has':'s have'} no finish date</button>, so ${ud===1?'it isn’t':'they aren’t'} counted. <button type="button" class="link-btn sm" data-act="datesOpen" data-v="yir">Add Dates</button>`:''].filter(Boolean).join(' ')}</p>
   ${ud&&yirShowUndated?`<div class="yir-ud" id="yirUndated">${d.undatedList.map(b=>{const t=titleById(b.titleId)||b;return `<div class="yir-ud-row">${openCover(b.titleId,t,34)}${titleById(b.titleId)?`<button type="button" class="small yir-ud-t t-open" data-act="openTitle" data-id="${b.titleId}"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></button>`:`<span class="small yir-ud-t"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></span>`}<button type="button" class="btn btn-ghost sm" data-act="datesOne" data-id="${b.titleId}">Add the Date</button></div>`}).join('')}</div>`:''}</div>`;
   if(!dl.open)dl.showModal();if(!keep)setTimeout(()=>dl.querySelector('[data-act=yirClose]')?.focus(),40)}
+/* A challenge or battle named in a post opens it (Dec 16, James: "Build clickable challenges on Beta."). My own posts keep a
+   challenge's id; the live site's posts from others carry only the name, so a visible one with that name stands in (the one
+   running when it was posted, if there are several). */
+function actNamed(L,a){if(!L.length)return null;if(L.length===1)return L[0];const d=new Date(a.ts).toISOString().slice(0,10);
+  return L.find(x=>(x.start||x.readStart||'')<=d&&(!(x.end||x.event)||(x.end||x.event)>=d))||L[L.length-1]}
+function actCh(a){if(!a.book)return null;const cat=ACT_CAT[a.kind];
+  if(cat==='challenges'){const c=(a.ch&&S.challenges.find(x=>x.id===a.ch))||actNamed(S.challenges.filter(x=>x.mode!=='personal'&&x.name===a.book&&canSeeCh(x)),a);return c&&canSeeCh(c)?{act:'openCh',id:c.id}:null}
+  if(cat==='battle'){const b=actNamed((S.battles||[]).filter(x=>x.name===a.book),a);return b?{act:'openBattle',id:b.id}:null}
+  return null}
 const actTitle=a=>a.titleId?titleById(a.titleId):a.book?(ts=>ts.length===1?ts[0]:null)(S.titles.filter(x=>x.title===a.book)):null;   // the book a post is about
 function activityCard(){
   const hide=S.settings.hideAct||[];
@@ -2361,7 +2375,7 @@ function activityCard(){
     const txt=a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:actTxt(a.text,mine);
     const counts=a.noReact?'':REACTS.map(([k,e,l])=>{const n=Object.values(a.r).filter(v=>v===k).length;const on=a.r.me===k;
       return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('');
-    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?(t=>t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
+    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?((o,t)=>o?` <button type="button" class="act-book" data-act="${o.act}" data-id="${o.id}"><em>${esc(a.book)}</em></button>`:t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actCh(a),actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
   }).join(''):`<div class="empty">${ic('users')}<h3>${hide.length?'Nothing to Show':'No Group Activity Yet'}</h3><p>${hide.length?'You’ve hidden some kinds of activity. Choose What Shows to bring them back.':'Group members who share their reading will show up here.'}</p></div>`;
   const filt=actOpen?`<div class="act-f"><div class="xs muted">Show activity about:</div><div class="chips">${ACT_LBL.map(([k,l])=>`<button class="tab sm" aria-pressed="${!hide.includes(k)}" data-act="actCat" data-v="${k}">${l}</button>`).join('')}</div></div>`:'';
   const note=S.settings.share?'':`<div class="privacy-note"><span>${ic('lock')} Your activity is private, so your group doesn’t see it here.</span><button data-act="share">Share with My Groups</button></div>`;
@@ -6555,7 +6569,7 @@ function saveCf(){
   const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:cf.dupTpl?{tpl:cf.dupTpl}:{})};
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
   S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):0,qd=c.type==='list'&&cf.toQueue?listToQueue(listOrder(c)):null;
-  if(c.mode!=='personal'){if(c.inviteOnly)post('invite',`invited ${c.invited.map(nameOf).join(' and ')} to a challenge:`,c.name,null,c.id);else post('challenge','started a group challenge:',c.name)}
+  if(c.mode!=='personal'){if(c.inviteOnly)post('invite',`invited ${c.invited.map(nameOf).join(' and ')} to a challenge:`,c.name,null,c.id);else post('challenge','started a group challenge:',c.name,null,c.id)}
   chTab=c.mode==='personal'?'mine':'family';save();chDlg.close();view='challenges';render();toast(`Created ${c.name}.`,null,[c.inviteOnly?`Invitations sent to ${c.invited.map(nameOf).join(' and ')}.`:c.mode!=='personal'?`Everyone in ${GN()} was notified.`:'',tbrSaid(tbrN),qd?listQueueSaid(qd):''].filter(Boolean).join(' '));
 }
 /* battles */
@@ -7542,7 +7556,7 @@ let extraSub='';
 function toast(m,undo,sub,cele,extra){if(saveFailed){showSaveFailure();return;}if(extraSub){sub=sub?`${sub} ${extraSub}`:extraSub;extraSub=''}const t=document.getElementById('toast');
   // While a window is open, the browser blocks taps and clicks on everything outside it, so the message goes inside
   // that window, where its Undo still works.
-  const host=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(t.parentNode!==host){hideT(t);host.appendChild(t)}
+  const host=topDlg()||document.body;if(t.parentNode!==host){hideT(t);host.appendChild(t)}
   t.classList.toggle('cele',!!cele);t.innerHTML=`<span><span class="t-main">${esc(m)}</span>${sub?`<span class="t-sub">${esc(sub)}</span>`:''}</span>${extra?`<button class="toast-undo" data-act="${extra.act}">${esc(extra.label)}</button>`:''}${undo?'<button class="toast-undo" data-act="undo">Undo</button>':''}`;undoFn=undo||null;showT(t);clearTimeout(toastT);toastT=setTimeout(()=>{hideT(t);undoFn=null},extra?9000:undo?6000:sub?4500:2800)}
 /* ---------- 3m. Preview What My Group Sees ----------
    On the live site the database answers as another member of the group would see you (its real access rules); here,
@@ -8014,7 +8028,8 @@ render();window.scrollTo(0,0);break;
     case 'yirYear':yirOpen(false,+a.dataset.v);break;
     case 'yirUndated':yirShowUndated=!yirShowUndated;yirOpen(true);document.querySelector('#yirDlg [data-act=yirUndated]')?.focus({preventScroll:true});if(yirShowUndated)setTimeout(()=>document.getElementById('yirUndated')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);break;
     case 'yirDate':{const id=a.dataset.id;openEdit(id);setTimeout(()=>logForm.querySelector('[name=finDate]')?.focus(),60);break}
-    case 'yirBook':document.getElementById('yirDlg')?.close();openTitle(a.dataset.id);break;
+    case 'yirBook':openTitle(a.dataset.id);break;   /* on top of the review: Close comes back to it (Dec 16) */
+    case 'yirCh':openCh(a.dataset.id);break;
     case 'acctOpen':closeMenus();acctOpen();break;
     case 'acctClose':document.getElementById('acctDlg')?.close();break;
     case 'acctColor':acct.color=a.dataset.v;acctPic();break;
