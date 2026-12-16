@@ -2283,10 +2283,14 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 function yirYear(){const t=today(),y=+t.slice(0,4),md=t.slice(5);return md>='12-15'?y:md<='01-31'?y-1:null}
 const yirOpenYear=()=>yirYear()??(NEXT?+today().slice(0,4):null);
 /* Your Year in Books: the year's challenges and how each went (Nov 23). */
-function yirChallenges(Y){const ys=String(Y),list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=ys+'-12-31'&&(c.end||'9999')>=ys+'-01-01');if(!list.length)return '';
-  const rows=list.map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).sort((a,b)=>(b.r.done-a.r.done)||(a.c.end||'').localeCompare(b.c.end||''));
+/* Each challenge belongs to one year's review (James, Dec 16: "Build Both on Beta"): the year it was finished (not before it
+   started; a group goal that's over, the year it ended), or the year it ended unfinished; one still running belongs to this
+   year. A challenge finished in 2016 but dated through 2026 listed among 2026's, "129 months early". */
+function yirChallenges(Y){const ys=String(Y),T=today(),list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=ys+'-12-31'&&(c.end||'9999')>=ys+'-01-01');if(!list.length)return '';
+  const yearOf=({c,r,k})=>{if(r.done){let d=r.dd||T;if(c.mode==='coop'&&c.end&&c.end<T)d=c.end;if(c.start&&d<c.start)d=c.start;return d.slice(0,4)}return k==='ended'&&c.end?c.end.slice(0,4):T.slice(0,4)};
+  const rows=list.map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).filter(x=>yearOf(x)===ys).sort((a,b)=>(b.r.done-a.r.done)||(a.c.end||'').localeCompare(b.c.end||''));if(!rows.length)return '';
   const nd=rows.filter(x=>x.r.done).length;
-  return `<section class="yir-sec"><h3>Your Challenges</h3><p class="small" style="margin:0 0 8px">${nd?`You completed ${nd} of ${rows.length} challenge${rows.length===1?'':'s'}${String(today()).slice(0,4)===ys?' so far':''}.`:`${rows.length} challenge${rows.length===1?'':'s'} this year.`}</p>
+  return `<section class="yir-sec"><h3>Your Challenges</h3><p class="small" style="margin:0 0 8px">${nd?`You completed ${nd} of ${rows.length} challenge${rows.length===1?'':'s'}${String(today()).slice(0,4)===ys?' so far':''}.`:`${rows.length} challenge${rows.length===1?'':'s'} ${T.slice(0,4)===ys?'this year':'in '+ys}.`}</p>
     <div class="yir-ch">${rows.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><b>${esc(c.name)}</b><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}</div></section>`}
 function yirData(Y){const ys=String(Y),fin=S.books.filter(b=>b.status==='finished');
   const done=fin.filter(b=>(b.finished||'').startsWith(ys)).sort((a,b)=>a.finished.localeCompare(b.finished));
@@ -2325,7 +2329,7 @@ let yybOpen=false;
 function yybSection(){const L=yybYears();if(!L.length)return '';const top=L.slice(0,5),rest=L.slice(5),dec={};rest.forEach(x=>{const d=Math.floor(x.y/10)*10;(dec[d]=dec[d]||[]).push(x)});
   const btn=(x,cls)=>`<button type="button" class="${cls}" data-act="yirYear" data-v="${x.y}">${x.y} <span class="muted">(${x.n}<span class="sr-only"> book${x.n===1?'':'s'}</span>)</span></button>`;
   return `<div class="yyb"><h3 class="yyb-h">Your Years in Books</h3><div class="yyb-top">${top.map(x=>btn(x,'btn btn-ghost sm')).join('')}</div>
-    ${rest.length?`<details class="yyb-more" ${yybOpen?'open':''}><summary><span class="small"><b>Earlier Years</b> <span class="muted">(${rest.length})</span></span>${ic('chev')}</summary><div class="yyb-dec">${Object.keys(dec).map(Number).sort((a,b)=>b-a).map(d=>`<div class="yyb-row"><span class="small yyb-d">${d}s</span><span class="yyb-ys">${dec[d].map(x=>btn(x,'link-btn sm')).join('<span class="muted" aria-hidden="true"> · </span>')}</span></div>`).join('')}</div></details>`:''}</div>`}
+    ${rest.length?`<details class="yyb-more" ${yybOpen?'open':''}><summary><span class="small"><b>Earlier Years</b> <span class="muted">${rest.length>1?`${rest.at(-1).y}–${rest[0].y}`:rest[0].y}</span></span>${ic('chev')}</summary><div class="yyb-dec">${Object.keys(dec).map(Number).sort((a,b)=>b-a).map(d=>`<div class="yyb-row"><span class="small yyb-d">${d}s</span><span class="yyb-ys">${dec[d].map(x=>btn(x,'link-btn sm')).join('<span class="muted" aria-hidden="true"> · </span>')}</span></div>`).join('')}</div></details>`:''}</div>`}
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.yyb-more'))yybOpen=e.target.open},true);
 /* Finished books with no finish date (Nov 10, James): the footnote opens a list, each with Add the Date (Edit Reading). */
 let yirShowUndated=false,yirShown=null;
@@ -6024,8 +6028,8 @@ function givenAwards(){
 /* Challenge results (Nov 23): what a finished or ended challenge achieved, for Past Challenges and Your Year in Books.
    James: readers want to recognize progress, not just counts, so a result says when it was finished and how early. */
 function chResult(c){const p=chProg(c),done=p.t>0&&p.v>=p.t,dd=done?chDoneDate(c):null;
-  let early='';if(dd&&c.end&&dd<c.end){const n=daysBetween(dd,c.end);early=n>=60?`, ${Math.round(n/30.44)} months early`:n>=28?', a month early':n>=14?`, ${Math.round(n/7)} weeks early`:n>=7?', a week early':n>1?`, ${n} days early`:''}
-  return {done,text:c.mode==='comp'?p.label:`${fmtV(c,p.v)} of ${fmtV(c,p.t)}${unitOf(c,p.t)}${done?' ✓':''}`,when:dd?`finished ${fmtDateY(dd)}${early}`:c.end&&c.end<today()?`ended ${fmtDateY(c.end)}`:''}}
+  let early='';if(dd&&c.end&&dd<c.end){const n=daysBetween(dd,c.end);early=n>=730?`, ${Math.round(n/365.25)} years early`:n>=60?`, ${Math.round(n/30.44)} months early`:n>=28?', a month early':n>=14?`, ${Math.round(n/7)} weeks early`:n>=7?', a week early':n>1?`, ${n} days early`:''}
+  return {done,dd,text:c.mode==='comp'?p.label:`${fmtV(c,p.v)} of ${fmtV(c,p.t)}${unitOf(c,p.t)}${done?' ✓':''}`,when:dd?`finished ${fmtDateY(dd)}${early}`:c.end&&c.end<today()?`ended ${fmtDateY(c.end)}`:''}}
 /* Test site (Nov 23): a challenge repeated by year ("Books in 2026", "Books in 2027") shows its other years on its card:
    "2025: 47 of 50 · 2026: 12 of 12 ✓". Matched by name with the year taken out, and the same type. */
 const chBase=c=>String(c.name||'').replace(/\b(19|20)\d\d\b/g,'').replace(/\s+/g,' ').trim().toLowerCase();
