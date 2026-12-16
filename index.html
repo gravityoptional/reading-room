@@ -1900,7 +1900,7 @@ function simActivity(){
 }
 /* Lookups that sometimes hiccup (Google Books, Wikidata): one quiet second try after a short pause. */
 async function fetchRetry(u,o){for(let i=0;;i++){try{const r=await fetch(u,o);if(i||r.ok||!(r.status===429||r.status>=500))return r}catch(e){if(i||e.name==='AbortError'||e.name==='TimeoutError')throw e}await new Promise(r=>setTimeout(r,700))}}
-function post(kind,text,bk,extra,ch,titleId){if(!S.settings.share)return;S.activity.push({id:uid(),who:'me',kind,text,book:bk||undefined,titleId:titleId||undefined,extra:extra||undefined,ch:ch||undefined,ts:Date.now(),r:{}})}
+function post(kind,text,bk,extra,ch,titleId){if(!S.settings.share)return;if(ch){const c=S.challenges.find(x=>x.id===ch);if(c&&c.mode!=='personal'&&c.inviteOnly)return}   /* reader trial H2: only the people invited see it */S.activity.push({id:uid(),who:'me',kind,text,book:bk||undefined,titleId:titleId||undefined,extra:extra||undefined,ch:ch||undefined,ts:Date.now(),r:{}})}
 function postBook(kind,text,b,extra){const titleId=b.titleId||b.id;post(kind,text,b.title,extra,null,titleId)}
 /* Earned achievements, finished challenges, records and battle posts are worked out just after the screen updates, not
    inside the tap (Dec 9: Save in Log Reading was the slowest tap on the live site). They only post to Group Activity,
@@ -5415,7 +5415,7 @@ function openSess(id){
   sessForm.innerHTML=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="seTitle">Edit Session</h2><div class="small muted">${esc(b?b.title:'')}</div></div><button type="button" class="icon-btn x" data-act="closeSess" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><div class="f3"><label class="f">${audio?'Start':pc?'Start %':'Start Page'}<input class="inp" name="start" value="${v(x.start)}" inputmode="${audio?'text':'numeric'}" placeholder="${audio?'h:mm':''}"></label><label class="f">${audio?'End':pc?'End %':'End Page'}<input class="inp" name="end" value="${v(x.end)}" inputmode="${audio?'text':'numeric'}" placeholder="${audio?'h:mm':''}"></label><label class="f">Minutes<input class="inp" name="minutes" value="${x.minutes??''}" inputmode="text" placeholder="1:30" aria-describedby="seMinHint"><span class="xs muted min-hint" id="seMinHint" aria-live="polite">${x.minutes?`= ${fmtMin(x.minutes)}`:''}</span></label></div>
   ${x.start==null&&x.pages?`<label class="f">Pages Read<input class="inp" name="pagesOnly" value="${x.pages}" inputmode="numeric"></label>`:''}
-  ${isCU(x)?`<div class="f2"><label class="f">From<input class="inp" type="date" name="from" value="${x.from}" max="${today()}"></label><label class="f">To<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label></div><span class="xs muted">Catch-up reading counts toward totals and challenges, but not streaks or daily goals.</span>`:`<label class="f">Date<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label>`}
+  ${isCU(x)?`<div class="f2"><label class="f">From<input class="inp" type="date" name="from" value="${x.from}" max="${today()}"></label><label class="f">To<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label></div><span class="xs muted">Catch-up reading counts toward totals and challenges, but not streaks, daily goals or reading days.</span>`:`<label class="f">Date<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label>`}
   <div class="se-start" hidden><span class="xs muted se-start-say" aria-live="polite"></span><label class="chk"><input type="checkbox" name="moveStart" checked> <span class="se-start-l"></span></label></div>
   <label class="f"><span>Note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" name="note" rows="2" maxlength="200" data-count="200" aria-describedby="sessNoteCount">${esc(x.note||'')}</textarea>${charCount('sessNoteCount',(x.note||'').length,200)}</label>
   <div class="err" id="seErr" role="alert"></div>
@@ -5589,7 +5589,7 @@ function contrib0(c){
       const dates={};S.sessions.forEach(x=>{if(x.date>T||isCU(x))return;const a=sesAuto(x),m=has(I.days,x.date);if(a||m){const d=dates[x.date]||(dates[x.date]={auto:false,man:m,books:new Set()});if(a)d.auto=true;d.books.add(book(x.bookId)?.title||'')}});
       Object.entries(dates).forEach(([d,o])=>{if(c.type==='goaldays'&&!goalState(d).met)return;items.push({kind:'days',key:d,auto:o.auto&&!o.man,removed:has(X.days,d),date:d,label:fmtDateY(d),sub:esc([...o.books].filter(Boolean).join(', ')),amt:1})});
     }else S.sessions.forEach(x=>{if(x.date>T)return;const a=sesAuto(x),m=has(I.sessions,x.id);if(!a&&!m)return;const b=book(x.bookId);
-      const amt=c.type==='pages'?(x.pages||0):(x.minutes||(S.settings.estimate?x.est||0:0));
+      const amt=c.type==='pages'?(x.pages||0):(x.minutes||(S.settings.estimate?x.est||0:0));if(a&&!m&&!amt)return;   /* reader trial G3: 22 minutes listed under counted pages */
       items.push({kind:'sessions',key:x.id,auto:a&&!m,removed:has(X.sessions,x.id),date:x.date,label:b?b.title:'Reading session',sub:`${fmtDateY(x.date)} · ${x.pages?`${x.pages} pages`:''}${x.pages&&(x.minutes||x.est)?' · ':''}${x.minutes?fmtMin(x.minutes):x.est?`~${fmtMin(x.est)} estimated`:''}`,amt,est:!x.minutes&&x.est&&S.settings.estimate?x.est:0})});
   }
   items.sort((a,b)=>b.date.localeCompare(a.date));
@@ -5739,7 +5739,9 @@ function repeatDemos(){if(!BETA||S.repeatSeeded||!S.members?.josh)return;S.repea
   const mk=(y,target)=>({id:'pr'+y+uid(),name:`Books in ${y}`,desc:'Repeating challenge example (test site).',mode:'personal',type:'books',target,start:`${y}-01-01`,end:`${y}-12-31`,creator:'me',participants:['me']});
   const fin=y=>S.books.filter(b=>b.status==='finished'&&(b.finished||'').startsWith(String(y))).length;
   const have=y=>S.challenges.some(c=>c.type==='books'&&new RegExp('^books in '+y+'$','i').test((c.name||'').trim()));
-  [[2024,Math.max(1,fin(2024)-1)],[2025,fin(2025)+3],[2026,Math.max(1,fin(2026))],[2027,30]].forEach(([y,t])=>{if(!have(y))S.challenges.push(mk(y,t))});save()}
+  [[2024,Math.max(1,fin(2024)-1)],[2025,fin(2025)+3],[2026,Math.max(1,fin(2026))]].forEach(([y,t])=>{if(!have(y))S.challenges.push(mk(y,t))});save()}
+/* The demo's 2027 entry made Books This Year say "You have one" before anyone had set up 2027 (Dec 16): take it back where it's untouched. */
+if(BETA&&!S.demo27Gone){S.demo27Gone=true;S.challenges=(S.challenges||[]).filter(c=>!(/^pr2027/.test(c.id)&&c.desc==='Repeating challenge example (test site).'&&!c.inc&&!c.exc));try{save()}catch(e){}}
 try{repeatDemos()}catch(e){}
 /* Test site only (Nov 24): Reading Days and Goal Days examples. Each starts at the sample family's recent reading and
    ends a week from today, with a target chosen to show each case: days to spare, every day needed, out of reach. */
@@ -6252,7 +6254,7 @@ function cbPicker(c,q){
   q=(q||'').trim().toLowerCase();const C=contrib(c),counted=new Set(C.items.map(i=>i.key)),T=today();let rows=[];
   if(c.type==='books'||c.type==='list')rows=S.books.filter(b=>b.status==='finished'&&!counted.has(b.id)&&(c.type!=='list'||c.titleIds.includes(b.titleId))).sort((a,b)=>(b.finished||'').localeCompare(a.finished||'')).map(b=>({k:'books',id:b.id,t:b.title,sub:`${b.author}${b.finished?` · Finished ${fmtDateY(b.finished)}`:' · Finished, date unknown'}`,tid:b.titleId}));
   else if(c.type==='days'){const ds={};S.sessions.forEach(x=>{if(x.date<=T&&!isCU(x)&&!counted.has(x.date))(ds[x.date]=ds[x.date]||new Set()).add(book(x.bookId)?.title||'')});rows=Object.keys(ds).sort().reverse().map(d=>({k:'days',id:d,t:fmtDateY(d),sub:[...ds[d]].join(', ')}))}
-  else rows=S.sessions.filter(x=>x.date<=T&&!counted.has(x.id)).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({k:'sessions',id:x.id,t:book(x.bookId)?.title||'Reading session',sub:`${isCU(x)?`Catch-up, ${fmtRange(x.from,x.date)}`:fmtDateY(x.date)} · ${x.pages?x.pages+' pages':''}${x.pages&&x.minutes?' · ':''}${x.minutes?fmtMin(x.minutes):''}`}));
+  else rows=S.sessions.filter(x=>x.date<=T&&!counted.has(x.id)&&(c.type==='pages'?x.pages>0:(x.minutes>0||(S.settings.estimate&&x.est>0)))).sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({k:'sessions',id:x.id,t:book(x.bookId)?.title||'Reading session',sub:`${isCU(x)?`Catch-up, ${fmtRange(x.from,x.date)}`:fmtDateY(x.date)} · ${x.pages?x.pages+' pages':''}${x.pages&&x.minutes?' · ':''}${x.minutes?fmtMin(x.minutes):''}`}));
   rows=rows.filter(r=>!q||(r.t+' '+r.sub).toLowerCase().includes(q));
   return rows.length?rows.slice(0,60).map(r=>`<div class="b-row">${r.tid?openCover(r.tid,titleById(r.tid)):`<span class="chc-ic sm">${ic(r.k==='days'?'cal':'book')}</span>`}<div class="cp-main">${r.tid?openName(r.tid,r.t,esc(r.sub)):`<div class="small"><b>${esc(r.t)}</b></div><div class="xs muted">${esc(r.sub)}</div>`}</div><button class="btn btn-ghost sm" data-act="cbInc" data-k="${r.k}" data-id="${r.id}">${ic('plus')}Add</button></div>`).join('')+(rows.length>60?`<p class="xs muted">Showing 60 of ${rows.length}. Search to narrow it down.</p>`:'')
     :`<p class="small muted">${q?'No matches.':'Everything eligible is already counted.'}</p>`;
@@ -6309,6 +6311,10 @@ function bookChip(id){const r=myReading(id);if(!r)return `<button class="btn btn
 const lastOfMonth=m=>addDays(addDays(m+'-01',32).slice(0,7)+'-01',-1);
 function dupPlan(name,start,end){
   const t=today(),re=new RegExp(`\\b(${MONF.join('|')})\\b`);let n=name,changed=false,ns=t,ne=null;
+  /* A whole calendar year plans the next one (or this year, for an older one), title and dates agreeing (reader trial G2, Dec 16:
+     "Two Books Published in 2027" duplicated as "…2028" running Dec 16 to Dec 15, From Year 2027). */
+  if(start&&end&&start.slice(5)==='01-01'&&end===start.slice(0,4)+'-12-31'){const sy=+start.slice(0,4);let y=sy+1;while(`${y}-12-31`<t)y++;
+    const n2=name.replace(new RegExp(`\\b${sy}\\b`,'g'),String(y));return {name:n2,start:`${y}-01-01`,end:`${y}-12-31`,sel:n2===name,yearShift:y-sy}}
   const whole=start&&end&&start.slice(8)==='01'&&end===lastOfMonth(start.slice(0,7));
   let tm=null;if(whole){tm=addDays(lastOfMonth(start.slice(0,7)),1).slice(0,7);if(lastOfMonth(tm)<t)tm=t.slice(0,7);ns=tm+'-01'<t?t:tm+'-01';ne=lastOfMonth(tm)}
   else if(start&&end)ne=addDays(t,daysBetween(start,end));
@@ -6317,13 +6323,20 @@ function dupPlan(name,start,end){
     const yr=tm?tm.slice(0,4):null;n=n.replace(/\b(19|20)\d\d\b/g,y=>yr||(to<from?String(+y+1):y))}
   else if(/\b(19|20)\d\d\b/.test(n)){n=n.replace(/\b(19|20)\d\d\b/g,y=>String(+y+1));changed=true}
   return {name:n,start:ns,end:ne,sel:!changed}}
+/* Summer Reading and Holiday Break made from their templates duplicate to the next summer or break (reader trial G2). */
+function tplDupPlan(c){const t=c&&TPL_BY[c.tpl];if(!t||!['summer','holiday'].includes(t.when)||!tplStill(c))return null;
+  const per=y=>t.when==='summer'?{start:`${y}-06-01`,end:`${y}-08-31`,name:t.name(y)}:{start:`${y}-12-20`,end:`${y+1}-01-05`,name:t.name(`${y}–${String(y+1).slice(2)}`)};
+  const sy=+c.start.slice(0,4),src=per(sy);let y=sy+1;while(per(y).end<today())y++;const v=per(y),name=c.name===src.name?v.name:c.name.replace(new RegExp(`\\b${sy}\\b`,'g'),String(y));
+  return {name,start:v.start,end:v.end,sel:name===c.name,yearShift:y-sy}}
 function openChForm(id,mode,copy){
   cfTpl={pick:null,browse:false,have:null,y:0};
   const c=id?S.challenges.find(x=>x.id===id):null;
   cf=c?{who:c.inviteOnly?'invite':'all',invite:[...(c.invited||[])],id:c.id,mode:c.mode,type:c.type,titleIds:[...listOrder(c)],ordered:!!c.ordered,name:c.name,desc:c.desc||'',target:c.type==='minutes'?Math.round(c.target/60):c.target,start:c.start||'',end:c.end||'',q:'',countPrior:!!c.countPrior,rule:c.rule||'all',ruleVal:c.ruleVal||''}
     :{who:'all',invite:[],id:null,dup:false,mode:mode||'personal',type:mode==='comp'?'days':'books',titleIds:[],ordered:false,name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''};
   let sel=false;
-  if(copy){const d=dupPlan(c.name,c.start,c.end);cf.id=null;cf.dup=true;cf.name=d.name;cf.start=d.start;cf.end=d.end||'';sel=d.sel;
+  if(copy){const d=tplDupPlan(c)||dupPlan(c.name,c.start,c.end);cf.id=null;cf.dup=true;cf.name=d.name;cf.start=d.start;cf.end=d.end||'';sel=d.sel;cf.dupTpl=c.tpl;
+    if(d.yearShift&&cf.rule==='pub'&&String(cf.ruleVal)===String(c.start||'').slice(0,4))cf.ruleVal=String(+cf.ruleVal+d.yearShift);
+    if(c.type==='days'&&c.start&&c.end&&+c.target===daysBetween(c.start,c.end)+1&&cf.start&&cf.end)cf.target=daysBetween(cf.start,cf.end)+1;   /* every day stays every day */
     if(c.mode!=='personal'&&c.inviteOnly)cf.invite=[...new Set([c.creator,...(c.invited||[]),...(c.participants||[])])].filter(w=>w&&w!=='me'&&S.members[w])}
   chMode='form';renderChForm();if(!chDlg.open)chDlg.showModal();setTimeout(()=>{const n=document.getElementById('cfName');n?.focus();if(sel)n?.select()},30);
 }
@@ -6350,7 +6363,7 @@ function renderChForm(){
     ${tp?tplFold(typeL,CT[cf.type].l,typeH):`<div><span class="fl">${typeL}</span>${typeH}</div>`}
     <label class="f">Title<input class="inp" id="cfName" value="${esc(cf.name)}" maxlength="80" autocomplete="off"></label>
     ${tp&&!cf.desc.trim()?tplFold('Add a Description','',descH):descH}
-    ${cf.mode!=='comp'&&cf.type!=='list'?`<label class="f">Goal (${unit})<input class="inp" id="cfTarget" inputmode="numeric" value="${esc(cf.target)}"></label>`:''}
+    ${cf.mode!=='comp'&&cf.type!=='list'?`<label class="f">Goal (${unit})<input class="inp" id="cfTarget" inputmode="numeric" value="${esc(cf.target)}" aria-describedby="cfTargetNote"><span class="xs cf-warn" id="cfTargetNote" aria-live="polite">${cfTargetNote()}</span></label>`:''}
     ${listPick}
     ${cf.mode!=='comp'&&cf.type!=='list'?`<div class="f"><label class="fl" for="cfRule" style="margin:0">Count Automatically</label><select class="inp" id="cfRule" data-cfrule>${[['all',{books:'All books I finish',pages:'Pages from all my reading',minutes:'Minutes from all my reading',days:'Every day I read',goaldays:'Every day I meet my daily goal'}[cf.type]],...(cf.type==='goaldays'?[]:[['author','Only books by an author'],['genre','Only books in a genre']]),...(cf.type==='books'?[['pub','Only books first published in…']]:[]),['none','Nothing. I’ll add progress myself.']].map(([v,l])=>`<option value="${v}" ${cf.rule===v?'selected':''}>${l}</option>`).join('')}</select>
       ${cf.rule==='pub'&&cf.type==='books'?(()=>{const [a,b]=pubRange(cf.ruleVal),has=!!String(cf.ruleVal||'').match(/^\d/);return `<div class="f2"><label class="f"><span>From Year</span><input class="inp" id="cfPubFrom" inputmode="numeric" maxlength="4" placeholder="2008" value="${has?a:''}"></label><label class="f"><span>To Year <span class="sub">(optional)</span></span><input class="inp" id="cfPubTo" inputmode="numeric" maxlength="4" placeholder="Same year" value="${has&&b!==a?b:''}"></label></div>`})():''}
@@ -6365,6 +6378,13 @@ function renderChForm(){
     <div class="dlg-f"><button class="btn btn-ghost" data-act="closeCh">Cancel</button><button class="btn btn-primary" data-act="cfSave">${cf.id?'Save Changes':'Create Challenge'}</button></div>
   </div>`;
 }
+/* A Reading Days or Goal Days goal longer than the challenge (reader trial F2, Dec 16: December took 32): reading counts once a
+   day, so say how many days there are. Not a block: Add Progress can add days from outside the dates. */
+function cfTargetNote(){if(!['days','goaldays'].includes(cf.type)||!cf.start||!cf.end||cf.end<cf.start)return '';const n=daysBetween(cf.start,cf.end)+1,v=String(cf.target).trim();
+  return /^\d+$/.test(v)&&+v>n?`${fmtDate(cf.start)} to ${fmtDate(cf.end)} is ${n} days, so your reading can count on at most ${n}.`:''}
+document.addEventListener('input',e=>{if(chMode!=='form'||!['cfStart','cfEnd','cfTarget'].includes(e.target.id))return;captureCf();
+  const w=document.getElementById('cfTargetNote');if(w)w.textContent=cfTargetNote();
+  if(e.target.id==='cfTarget'){const v=e.target.value.trim();document.querySelectorAll('[data-act=tplTarget]').forEach(b=>b.setAttribute('aria-pressed',String(v!==''&&+v===+b.dataset.v)))}});   /* reader trial F1: 24 stayed picked while 19 was typed */
 /* A start date after books on the list were finished: they won't count unless "Also count books finished before the start date" is on. */
 function cfWarn(){if(cf.mode==='comp'||!cf.start||(cf.type==='list'&&cf.countPrior)||!['list','books'].includes(cf.type))return '';
   const inc=(cf.id&&S.challenges.find(x=>x.id===cf.id)?.inc?.books)||[],early=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished<cf.start&&!inc.includes(b.id)&&(cf.type!=='list'||cf.titleIds.includes(b.titleId)));
@@ -6399,15 +6419,20 @@ function tplVals(t,y){const n=tplNow(),p2=x=>String(x).padStart(2,'0'),last=(yy,
 const tplPer=(t,d)=>t.when==='month'?String(d||'').slice(0,7):String(d||'').slice(0,4);
 // You have one: a challenge made from this template for the same period, or one with its name and dates, or (not for a book
 // list) one with the same type, dates and counting rule; for group templates, any your group can see
+/* Still the template's own challenge: its type, counting rule and whole period (reader trial G4, Dec 16: a challenge
+   edited to February only kept the full-year template saying "You have one"). */
+function tplStill(c){const t=TPL_BY[c.tpl];if(!t||!c.start||c.type!==t.type||(c.rule||'all')!==(t.rule||'all'))return false;const y=+c.start.slice(0,4);
+  if(t.rule==='pub'&&String(c.ruleVal||'')!==String(y))return false;
+  const [s,e]=t.when==='year'?[`${y}-01-01`,`${y}-12-31`]:t.when==='month'?[c.start.slice(0,7)+'-01',lastOfMonth(c.start.slice(0,7))]:t.when==='summer'?[`${y}-06-01`,`${y}-08-31`]:[`${y}-12-20`,`${y+1}-01-05`];
+  return c.start===s&&(c.end||'')===e}
 function tplHave(t,y){const v=tplVals(t,y),per=tplPer(t,v.start),L=S.challenges.filter(c=>c.mode===t.mode&&(c.mode==='personal'?c.creator==='me':canSeeCh(c)));
-  return L.find(c=>c.tpl===t.k&&tplPer(t,c.start)===per)||L.find(c=>c.name===v.name&&c.start===v.start)   // made from it, or with its name, first
+  return L.find(c=>c.tpl===t.k&&tplPer(t,c.start)===per&&tplStill(c))||L.find(c=>c.name===v.name&&c.start===v.start)   // made from it, or with its name, first
     ||(t.type==='list'?null:L.find(c=>c.type===t.type&&(c.start||'')===v.start&&(c.end||'')===v.end&&(c.rule||'all')===(t.rule||'all')&&(t.rule!=='pub'||String(c.ruleVal||'')===String(y))))||null}
-const tplMine=c=>c.mode==='personal'||c.creator==='me'||(c.participants||[]).includes('me');
 const tplName=t=>t.k==='tbr'?`To Be Read (TBR) ${cfTpl.pick==='tbr'&&cfTpl.y?cfTpl.y:tplDefYear(t)}`:t.n;
 function tplFeatured(mode,items){if(mode!=='personal')return items;const n=tplNow();
   return ((n.m===12&&n.d>=20)||n.m===1?['books','tbr']:n.m>=11?['holiday','books']:n.m===5||n.m===6?['summer','everyday']:['books','everyday']).map(k=>TPL_BY[k])}
 function tplTile(t){const h=tplHave(t,tplDefYear(t));
-  return `<button type="button" class="tpl-tile" data-act="tplPick" data-v="${t.k}"><span class="tpl-ic" aria-hidden="true">${ic(CT[t.type].ic)}</span><span><b>${esc(tplName(t))}</b><span class="tpl-note">${h?(tplMine(h)?'You have one':`${esc(GN())} has one`):esc(t.hint)}</span></span></button>`}
+  return `<button type="button" class="tpl-tile" data-act="tplPick" data-v="${t.k}"><span class="tpl-ic" aria-hidden="true">${ic(CT[t.type].ic)}</span><span><b>${esc(tplName(t))}</b><span class="tpl-note">${h?(t.mode==='personal'?'You have one':`${esc(GN())} has one`):esc(t.hint)}</span></span></button>`}
 const tplToRead=()=>{const q=upList().map(b=>b.titleId),rest=S.books.filter(b=>b.status==='want'&&b.titleId&&!q.includes(b.titleId)).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>b.titleId);
   return [...new Set([...q,...rest])].map(titleById).filter(Boolean)};
 function tplExtras(t){const n=tplNow(),out=[];
@@ -6416,8 +6441,8 @@ function tplExtras(t){const n=tplNow(),out=[];
   if(t.k==='tbr'){const L=tplToRead();out.push(`<div class="f"><span class="fl" style="margin:0">From To Read</span>${L.length?`<div class="tpl-books">${L.map(x=>`<label class="tpl-book"><input type="checkbox" data-tplbook="${x.id}" ${cf.titleIds.includes(x.id)?'checked':''}><span><b>${esc(x.title)}</b><span class="xs muted">${esc(x.author)}</span></span></label>`).join('')}</div><span class="xs muted">Your Reading Queue comes first. Search below for any other book.</span>`:'<span class="xs muted">Your To Read list is empty. Add books with the search below.</span>'}</div>`)}
   return out.join('')}
 function tplHaveBox(){const h=cfTpl.have,t=TPL_BY[h.k],c=S.challenges.find(x=>x.id===h.id),n=tplNow();if(!c||!t)return '';
-  const next=t.when==='year'&&n.m===12&&h.y===n.y&&!tplHave(t,n.y+1);
-  return `<div class="tpl-have" role="status"><span><b>${tplMine(c)?'You already have this challenge':`${esc(GN())} already has this challenge`}</b><span class="xs muted">${esc(c.name)}</span></span><span class="tpl-have-b"><button type="button" class="btn btn-ghost sm" data-act="tplView" data-id="${c.id}">View Challenge</button>${next?'<button type="button" class="btn btn-ghost sm" data-act="tplNext">Set Up Next Year</button>':''}<button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>`}
+  const late=n.m===12||(t.k==='tbr'&&n.m===11),other=t.when==='year'&&late?[n.y+1,n.y].find(y=>y!==h.y&&!tplHave(t,y)):undefined;   /* reader trial G1: having 2027 hid 2026 */
+  return `<div class="tpl-have" role="status"><span><b>${t.mode==='personal'?'You already have this challenge':`${esc(GN())} already has this challenge`}</b><span class="xs muted">${esc(c.name)}</span></span><span class="tpl-have-b"><button type="button" class="btn btn-ghost sm" data-act="tplView" data-id="${c.id}">View Challenge</button>${other!==undefined?`<button type="button" class="btn btn-ghost sm" data-act="tplNext" data-y="${other}">${other===n.y+1?'Set Up Next Year':'Set Up This Year'}</button>`:''}<button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>`}
 function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode);if(!items.length)return '';
   const t=cfTpl.pick&&!cfTpl.browse?TPL_BY[cfTpl.pick]:null;
   if(t)return `<section class="tpl-sec" aria-label="Template"><div class="tpl-sel"><span><span class="xs muted">Starting From</span><b>${esc(tplName(t))}</b></span><span class="tpl-sel-b"><button type="button" class="link-btn sm" data-act="tplMore">Change Template</button><button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>${tplExtras(t)}</section>`;
@@ -6498,7 +6523,7 @@ function saveCf(){
   if(cf.mode!=='personal'&&!cf.id&&cf.who==='invite'&&!cf.invite.length)return er('Choose at least one person to invite.');
   const data={name:cf.name.trim(),desc:cf.desc.trim(),type:cf.type,target,titleIds:cf.type==='list'?cf.titleIds:undefined,ordered:cf.type==='list'&&!!cf.ordered||undefined,start:cf.start||null,end:cf.end||null,countPrior:cf.type==='list'&&!!cf.countPrior,rule:cf.type==='list'?'all':cf.rule,ruleVal:cf.ruleVal};
   if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id);Object.assign(ex,data);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):0;save();openCh(cf.id);toast('Challenge updated.',null,tbrSaid(n));return}
-  const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:{})};
+  const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:cf.dupTpl?{tpl:cf.dupTpl}:{})};
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
   S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):0,qd=c.type==='list'&&cf.toQueue?listToQueue(listOrder(c)):null;
   if(c.mode!=='personal'){if(c.inviteOnly)post('invite',`invited ${c.invited.map(nameOf).join(' and ')} to a challenge:`,c.name,null,c.id);else post('challenge','started a group challenge:',c.name)}
@@ -7061,7 +7086,7 @@ logForm.dataset.mode='format';logForm.innerHTML=`<div class="dlg-h"><h2 id="logT
     <div class="xs muted" style="margin-top:-8px" ${!audio&&!isNew&&!isPct(b)?'hidden':''}>${isPct(b)?'Enter the percent your e-reader shows, for example 45. Add minutes for the time you read.':audio?`${hasLen(b)?`Total length ${fmtPos(b.total)}. `:''}Enter positions as h:mm. Add minutes for the time you actually spent listening; otherwise the change in position counts as estimated time.`:(isNew?`${b.pos>0?`Picking up where you left off: the starting page is ${b.pos}, so reading to page ${b.pos+20} counts as 20 pages.`:'New book: the starting page is 0, so reading pages 1–20 counts as 20 pages.'} <span class="one-start-say">Saving starts the book even if you don’t log pages yet.</span>`:`The starting page is where you left off. Enter pages, minutes, or both.`)}</div>
     <details class="rt reading-together"><summary class="link-btn sm">Read with someone?</summary><div class="chips" style="margin-top:8px">${Object.entries(S.members).map(([k,m])=>`<label class="tog"><input type="checkbox" name="with" value="${k}"><span>${esc(m.name)}</span></label>`).join('')}</div><span class="xs muted">Reading aloud or side by side? Everyone you choose gets credit for this session too.</span></details>
     <div class="f lg-when"><div class="f2 cu-dates"><label class="f cu-from" hidden>From<input class="inp" type="date" name="from" max="${today()}"></label><label class="f"><span class="cu-to">Date</span><input class="inp" type="date" name="date" value="${today()}" max="${today()}"></label></div>
-      <label class="chk"><input type="checkbox" name="cu"> Covers more than one day</label><span class="xs muted cu-note" hidden>Counts toward totals and challenges, but not streaks or daily goals.</span></div>
+      <label class="chk"><input type="checkbox" name="cu"> Covers more than one day</label><span class="xs muted cu-note" hidden>Counts toward totals and challenges, but not streaks, daily goals or reading days.</span></div>
     <label class="f"><span>Add a Note <span class="sub">(optional, only you see it)</span></span><textarea class="inp lg-note" name="note" rows="1" maxlength="200" data-count="200" aria-describedby="logNoteCount" placeholder=""></textarea><span class="lg-cnt" hidden>${charCount('logNoteCount',0,200)}</span></label>
     ${S.settings.share?`<label class="chk small ns-chk lg-np"><input type="checkbox" name="noPost" ${noPost(b.titleId)?'checked':''}> <span>Don’t post activity about this book <span class="sub">(your group won’t see it)</span></span></label>`:''}
     <label class="chk small ns-chk lg-ns" hidden><input type="checkbox" name="noSug" ${noSug(b.titleId)?'checked':''}> <span>Leave out of my suggestions <span class="sub">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>
@@ -7679,7 +7704,7 @@ render();window.scrollTo(0,0);break;
     case 'openCh':openCh(a.dataset.id);break;
     case 'closeCh':chDlg.close();break;
     case 'chLog':{chDlg.close();const c=currentSel();if(c)openLog(c.id);else{drawNew();logDlg.showModal()}break}
-    case 'chJoin':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c.participants.includes('me'))c.participants.push('me');if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'challenge',text:(c.inviteOnly&&(c.invited||[]).includes('me'))?'accepted a challenge:':'joined',book:c.name,ch:c.id,ts:Date.now(),r:{}});const tn=c.type==='list'?tbrAdd(c.titleIds||[],c.id):0;save();if(chDlg.open&&chMode==='ch')renderCh();else{const y=window.scrollY;render();window.scrollTo(0,y)}toast(`Joined ${c.name}.`,null,tbrSaid(tn));break}
+    case 'chJoin':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c.participants.includes('me'))c.participants.push('me');if(S.settings.share&&!c.inviteOnly)S.activity.push({id:uid(),who:'me',kind:'challenge',text:'joined',book:c.name,ch:c.id,ts:Date.now(),r:{}});const tn=c.type==='list'?tbrAdd(c.titleIds||[],c.id):0;save();if(chDlg.open&&chMode==='ch')renderCh();else{const y=window.scrollY;render();window.scrollTo(0,y)}toast(`Joined ${c.name}.`,null,tbrSaid(tn));break}
     case 'chLeave':{const snap=snapshot(),c=S.challenges.find(x=>x.id===a.dataset.id);c.participants=c.participants.filter(w=>w!=='me');const nTb=chTbrTakeBack(c);if(window.RR_LEFT)RR_LEFT('challenge',c);save();renderCh();if(nTb)render();toast(`Left ${c.name}${nTb?` and removed the ${nTb===1?'book':nTb+' books'} it added to your To Read`:''}.`,restoreTo(snap));break}   // leaving mirrors joining (James, Nov 27)
     case 'chInv':cv.inv=!cv.inv;renderCh();if(cv.inv)setTimeout(()=>chBody.querySelector('[name=invTo]:not([disabled])')?.focus(),30);break;
     case 'chInvGo':{const c=S.challenges.find(x=>x.id===cv.id),to=invPicked();if(!c)break;if(!to.length){document.getElementById('invErr').textContent='Choose at least one person.';break}
@@ -7710,7 +7735,7 @@ render();window.scrollTo(0,0);break;
     case 'tplMore':captureCf();cfTpl.browse=!cfTpl.browse;cfTpl.have=null;renderChForm();document.querySelector('.tpl-h [data-act=tplMore]')?.focus({preventScroll:true});break;
     case 'tplBlank':captureCf();cfTpl={pick:null,browse:false,have:null,y:0};cfBlank(cf.mode);renderChForm();document.getElementById('cfName')?.focus({preventScroll:true});break;
     case 'tplView':openCh(a.dataset.id);break;
-    case 'tplNext':{const h=cfTpl.have;if(h)tplAttach(TPL_BY[h.k],h.y+1,true);break}
+    case 'tplNext':{const h=cfTpl.have;if(h)tplAttach(TPL_BY[h.k],a.dataset.y?+a.dataset.y:h.y+1,true);break}
     case 'tplTarget':captureCf();cf.target=+a.dataset.v;renderChForm();document.querySelector(`[data-act=tplTarget][data-v="${a.dataset.v}"]`)?.focus({preventScroll:true});break;
     case 'cfAddOL':{const x=cf.ol?.items[+a.dataset.i];if(!x)break;captureCf();const t=olTitleFrom(x);if(!cf.titleIds.includes(t.id))cf.titleIds.push(t.id);save();cfKeepSearch();break}
     case 'cfAdd':captureCf();cf.titleIds.push(a.dataset.id);cfKeepSearch();break;
