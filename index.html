@@ -1985,15 +1985,24 @@ function day(date){
 /* What's left of today's goal: "20 more minutes to reach today's goal." or, with both, "20 minutes or 15 pages to go today." */
 function goalLeft(st){const g=S.settings,m=Math.max(1,Math.ceil(g.goalMinutes-st.mins)),p=Math.max(1,g.goalPages-st.pages),u=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
   return g.goalType==='both'?`${u(m,'minute')} or ${u(p,'page')} to go today.`:g.goalType==='pages'?`${u(p,'more page')} to reach today’s goal.`:`${u(m,'more minute')} to reach today’s goal.`}
+/* Each day keeps the goal it was judged by (reader trial C3; James, Dec 16: "ok fix"). Changing the goal used to
+   rewrite every past checkmark. settings.goalHist holds the goals that came before the current one, oldest first:
+   each covers the days through its `to` date (the first one every day before it as well); days after the last `to`
+   use the current goal. A change counts from the day it's made. */
+const goalNow=()=>{const g=S.settings;return {type:g.goalType,minutes:g.goalMinutes,pages:g.goalPages,estimate:!!g.estimate}};
+function goalFor(date){const h=S.settings.goalHist;if(Array.isArray(h)&&date)for(const e of h)if(e&&date<=e.to)return e;return goalNow()}
+function goalRecord(){const y=addDays(today(),-1),old=goalNow(),h=Array.isArray(S.settings.goalHist)?S.settings.goalHist:(S.settings.goalHist=[]),last=h[h.length-1];
+  if(last&&last.to>=y)return;   /* changed earlier today: yesterday's goal is already kept */
+  h.push({id:'g'+y,to:y,...old})}
 function goalState(date){
-  const d=day(date),g=S.settings;
-  const mins=d.rec+(g.estimate?d.est:0);
-  const mOk=mins>=g.goalMinutes,pOk=d.pages>=g.goalPages;
+  const d=day(date),G=goalFor(date);
+  const mins=d.rec+(G.estimate?d.est:0);
+  const mOk=mins>=G.minutes,pOk=d.pages>=G.pages;
   let met=false,both=false;
-  if(g.goalType==='minutes')met=mOk;
-  else if(g.goalType==='pages')met=pOk;
+  if(G.type==='minutes')met=mOk;
+  else if(G.type==='pages')met=pOk;
   else{met=mOk||pOk;both=mOk&&pOk}
-  return {...d,mins,mOk,pOk,met,both};
+  return {...d,mins,mOk,pOk,met,both,goal:G};
 }
 const weekOf=d=>{const x=new Date(d+'T12:00:00');return addDays(d,-((x.getDay()+6)%7))};
 function streakInfo(){
@@ -2140,6 +2149,7 @@ function bookStats(b){
   else{const own=ss.filter(s=>s.pages>0).map(s=>s.pages),all=S.sessions.filter(s=>s.pages>0&&!isCU(s)).map(s=>s.pages);const use=own.length>=2?own:all;if(use.length)per=use.reduce((a,x)=>a+x,0)/use.length}
   const toGo=per&&left!=null?Math.ceil(left/per):null;
   const started=b.started||ss.map(s=>s.date).sort()[0]||null;
+  /* Finish Around's year goes on the small line under the date: "Jan 7, 2027" in the big type spilled out of a phone's tile (Dec 16). */
   /* Finish Around (James, Nov 18). Early on, the date is "on plan": your daily goal, shared among the books you've
      actually read in the last two weeks in proportion to how much you read each (a newly started book gets an equal
      share). Once a book has 3 reading days and a week since it started, it uses your actual pace with that book. */
@@ -2191,7 +2201,7 @@ function detailPanel(b,list){
       ${audio?stat('Time Left',fmtMin(st.left)):stat('Pages Left',st.left)}
       ${st.mode==='goal'?stat(audio?'Listening Pace':'Page Pace',`${Math.max(1,Math.round(st.daily))}<small class="d-how">${audio?'minutes':'pages'} / day</small>`):stat(audio?'Listening Pace':'Page Pace',st.per?`${Math.round(st.per)}<small class="d-how">${audio?'minutes':'pages'} / session</small>`:'—')}
       ${st.mode==='goal'?stat('Days to Go',`≈ ${st.daysToGo}`):stat('Sessions to Go',st.toGo!=null?`≈ ${st.toGo}`:'—')}
-      ${stat('Finish Around',st.finish?`${fmtDateY(st.finish)}<small class="d-how">${st.mode==='goal'?'at your daily goal':'at your recent pace'}</small>`:'—','accent')}
+      ${stat('Finish Around',st.finish?`${fmtDate(st.finish)}<small class="d-how">${st.finish.slice(0,4)!==today().slice(0,4)?st.finish.slice(0,4)+' · ':''}${st.mode==='goal'?'at your daily goal':'at your recent pace'}</small>`:'—','accent')}
     </div>`:''}
     <div class="d-actions"><button class="btn btn-primary" data-act="log" data-book="${b.id}">${ic('book')}Log Reading</button>${S.timer&&S.timer.bookId===b.id?`<button class="btn btn-ghost" data-act="stopTimer">${ic('clock')}<span data-timer>${fmtClock(tElapsed())}</span></button>`:`<button class="btn btn-ghost" data-act="startTimer" data-book="${b.id}">${ic('play')}Start Timer</button>`}
     </div>
@@ -2746,7 +2756,7 @@ function historyView(){
   const weekCell=ds=>{const mon=addDays(ds,-((new Date(ds+'T12:00').getDay()+6)%7));let mins=0,act=0,pages=0;for(let i=0;i<7;i++){const d=addDays(mon,i);if(d>t)break;const g=goalState(d);mins+=g.mins;pages+=g.pages;if(g.active)act++}
     const perfect=act===7;return `<span class="cal-w ${perfect?'perfect':''}" title="Week of ${fmtDate(mon)}: ${act} of 7 days, ${fmtMin(Math.round(mins))}${pages?`, ${pages} pages`:''}${perfect?' — perfect week':''}">${perfect?'<i aria-hidden="true">★</i>':''}${mins?fmtMin(Math.round(mins)):'—'}</span>`};
   for(let i=0;i<lead;i++)cells+='<span class="cal-d blank"></span>';
-  const G=S.settings,ratio=g=>G.goalType==='pages'?g.pages/G.goalPages:G.goalType==='minutes'?g.mins/G.goalMinutes:Math.max(g.mins/G.goalMinutes,g.pages/G.goalPages);
+  const G=S.settings,ratio=g=>{const q=g.goal||goalNow();return q.type==='pages'?g.pages/q.pages:q.type==='minutes'?g.mins/q.minutes:Math.max(g.mins/q.minutes,g.pages/q.pages)};
   for(let d=1;d<=days;d++){const ds=`${m}-${pad(d)}`,g=goalState(ds),r=!g.active&&rest.has(ds);
     const col=(lead+d-1)%7,endRow=()=>{if(col===6||d===days){for(let k=col+1;k<7;k++)cells+='<span class="cal-d blank"></span>';cells+=weekCell(ds)}};
     if(ds>t){cells+=`<span class="cal-d future">${d}</span>`;endRow();continue}
@@ -5406,12 +5416,19 @@ function openSess(id){
   <div class="form"><div class="f3"><label class="f">${audio?'Start':pc?'Start %':'Start Page'}<input class="inp" name="start" value="${v(x.start)}" inputmode="${audio?'text':'numeric'}" placeholder="${audio?'h:mm':''}"></label><label class="f">${audio?'End':pc?'End %':'End Page'}<input class="inp" name="end" value="${v(x.end)}" inputmode="${audio?'text':'numeric'}" placeholder="${audio?'h:mm':''}"></label><label class="f">Minutes<input class="inp" name="minutes" value="${x.minutes??''}" inputmode="text" placeholder="1:30" aria-describedby="seMinHint"><span class="xs muted min-hint" id="seMinHint" aria-live="polite">${x.minutes?`= ${fmtMin(x.minutes)}`:''}</span></label></div>
   ${x.start==null&&x.pages?`<label class="f">Pages Read<input class="inp" name="pagesOnly" value="${x.pages}" inputmode="numeric"></label>`:''}
   ${isCU(x)?`<div class="f2"><label class="f">From<input class="inp" type="date" name="from" value="${x.from}" max="${today()}"></label><label class="f">To<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label></div><span class="xs muted">Catch-up reading counts toward totals and challenges, but not streaks or daily goals.</span>`:`<label class="f">Date<input class="inp" type="date" name="date" value="${x.date}" max="${today()}"></label>`}
+  <div class="se-start" hidden><span class="xs muted se-start-say" aria-live="polite"></span><label class="chk"><input type="checkbox" name="moveStart" checked> <span class="se-start-l"></span></label></div>
   <label class="f"><span>Note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" name="note" rows="2" maxlength="200" data-count="200" aria-describedby="sessNoteCount">${esc(x.note||'')}</textarea>${charCount('sessNoteCount',(x.note||'').length,200)}</label>
   <div class="err" id="seErr" role="alert"></div>
   <div class="dlg-f" style="justify-content:space-between"><button type="button" class="btn btn-ghost" data-act="sessDel">Delete Session</button><span style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" data-act="cancelSess">Cancel</button><button type="submit" class="btn btn-primary">Save Changes</button></span></div></div>`;
-  draftAttach(sessForm,'sess:'+id,'changes');
+  draftAttach(sessForm,'sess:'+id,'changes');seStartSync();
   sessDlg.showModal();
 }
+/* A session moved before its reading's Started On (reader trial E5): say so, and move Started On too unless unticked. */
+function seStartSync(){const x=S.sessions.find(y=>y.id===sessForm.dataset.id),b=x&&book(x.bookId),box=sessForm.querySelector('.se-start');if(!box)return;
+  const sd=sessForm.querySelector('[name=from]')?.value||sessForm.querySelector('[name=date]')?.value,so=b?.started,show=!!(sd&&so&&sd<so);box.hidden=!show;
+  if(show){box.querySelector('.se-start-say').textContent=`That’s before you started this reading on ${fmtDate(so)}.`;box.querySelector('.se-start-l').textContent=`Change Started On to ${fmtDate(sd)}`}}
+sessForm.addEventListener('input',e=>{if(e.target.name==='date'||e.target.name==='from')seStartSync()});
+sessForm.addEventListener('change',e=>{if(e.target.name==='date'||e.target.name==='from')seStartSync()});
 function ensureProgressBase(b,date){
   if(!b||b.progressBase)return;
   const ranges=S.sessions.filter(x=>x.bookId===b.id&&x.start!=null&&x.end!=null).sort((a,c)=>a.date.localeCompare(c.date));
@@ -5423,7 +5440,7 @@ function syncPos(b){if(!b||!['reading','paused'].includes(b.status))return;ensur
 /* Edit Session shows the same "= 1h 12m" as Log Reading (James, Dec 8). */
 sessForm.addEventListener('input',e=>{if(e.target.name!=='minutes')return;const m=parseMin(e.target.value),h=document.getElementById('seMinHint');if(h)h.textContent=m==null?'':isNaN(m)?'Try 90, 1:30, or 2h 30m':`= ${fmtMin(m)}`});
 sessForm.addEventListener('submit',e=>{
-  e.preventDefault();const x=S.sessions.find(y=>y.id===sessForm.dataset.id),b=book(x.bookId),audio=b?.format==='audio',f=Object.fromEntries(new FormData(sessForm)),er=m=>document.getElementById('seErr').textContent=m;
+  e.preventDefault();const seSnap=snapshot(),x=S.sessions.find(y=>y.id===sessForm.dataset.id),b=book(x.bookId),audio=b?.format==='audio',f=Object.fromEntries(new FormData(sessForm)),er=m=>document.getElementById('seErr').textContent=m;
   const pc=x.unit==='pct',num=v=>String(v??'').trim()===''?null:audio?parsePos(v):pc?pctNum(v):(/^\d+$/.test(String(v).trim())?+v:NaN);
   const st=num(f.start),en=num(f.end),mn=parseMin(f.minutes),po=f.pagesOnly!=null?num(f.pagesOnly):null;
   if([st,en,mn,po].some(n=>Number.isNaN(n)))return er(audio?'Use h:mm for positions and whole numbers for minutes.':'Use whole numbers.');
@@ -5443,7 +5460,9 @@ sessForm.addEventListener('submit',e=>{
   Object.assign(x,{date:f.date,start:st,end:en,pages,minutes:mn,note:f.note||''});
   x.est=null;if(!audio&&pages&&mn==null&&S.settings.estimate){const pc=pace(x.bookId);if(pc)x.est=Math.round(pages/pc)}else if(audio&&en!=null&&mn==null&&S.settings.estimate)x.est=en-st;
   sessPostsSync(x,b,false);
-  sessForm.dataset.done='1';draftClear(sessForm.dataset.dkey);syncPos(b);save();sessDlg.close();render();toast('Session updated.',null,'Goals, streaks, challenges, and records recalculate automatically.');
+  let moved='';{const sd=isCU(x)?x.from:x.date;if(f.moveStart==='on'&&b&&b.started&&sd<b.started){b.started=sd;moved=`Started On is now ${fmtDate(sd)}.`}}
+  sessForm.dataset.done='1';draftClear(sessForm.dataset.dkey);syncPos(b);save();sessDlg.close();render();const seUn=restoreTo(seSnap);
+  toast('Session updated.',()=>{if(seUn()){render();toast('Undone.')}},moved||'Goals, streaks, challenges, and records recalculate automatically.');
 });
 
 /* ---------- up next ---------- */
@@ -6504,7 +6523,7 @@ function renderBattle(){
     else acts=b.winner?`<span class="joined">🏆 Winner: ${esc(nameOf(b.winner))}</span><button class="link-btn" data-act="bWin">Change Winner</button>`:`<button class="btn btn-primary" data-act="bWin">🏆 Record Winner</button>`;
   }else if(!open&&b.winner)acts=`<span class="joined">🏆 Winner: ${esc(nameOf(b.winner))}</span>`;
   if(open){
-    if(me)acts=`${bIsList(b)?'':`<button class="btn btn-primary" data-act="bAdd" aria-expanded="${bv.adding}">${ic('plus')}Add My Book</button>`}<button class="btn btn-ghost" data-act="bLeave">Leave Battle</button>`;
+    if(me)acts=`${bIsList(b)?'':`<button class="btn btn-primary" data-act="bAdd" aria-expanded="${bv.adding}">${ic('plus')}Add My Book</button>`}<button class="btn btn-ghost" data-act="bLeave">Leave Battle</button>${b.moderator?'':`<button class="btn btn-ghost" data-act="bModAsk" aria-expanded="${!!bv.modi}">Moderate Instead</button>`}`;   /* reader trial D1: Moderate was gone once you joined */
     else if(mod)acts=`<span class="joined">${ic('check')}You’re moderating</span><button class="btn btn-ghost" data-act="bUnmod">Step Down</button>`;
     else acts=`<button class="btn btn-primary" data-act="bJoin">${ic('plus')}Join as Reader</button>${b.moderator?'':`<button class="btn btn-ghost" data-act="bMod">Moderate</button>`}`;
     if(!me&&!mod&&(b.invited||[]).includes('me'))acts=`<div class="inv-box"><span class="small"><b>${esc(nameOf(b.invitedBy?.me||bCreator(b)))}</b> invited you to read in this battle.</span><span class="inv-acts">${acts}</span></div>`;
@@ -6520,9 +6539,11 @@ function renderBattle(){
   if(bCreator(b)==='me')acts+=`<button class="btn btn-ghost" data-act="bEdit">${ic('pencil')}Edit</button>`;
   if(bCreator(b)==='me'&&st!=='completed')acts+=`<button class="link-btn" data-act="bDel" aria-expanded="${!!bv.del}">Delete</button>`;
   if(st==='completed')acts+=hiddenB().includes(b.id)?`<button class="link-btn" data-act="bHide" data-v="0">Show in My List</button>`:`<button class="link-btn" data-act="bHide" data-v="1">Hide from My List</button>`;
+  const modAsk=bv.modi&&open&&me&&!b.moderator;if(modAsk)acts=acts.replace(/btn-primary/g,'btn-ghost');   /* the question's answer is the next step */
   const others=[...new Set([...Object.keys(b.readers),b.moderator].filter(w=>w&&w!=='me'))].map(nameOf);
   const againBox=bv.again&&b.round?`<div class="b-confirm" role="alert"><div class="small"><b>Run ${esc(b.name)} again?</b> The rounds, scores${b.winner?' and the winner':''} are cleared${b.round.done?', and readers lose the results':''}. The questions, books and readers stay, and you lock a fresh round.</div><div class="acts"><button class="btn btn-del" data-act="bAgainGo">Clear and Run Again</button><button class="btn btn-ghost" data-act="bAgain">Keep It</button></div></div>`:'';
-  const confirmBox=againBox+(bv.del?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(b.name)}?</b> ${others.length?`${esc(others.length>1?others.slice(0,-1).join(', ')+' and '+others.at(-1):others[0])} ${others.length>1?'have':'has'} joined. Everyone’s picks and the shared book list will be lost.`:'No one else has joined yet. The book list will be lost.'} Reading already logged on these books stays in everyone’s History.</div><div class="acts"><button class="btn btn-del" data-act="bDelGo">Delete Battle</button><button class="btn btn-ghost" data-act="bDel">Keep It</button></div></div>`:'');
+  const modBox=modAsk?`<div class="b-confirm" role="alert"><div class="small"><b>Moderate ${esc(b.name)} instead?</b> You’ll leave the readers${(b.readers.me||[]).length?', and your picks will be removed':''}. The moderator runs the battle and doesn’t pick books.</div><div class="acts"><button class="btn btn-primary" data-act="bModGo">Moderate Instead</button><button class="btn btn-ghost" data-act="bModAsk">Keep Reading</button></div></div>`:'';
+  const confirmBox=modBox+againBox+(bv.del?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(b.name)}?</b> ${others.length?`${esc(others.length>1?others.slice(0,-1).join(', ')+' and '+others.at(-1):others[0])} ${others.length>1?'have':'has'} joined. Everyone’s picks and the shared book list will be lost.`:'No one else has joined yet. The book list will be lost.'} Reading already logged on these books stays in everyone’s History.</div><div class="acts"><button class="btn btn-del" data-act="bDelGo">Delete Battle</button><button class="btn btn-ghost" data-act="bDel">Keep It</button></div></div>`:'');
   const adder=bv.adding?`<div class="recf"><div class="small" style="font-weight:600">${bIsList(b)?'Add a Book to the List':'Add a Book to the Shared List'}</div><label class="search">${ic('search')}<input id="bQ" type="search" placeholder="Search by title or author" value="${esc(bv.q)}" autocomplete="off" aria-label="Search for a book"></label><div id="bRes" class="pick-list">${bResults(b)}</div><div class="xs muted">${bIsList(b)?'Add as many as you like; the search stays open. Books already on the list don’t appear.':'Each book can be picked only once. Books already on the list don’t appear.'}</div>${bIsList(b)?'<button type="button" class="btn btn-ghost sm" data-act="bAdd" style="justify-self:start">Done Adding</button>':''}</div>`:'';
   const tabs=[['books',`Book List (${list.length})`],['readers',`Readers (${Object.keys(b.readers).length})`],...(QUIZDAY()&&b.round&&b.round.done?[['results','Results']]:[]),...(bQTab(b)?[['questions',mod?`Questions (${bq(b).length})`:`My Questions (${bq(b).filter(x=>x.by==='me').length})`]]:[]),['details','Details']];
   if(bv.tab==='questions'&&!bQTab(b))bv.tab='books';
@@ -7168,8 +7189,8 @@ function calcLog(){
   if(minutes&&!isNaN(minutes))addM=minutes;else if(!audio&&addP&&g.estimate){const p=pace(b.id);if(p)addM=addP/p}
   const lbl=dt===today()?'Today':fmtDate(dt);
   if(cu){const fr=logForm.from.value,n=fr&&fr<=dt?daysIn(fr,dt):0;parts.push(n?`Catch-up for ${n} days: <b>${[addM?fmtMin(addM):'',addP?`${addP} pages`:''].filter(Boolean).join(', ')||'—'}</b>`:'Choose the first day it covers.');el.innerHTML=parts.map(p=>`<span>${p}</span>`).join('');return}
-  const tm=`${Math.round(ts.mins+addM)} / ${g.goalMinutes} min`,tp=`${ts.pages+addP} / ${g.goalPages} pages`;
-  parts.push(`${lbl} after saving <b>${g.goalType==='minutes'?tm:g.goalType==='pages'?tp:tm+', '+tp}</b><button type="button" class="edit-goal" data-act="editGoal">${ic('pencil')}Edit Goal</button>`);
+  const gd=goalFor(dt),tm=`${Math.round(ts.mins+addM)} / ${gd.minutes} min`,tp=`${ts.pages+addP} / ${gd.pages} pages`;
+  parts.push(`${lbl} after saving <b>${gd.type==='minutes'?tm:gd.type==='pages'?tp:tm+', '+tp}</b><button type="button" class="edit-goal" data-act="editGoal">${ic('pencil')}Edit Goal</button>`);
   el.innerHTML=parts.map(p=>`<span>${p}</span>`).join('');
 }
 const lgNsSync=()=>{const l=logForm.querySelector('.lg-ns');if(l)l.hidden=!(logForm.status?.value==='finished'||logForm.finished?.checked)};
@@ -7284,6 +7305,7 @@ function openGoal(){
   <div class="f2"><label class="f">Daily Minutes<input class="inp" name="gm" inputmode="numeric" maxlength="4" value="${g.goalMinutes}"></label><label class="f">Daily Pages<input class="inp" name="gp" inputmode="numeric" maxlength="4" value="${g.goalPages}"></label></div>
   <label class="f">Rest Days per Week <span class="sub">Missing a day uses a rest day instead of breaking your streak.</span><select class="inp" name="rest">${[0,1,2].map(n=>`<option value="${n}" ${(g.restDays??1)===n?'selected':''}>${n===0?'None':n}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" name="est" ${g.estimate?'checked':''}> Estimate missing reading time from my reading speed</label>
+  <p class="xs muted" style="margin:0">A change counts from today. Earlier days keep the goal you had then.</p>
   <div class="err" id="goalErr" role="alert"></div>
   <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="closeGoal">Cancel</button><button type="submit" class="btn btn-primary">Save Goal</button></div></div>`;
   goalDlg.showModal();
@@ -7294,8 +7316,10 @@ goalForm.addEventListener('submit',e=>{
   if(!(gm>0&&Number.isInteger(gm))||!(gp>0&&Number.isInteger(gp))){document.getElementById('goalErr').textContent='Goals must be whole numbers above zero.';return}
   if(gm>GOAL_MAX_MIN)return document.getElementById('goalErr').textContent=`Daily minutes can be up to ${GOAL_MAX_MIN.toLocaleString()} (a whole day).`;
   if(gp>GOAL_MAX_PAGES)return document.getElementById('goalErr').textContent=`Daily pages can be up to ${GOAL_MAX_PAGES.toLocaleString()}.`;
+  const snap=snapshot(),was=goalNow(),now={type:f.type,minutes:gm,pages:gp,estimate:!!f.est};
+  if(JSON.stringify(was)!==JSON.stringify(now))goalRecord();
   Object.assign(S.settings,{goalType:f.type,goalMinutes:gm,goalPages:gp,estimate:!!f.est,restDays:+f.rest});
-  save();goalDlg.close();render();toast('Goal saved.');
+  save();goalDlg.close();render();const un=restoreTo(snap);toast('Goal saved.',()=>{if(un()){render();toast('Undone.')}});
 });
 /* Opened from Log Reading: the goal form sits on top of it, so what was typed stays put. Refresh the goal line for the new goal. */
 goalDlg.addEventListener('close',()=>{if(logDlg.open&&logForm.dataset.mode==='log'){setLogOpt();calcLog();logForm.querySelector('#calc [data-act=editGoal]')?.focus()}});
@@ -7749,6 +7773,9 @@ render();window.scrollTo(0,0);break;
       const mine=lead.includes('me');toast(!lead.length?`${b.name} is finished. No readers scored, so there’s no winner.`:lead.length>1?`Shared win: ${lead.map(nameOf).join(' and ')}.`:mine?`🏆 You won ${b.name}!`:`${nameOf(lead[0])} won ${b.name}.`,restoreTo(snap),mine?'A champion trophy is on your Trophy Wall.':'',mine);break}
     case 'bJoin':{const b=S.battles.find(x=>x.id===bv.id);b.readers.me=[];bv.adding=!bIsList(b);if(bIsList(b))bv.tab='books';save();renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30);toast(`You joined ${b.name} as a reader.`);break}
     case 'bLeave':{const snap=snapshot(),b=S.battles.find(x=>x.id===bv.id);delete b.readers.me;bv.adding=false;if(window.RR_LEFT)RR_LEFT('battle',b);/* the live site sends the leave even from a browser that just signed in (Dec 10) */save();renderBattle();toast(`Left ${b.name}. Your picks were removed.`,restoreTo(snap));break}
+    case 'bModAsk':bv.modi=!bv.modi;bv.del=false;bv.again=false;renderBattle();if(bv.modi)setTimeout(()=>document.querySelector('#chDlg [data-act=bModGo]')?.focus(),30);break;
+    case 'bModGo':{const snap=snapshot(),b=S.battles.find(x=>x.id===bv.id);bv.modi=false;if(!b||!b.readers.me||b.moderator){renderBattle();break}
+      delete b.readers.me;bv.adding=false;if(window.RR_LEFT)RR_LEFT('battle',b);b.moderator='me';save();renderBattle();toast(`You’re moderating ${b.name}.`,restoreTo(snap),'You left the readers.');break}
     case 'bMod':{const b=S.battles.find(x=>x.id===bv.id);b.moderator='me';save();renderBattle();toast(`You’re moderating ${b.name}.`);break}
     case 'bUnmod':{const b=S.battles.find(x=>x.id===bv.id);b.moderator=null;save();renderBattle();toast('You stepped down as moderator.');break}
     case 'bAdd':bv.adding=!bv.adding;bv.q='';bv.ol=null;renderBattle();if(bv.adding)setTimeout(()=>document.getElementById('bQ')?.focus(),30);break;
@@ -8170,9 +8197,10 @@ body.cf-dragging,body.cf-dragging *{cursor:grabbing!important;user-select:none}
 #bookDlg .bd-sess[hidden],#bookDlg .act-top[hidden]{display:none!important}
 .bd-more>summary{list-style:none;cursor:pointer;margin-top:6px}.bd-more>summary::-webkit-details-marker{display:none}
 .bd-more[open]>summary{display:none}
-.one-pos-fix,.one-start-fix{color:var(--orange-ink);margin-top:2px;line-height:1.45}
+.one-pos-fix,.one-start-fix,.one-start-move{color:var(--orange-ink);margin-top:2px;line-height:1.45}
 .one-start-fix{margin-top:-6px}
-.one-start-fix .link-btn{display:inline;padding:0;min-height:0;font-size:inherit;vertical-align:baseline}
+.se-start .se-start-say{display:block;color:var(--orange-ink);margin-bottom:2px}
+.one-start-fix .link-btn,.one-start-move .link-btn{display:inline;padding:0;min-height:0;font-size:inherit;vertical-align:baseline}
 .one-pos-fix .link-btn{display:inline;padding:0;min-height:0;font-size:inherit;vertical-align:baseline}
 .one-details{border-top:1px solid var(--border);padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .one-details .st-btns{gap:10px 6px}
@@ -8313,6 +8341,9 @@ function sync(){
   {const fx=F.querySelector('.one-pos-fix'),ls=oneLastSess(b);if(fx){const num=t=>audio?parsePos(t):pc?pctNum(t):(/^\d+$/.test(String(t).trim())?+t:NaN);
     const show=pos&&!pos.readOnly&&pos.value!==pos.defaultValue&&ls&&ls.end!=null&&num(pos.value)!==ls.end&&!isNaN(num(pos.value));
     fx.hidden=!show;if(show)fx.innerHTML=`Your last session ended ${audio?'at '+fmtPos(ls.end):pc?'at '+ls.end+'%':'on page '+ls.end}. If that was a mistake, <button type="button" class="link-btn sm" data-act="sessEdit" data-id="${ls.id}">edit the session</button> instead.`}}
+  {let box=F.querySelector('.one-start-move');if(!box){box=document.createElement('div');box.className='xs one-start-move';box.hidden=true;box.setAttribute('aria-live','polite');F.querySelector('.lg-when')?.after(box)}
+   const so=F.started,row=F.querySelector('.one-pos-row'),sd=(F.cu?.checked&&F.from?.value)||F.date?.value,show=!!(so&&so.value&&sd&&sd<so.value&&row&&!row.hidden);
+   box.hidden=!show;if(show)box.innerHTML=`That’s before Started On (${fmtDate(so.value)}). <button type="button" class="link-btn sm" data-one-startmove="${sd}">Change Started On to ${fmtDate(sd)}</button>`}   /* reader trial E5 */
   const set=(k,t)=>{const el=F.querySelector(`[data-sum="${k}"]`);if(el)el.textContent=t?'· '+t:''};
   const r=readLog();
   set('sess',[r.end!=null&&!isNaN(r.end)&&r.start!=null?(audio?`${fmtPos(r.start)}–${fmtPos(r.end)}`:pc?`${r.start}–${r.end}%`:`p. ${r.start}–${r.end}`):'',r.minutes&&!isNaN(r.minutes)?fmtMin(r.minutes):''].filter(Boolean).join(' · ')||'optional');
@@ -8329,6 +8360,7 @@ function sync(){
 logForm.addEventListener('change',e=>{if(!logForm.dataset.one||e.target.name!=='with'||!e.target.checked)return;const r=logForm.querySelector(`[name=readWith][value="${e.target.value}"]`);if(r)r.checked=true});
 document.addEventListener('click',e=>{const a=e.target.closest?.('#logForm [data-one-start]');if(!a)return;logForm.start.value=a.dataset.oneStart;logForm.start.dispatchEvent(new Event('input',{bubbles:true}));calcLog();setTimeout(sync,0)});
 document.addEventListener('click',e=>{const a=e.target.closest?.('#logForm [data-one-editbook]');if(!a)return;const b=findB(logForm.dataset.book);if(b?.titleId)openTitleEdit(b.titleId)});
+document.addEventListener('click',e=>{const a=e.target.closest?.('#logForm [data-one-startmove]');if(!a||!logForm.started)return;logForm.started.value=a.dataset.oneStartmove;logForm.started.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(sync,0);setTimeout(()=>logForm.querySelector('[name=date]')?.focus(),20)});
 document.addEventListener('click',e=>{const c=e.target.closest?.('#logForm [data-one-rt]');if(!c)return;const l=logForm.querySelector('.one-rt-list');l.hidden=!l.hidden;c.textContent=l.hidden?'Change':'Done';setTimeout(sync,0)});
 
 // Move To chips inside this window
