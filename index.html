@@ -1005,7 +1005,8 @@ main section.card .card-h .ico{display:none}
 .tour-books{display:grid;gap:6px}.tour-btns{display:flex;gap:8px;flex-wrap:wrap}
 /* Desktop and tablet: just below the profile controls at the top right. Phones: above the bottom tab bar. */
 .tour-offer{position:fixed;right:max(16px,calc(50% - 620px + 20px));top:calc(env(safe-area-inset-top,0px) + 76px);z-index:55;display:grid;gap:10px;max-width:320px;padding:14px 16px;box-shadow:0 12px 32px rgba(15,23,42,.18)}.tour-offer.compact{display:flex;align-items:center;gap:14px;max-width:none;padding:8px 10px 8px 14px}.tour-offer.compact .small .muted{display:none!important}.tour-offer.compact .tour-btns{margin:0;flex-wrap:nowrap}
-@media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}}
+@media (max-width:720px){.tour-offer{left:12px;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}
+  body:has(#tourOffer) main{padding-bottom:calc(102px + var(--tour-h,120px) + env(safe-area-inset-bottom,0px))}}   /* round 4, I1: the page can scroll clear of the offer */
 @media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 .sel-head{margin:4px 0 12px}
 .gt-sug{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:2px}.gt-sug:empty{display:none}.gt-sug .link-btn{padding:2px}
@@ -2291,18 +2292,25 @@ const yirOpenYear=()=>yirYear()??(NEXT?+today().slice(0,4):null);
 /* Each challenge belongs to one year's review (James, Dec 16: "Build Both on Beta"): the year it was finished (not before it
    started; a group goal that's over, the year it ended), or the year it ended unfinished; one still running belongs to this
    year. A challenge finished in 2016 but dated through 2026 listed among 2026's, "129 months early". */
-function yirChallenges(Y){const ys=String(Y),T=today(),list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=ys+'-12-31'&&(c.end||'9999')>=ys+'-01-01');if(!list.length)return '';
+/* Group competitions (James, Dec 10: "Yes, add it to both"; built Dec 17 after round 4, K1) get their own lines, outside the
+   "completed N of M" count: your own result, the year they ended (one still running, this year), and a mention only when you won. */
+function yirComps(ys,T){return S.challenges.filter(c=>c.mode==='comp'&&(c.participants||[]).includes('me')&&c.start&&c.start<=T&&(c.start||'0000')<=ys+'-12-31'&&(c.end||'9999')>=ys+'-01-01'&&(c.end&&c.end<T?c.end.slice(0,4):T.slice(0,4))===ys)
+  .sort((a,b)=>(a.end||'').localeCompare(b.end||'')).map(c=>{const p=chProg(c),over=!!(c.end&&c.end<T),top=p.ranked[0]?.v||0,lead=p.ranked.filter(x=>x.v===top&&top>0).map(x=>x.w);
+    const won=over&&lead.includes('me')?(lead.length>1?' · 🏆 Shared win':' · 🏆 You won'):'';
+    return `<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${over?`ended ${fmtDateY(c.end)}`:'in progress'}</span></span><span class="small muted">${esc(p.label)}${over?'':' so far'}${won}</span></div>`}).join('')}
+function yirChallenges(Y){const ys=String(Y),T=today(),cm=yirComps(ys,T),list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=ys+'-12-31'&&(c.end||'9999')>=ys+'-01-01');if(!list.length&&!cm)return '';
   const yearOf=({c,r,k})=>{if(r.done){let d=r.dd||T;if(c.mode==='coop'&&c.end&&c.end<T)d=c.end;if(c.start&&d<c.start)d=c.start;return d.slice(0,4)}return k==='ended'&&c.end?c.end.slice(0,4):T.slice(0,4)};
-  const rows=list.map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).filter(x=>yearOf(x)===ys).sort((a,b)=>(b.r.done-a.r.done)||(a.c.end||'').localeCompare(b.c.end||''));if(!rows.length)return '';
+  const rows=list.map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).filter(x=>yearOf(x)===ys).sort((a,b)=>(b.r.done-a.r.done)||(a.c.end||'').localeCompare(b.c.end||''));if(!rows.length&&!cm)return '';
   const nd=rows.filter(x=>x.r.done).length;
+  if(!rows.length)return `<section class="yir-sec"><h3>Your Challenges</h3><div class="yir-ch">${cm}</div></section>`;
   return `<section class="yir-sec"><h3>Your Challenges</h3><p class="small" style="margin:0 0 8px">${nd?`You completed ${nd} of ${rows.length} challenge${rows.length===1?'':'s'}${String(today()).slice(0,4)===ys?' so far':''}.`:`${rows.length} challenge${rows.length===1?'':'s'} ${T.slice(0,4)===ys?'this year':'in '+ys}.`}</p>
-    <div class="yir-ch">${rows.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}</div></section>`}
+    <div class="yir-ch">${rows.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}${cm}</div></section>`}
 function yirData(Y){const ys=String(Y),fin=S.books.filter(b=>b.status==='finished');
   const done=fin.filter(b=>(b.finished||'').startsWith(ys)).sort((a,b)=>a.finished.localeCompare(b.finished));
   const undated=fin.filter(b=>!b.finished).length;
   const reread=b=>fin.some(o=>o!==b&&o.titleId===b.titleId&&(!o.finished||o.finished<b.finished||o.finished===b.finished&&S.books.indexOf(o)<S.books.indexOf(b)));
   const pagesOf=b=>{const t=titleById(b.titleId);return b.format==='audio'?(t?.pages||0):(b.total||t?.pages||0)};
-  const months=MONTHS.map((_,i)=>done.filter(b=>+b.finished.slice(5,7)===i+1).length),top=Math.max(0,...months);
+  const months=MONTHS.map((_,i)=>done.filter(b=>b.finPrec!=='year'&&+b.finished.slice(5,7)===i+1).length),top=Math.max(0,...months);   /* a finish saved as a year alone has no month (round 4, K3) */
   const sess=S.sessions.filter(x=>!isCU(x)&&(x.date||'').startsWith(ys)&&x.date<=today());
   const days=[...new Set(sess.map(x=>x.date))].sort();
   return {Y,done,undated,undatedList:fin.filter(b=>!b.finished),rereads:done.filter(reread).length,pages:done.reduce((n,b)=>n+pagesOf(b),0),months,top,
@@ -2329,13 +2337,19 @@ function yirChart(d){const W=360,H=120,pad=18,bw=(W-8)/12,max=Math.max(1,d.top);
 function yybYears(){const t=today(),cy=+t.slice(0,4),inSeason=t.slice(5)>='12-15',n={};
   S.books.forEach(b=>{if(b.status!=='finished'||!b.finished)return;const y=+b.finished.slice(0,4);if(!y||y>cy||(y===cy&&!inSeason))return;n[y]=(n[y]||0)+1});
   return Object.keys(n).map(Number).sort((a,b)=>b-a).map(y=>({y,n:n[y]}))}
-const yirNewest=()=>Math.max(yirOpenYear()??0,yybYears()[0]?.y??0);   // the "no finish date" note belongs to the newest year only
+const yirNewest=()=>{const o=yirOpenYear(),open=o!=null&&S.books.some(b=>b.status==='finished'&&String(b.finished||'').startsWith(String(o)));
+  return Math.max(open?o:0,yybYears()[0]?.y??0)};   // the "no finish date" note belongs to the newest year you can open (round 4, K6: in February it went to a year with no review yet)
 let yybOpen=false;
 function yybSection(){const L=yybYears();if(!L.length)return '';const top=L.slice(0,5),rest=L.slice(5),dec={};rest.forEach(x=>{const d=Math.floor(x.y/10)*10;(dec[d]=dec[d]||[]).push(x)});
   const btn=(x,cls)=>`<button type="button" class="${cls}" data-act="yirYear" data-v="${x.y}">${x.y} <span class="muted">(${x.n}<span class="sr-only"> book${x.n===1?'':'s'}</span>)</span></button>`;
   return `<div class="yyb"><h3 class="yyb-h">Your Years in Books</h3><div class="yyb-top">${top.map(x=>btn(x,'btn btn-ghost sm')).join('')}</div>
     ${rest.length?`<details class="yyb-more" ${yybOpen?'open':''}><summary><span class="small"><b>Earlier Years</b> <span class="muted">${rest.length>1?`${rest.at(-1).y}–${rest[0].y}`:rest[0].y}</span></span>${ic('chev')}</summary><div class="yyb-dec">${Object.keys(dec).map(Number).sort((a,b)=>b-a).map(d=>`<div class="yyb-row"><span class="small yyb-d">${d}s</span><span class="yyb-ys">${dec[d].map(x=>btn(x,'link-btn sm')).join('<span class="muted" aria-hidden="true"> · </span>')}</span></div>`).join('')}</div></details>`:''}</div>`}
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.yyb-more'))yybOpen=e.target.open},true);
+/* A window opened over Your Year in Books (a challenge, a book) can change what the review shows: when it closes, the review
+   redraws, keeping its place and the button you came back to (round 4, K2). */
+document.addEventListener('close',e=>{const yd=document.getElementById('yirDlg');if(!yd?.open||e.target===yd||e.target.tagName!=='DIALOG')return;
+  setTimeout(()=>{if(!yd.open||document.querySelector('dialog[open]:not(#yirDlg)'))return;const f=document.activeElement,k=f&&yd.contains(f)&&f.dataset?.act?`[data-act="${f.dataset.act}"]${f.dataset.id?`[data-id="${CSS.escape(f.dataset.id)}"]`:''}`:null;
+    const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc;if(k)yd.querySelector(k)?.focus({preventScroll:true})},0)},true);
 /* Finished books with no finish date (Nov 10, James): the footnote opens a list, each with Add the Date (Edit Reading). */
 let yirShowUndated=false,yirShown=null;
 /* yirOpen(): the Dashboard card's year; yirOpen(false,2019): a year from History; yirOpen(true): redraw the year showing. */
@@ -2358,7 +2372,7 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
 /* A challenge or battle named in a post opens it (Dec 16, James: "Build clickable challenges on Beta."). My own posts keep a
    challenge's id; the live site's posts from others carry only the name, so a visible one with that name stands in (the one
    running when it was posted, if there are several). */
-function actNamed(L,a){if(!L.length)return null;if(L.length===1)return L[0];const d=new Date(a.ts).toISOString().slice(0,10);
+function actNamed(L,a){if(!L.length)return null;if(L.length===1)return L[0];const d=ds(new Date(a.ts));
   return L.find(x=>(x.start||x.readStart||'')<=d&&(!(x.end||x.event)||(x.end||x.event)>=d))||L[L.length-1]}
 function actCh(a){if(!a.book)return null;const cat=ACT_CAT[a.kind];
   if(cat==='challenges'){const c=(a.ch&&S.challenges.find(x=>x.id===a.ch))||actNamed(S.challenges.filter(x=>x.mode!=='personal'&&x.name===a.book&&canSeeCh(x)),a);return c&&canSeeCh(c)?{act:'openCh',id:c.id}:null}
@@ -2527,7 +2541,7 @@ function showTourOffer(mode){
   hideTourOffer();const d=document.createElement('div');d.id='tourOffer';d.className='tour-offer card';d.setAttribute('role','region');d.setAttribute('aria-label','Tour');
   d.innerHTML=mode==='group'?`<div class="small"><b>Welcome to ${esc(GN())}</b><span class="muted" style="display:block">Take a quick look at what’s new with a group? A few quick stops.</span></div><div class="tour-btns"><button class="btn btn-primary sm" data-act="tourGo" data-v="group">Show Me</button><button class="btn btn-ghost sm" data-act="tourLater" data-v="group">Not Now</button></div>`
     :`<div class="small"><b>New here?</b><span class="muted" style="display:block">Take a one-minute tour of Reading Ember.</span></div><div class="tour-btns"><button class="btn btn-primary sm" data-act="tourGo" data-v="full">Start Tour</button><button class="btn btn-ghost sm" data-act="tourLater" data-v="full">Not Now</button></div>`;
-  document.body.appendChild(d);
+  document.body.appendChild(d);document.body.style.setProperty('--tour-h',d.offsetHeight+'px');
 }
 function hideTourOffer(){document.getElementById('tourOffer')?.remove()}
 /* First log (Nov 23): until someone logs their first reading, the dashboard opens with one clear step. Family testers had
@@ -2620,7 +2634,7 @@ function calCard(){
     cells+=`<span class="cal-d ${cls} ${ds===t?'today':''}" title="${tip}">${d}</span>`}
   const ms=S.sessions.filter(x=>x.date.slice(0,7)===m);
   const mDays=new Set(ms.filter(x=>!isCU(x)).map(x=>x.date)).size,mMin=ms.reduce((a,x)=>a+(x.minutes||0),0),mEst=ms.reduce((a,x)=>a+(!x.minutes&&x.est?x.est:0),0),mPages=ms.reduce((a,x)=>a+(x.pages||0),0);
-  const fin=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished.slice(0,7)===m).length;
+  const fin=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finPrec!=='year'&&b.finished.slice(0,7)===m).length;
   return `<section class="card" aria-labelledby="calH"><div class="card-h"><h2 id="calH">${MONF[M-1]} ${Y}</h2><span class="cal-nav"><button class="icon-btn" data-act="histM" data-v="-1" aria-label="Previous month">${ic('chevL')}</button><button class="icon-btn" data-act="histM" data-v="1" aria-label="Next month" ${m>=t.slice(0,7)?'disabled':''}>${ic('chevR')}</button></span></div>
   <div class="cal mini-cal">${cells}</div>
   <div class="cal-legend xs muted"><span><i class="lg met"></i>Goal met</span><span><i class="lg active"></i>Read</span><span><i class="lg rest"></i>Rest day</span></div>
@@ -3095,7 +3109,11 @@ function mySeries(){
   return Object.keys(by).filter(sn=>by[sn].some(t=>mine.has(t.id))).map(sn=>{
     const ts=by[sn].sort((a,b)=>a.seriesNo-b.seriesNo||sortKey(a.title).localeCompare(sortKey(b.title)));
     const st=t=>myReading(t.id)?.status||(copiesOf(t.id).some(c=>c.owner==='me')?'owned':'none');
-    const done=ts.filter(everFinished).length,len=Math.max(S.seriesLen?.[sn]||0,Math.ceil(ts[ts.length-1].seriesNo),ts.length);
+    /* "2 of 11 read" counts the books you have (Dec 16): every whole number up to Books in the Series or your highest whole
+       number, plus each in-between book (0.5, 4.5) you have, which never stands in for a whole number or makes a phantom one
+       (round 4, I3: a 4.5 made "of 5", and two in-betweens let "7 of 7" hide missing Books 4 and 7). */
+    const whole=ts.filter(t=>Number.isInteger(+t.seriesNo)&&+t.seriesNo>0),mid=ts.filter(t=>!whole.includes(t)),top=Math.max(S.seriesLen?.[sn]||0,0,...whole.map(t=>+t.seriesNo));
+    const done=new Set(whole.filter(everFinished).map(t=>+t.seriesNo)).size+mid.filter(everFinished).length,len=top+mid.length;
     const cur=ts.find(t=>st(t)==='reading'||st(t)==='paused'),next=cur||ts.find(t=>!['finished','dnf'].includes(st(t))&&!hiddenT(t));
     return {sn,ts,st,done,len,cur,next,complete:done>=len}});
 }
@@ -3107,11 +3125,11 @@ function seriesView(){
   if(!list.length)return `<div class="empty">${ic('book')}<h3>${q?'No Series Found':'No Series Yet'}</h3><p>${q?'Try a different search.':'Add a series name and book number in Edit Book, and your series show here.'}</p></div>`;
   return `<div class="lib-count"><span class="small muted">${list.length} series</span></div><div class="ser-list">${list.map(x=>{
     const gaps=serGaps(x.sn,x.ts);
-    const nextLine=x.complete?'You’ve read the whole series.':x.next?`${x.cur?(x.st(x.cur)==='paused'?'Paused':'Reading now'):'Next'}: <button class="link-btn sm" data-act="openTitle" data-id="${x.next.id}" style="padding:0 2px">${ti(x.next.title)}</button> (Book ${x.next.seriesNo})`:gaps.length?`Next: Book ${gaps[0]}, not in your library yet.`:'';
+    const nextLine=x.complete&&!x.cur?'You’ve read the whole series.':x.complete?`You’ve read the whole series. ${x.st(x.cur)==='paused'?'Paused':'Rereading'}: <button class="link-btn sm" data-act="openTitle" data-id="${x.cur.id}" style="padding:0 2px">${ti(x.cur.title)}</button> (Book ${x.cur.seriesNo})`:x.next?`${x.cur?(x.st(x.cur)==='paused'?'Paused':'Reading now'):'Next'}: <button class="link-btn sm" data-act="openTitle" data-id="${x.next.id}" style="padding:0 2px">${ti(x.next.title)}</button> (Book ${x.next.seriesNo})`:gaps.length?`Next: Book ${gaps[0]}, not in your library yet.`:'';
     return `<section class="card ser-card" aria-label="${esc(x.sn)}"><div class="ser-h"><h3>${esc(x.sn)}</h3><span class="small muted">${x.done} of ${x.len} read</span></div>
       <div class="ser-bar" role="img" aria-label="${x.done} of ${x.len} read"><span style="width:${Math.min(100,Math.round(x.done/x.len*100))}%"></span></div>
       ${nextLine?`<p class="small" style="margin:0">${nextLine}</p>`:''}
-      ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id)),mk=!x.complete&&serUnread(x).length,have=mk?serHave(x.sn,x):null;   // Add the Rest (James, Dec 2); Make It a Challenge (Dec 16), or View Challenge when you have one (Dec 17)
+      ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id)),mk=serUnread(x).length,   /* a reread under way keeps it, even once the series is whole (round 4, I5) */have=mk?serHave(x.sn,x):null;   // Add the Rest (James, Dec 2); Make It a Challenge (Dec 16), or View Challenge when you have one (Dec 17)
         return rest.length||qa.length||mk?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${have?`<button class="btn btn-ghost sm" data-act="openCh" data-id="${have.id}">${ic('trophy')}View Challenge</button>`:mk?`<button class="btn btn-ghost sm" data-act="serCh" data-sn="${esc(x.sn)}">${ic('trophy')}Make It a Challenge</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">${queueFull()?'Reading Queue Full':`Add to Reading Queue (${qa.length})`}</button>`:''}</div>`:''})()}
       <ol class="ser-books">${x.ts.map(t=>{const k=x.st(t);return `<li><button class="ser-b" data-act="openTitle" data-id="${t.id}" aria-label="Book ${t.seriesNo}: ${esc(dispT(t.title))}, ${SER_ST[k]}">${libCover(t,44)}<span class="ser-t"><span class="xs muted">Book ${t.seriesNo}</span><span class="small ser-n">${esc(dispT(t.title))}</span><span class="xs ser-s ${k}">${SER_ST[k]}</span></span></button></li>`}).join('')}
       ${gaps.length?`<li class="ser-gap xs muted">${gaps.length===1?`Book ${gaps[0]} isn’t in your library.`:`Books ${gaps.slice(0,-1).join(', ')} and ${gaps[gaps.length-1]} aren’t in your library.`} <button class="link-btn sm" data-act="srOpen" data-id="${x.ts[0].id}" style="padding:0 2px">Find ${gaps.length===1?'It':'Them'}</button></li>`:''}</ol></section>`}).join('')}</div>`;
@@ -3516,7 +3534,7 @@ function groupSelView(list){
 function impNote(){if(lib.tab!=='mybooks')return '';const L=S.lastImport;
   if(lib.only)return `<div class="imp-note" role="status"><span class="small">${lib.onlyWhy==='rereads'?`Showing the ${lib.only.size} book${lib.only.size===1?'':'s'} your ${esc(L?.src||'')} import added earlier reads to (${L?.reread?.n||0} in all). Each book’s My Reading lists its read-throughs.`:`Showing the ${lib.only.size} book${lib.only.size===1?'':'s'} from your ${esc(L?.src||'')} import.`}</span><button class="link-btn sm" data-act="impAll">Show All Books</button></div>`;
   if(!L||lib.sel||Date.now()-L.ts>30*864e5)return '';const n=L.ids.filter(id=>titleById(id)).length;if(!n)return '';
-  return `<div class="imp-note" role="status"><span class="small">You imported ${n} book${n===1?'':'s'} from ${esc(L.src)} on ${fmtDate(new Date(L.ts).toISOString().slice(0,10))}. Tidy statuses and ownership in one go.</span><button class="btn btn-ghost sm" data-act="impReview">Review These Books</button>${(k=>k?`<button class="btn btn-ghost sm" data-act="impRereads">View Rereads (${k})</button>`:'')((L.reread?.ids||[]).filter(id=>titleById(id)).length)}${(u=>u?`<button class="btn btn-ghost sm" data-act="datesOpen" data-v="import">Add Dates (${u})</button>`:'')(L.ids.filter(id=>undatedTids().includes(id)).length)}<button class="icon-btn" data-act="impHide" aria-label="Hide this note">${ic('x')}</button></div>`}
+  return `<div class="imp-note" role="status"><span class="small">You imported ${n} book${n===1?'':'s'} from ${esc(L.src)} on ${fmtDate(ds(new Date(L.ts)))}. Tidy statuses and ownership in one go.</span><button class="btn btn-ghost sm" data-act="impReview">Review These Books</button>${(k=>k?`<button class="btn btn-ghost sm" data-act="impRereads">View Rereads (${k})</button>`:'')((L.reread?.ids||[]).filter(id=>titleById(id)).length)}${(u=>u?`<button class="btn btn-ghost sm" data-act="datesOpen" data-v="import">Add Dates (${u})</button>`:'')(L.ids.filter(id=>undatedTids().includes(id)).length)}<button class="icon-btn" data-act="impHide" aria-label="Hide this note">${ic('x')}</button></div>`}
 /* Add Dates (James, Dec 3: "No one will know the way"): finished books with no date are announced where you'd notice
    them, and one tap opens the dates window with all of them. */
 const undatedTids=()=>[...new Set(S.books.filter(b=>b.status==='finished'&&!b.finished&&!b.fromImport).map(b=>b.titleId))].filter(id=>titleById(id));   // an imported earlier read (Dec 9) isn't a missing date: the book's own read has its own
@@ -3993,13 +4011,13 @@ function nsSave(){const snap=snapshot(),before=(S.noSug||[]).length;S.noSug=[...
 /* Already on Your Shelf: books I own a copy of and haven't started, longest on the shelf first. */
 function ruleShelf(){
   return S.titles.filter(t=>ownNotStarted(t)&&!hiddenT(t)).sort((a,b)=>(a.added||0)-(b.added||0)).slice(0,6)
-    .map(t=>({rule:'toread',reason:t.added?`On your shelf since ${fmtMonY(new Date(t.added).toISOString().slice(0,10))}`:'On your shelf, not started yet',t}))}
+    .map(t=>({rule:'toread',reason:t.added?`On your shelf since ${fmtMonY(ds(new Date(t.added)))}`:'On your shelf, not started yet',t}))}
 /* Quick Reads (James, Nov 25): short books from To Read, the shelf, and the suggestion rows, shortest first, using the
    same rule as the Quick read line on cards (so never Children's books, picture-book lengths, or audiobooks). */
 function ruleQuick(sugg){const queued=new Set((S.upNext||[]).map(id=>book(id)?.titleId).filter(Boolean)),seen=new Set(),out=[],add=it=>{const k=it.t?.id||it.x?.key||(it.x?.title||'')+'|'+(it.x?.author||'');if(!k||seen.has(k)||it.t&&queued.has(it.t.id))return;   // already in the Reading Queue: chosen, not a suggestion (James, Nov 27)
   if(!quickRead(it.t,it.x,it.kid))return;seen.add(k);out.push(it)};
   wantList().filter(b=>!hiddenT(titleById(b.titleId))).forEach(b=>add({rule:'toread',reason:b.wantSince?`On your To Read since ${fmtMonY(b.wantSince)}`:'On your To Read',t:titleById(b.titleId)}));
-  S.titles.filter(t=>ownNotStarted(t)&&!hiddenT(t)).forEach(t=>add({rule:'toread',reason:t.added?`On your shelf since ${fmtMonY(new Date(t.added).toISOString().slice(0,10))}`:'On your shelf, not started yet',t}));
+  S.titles.filter(t=>ownNotStarted(t)&&!hiddenT(t)).forEach(t=>add({rule:'toread',reason:t.added?`On your shelf since ${fmtMonY(ds(new Date(t.added)))}`:'On your shelf, not started yet',t}));
   (sugg||[]).forEach(add);
   /* The mix (James, Nov 27): up to three from your Library and up to three new suggestions, each side shortest first;
      when one side has fewer, the other fills the row. Shown shortest first. */
@@ -4126,7 +4144,7 @@ const myRecs=()=>S.recs.filter(r=>{const t=titleById(r.titleId);return t&&!hidde
 /* Recommended to You by the book's state (James, Dec 3; principle 9). A recommendation stays until you've dealt with
    it: finished it (or recorded it read, or set it aside) after it arrived, tapped Done, or Not for Me. Dealt-with ones
    are under Past Recommendations. */
-const recDay=tid=>{const ts=Math.max(0,...S.recs.filter(r=>r.titleId===tid).map(r=>r.ts||0));return ts?new Date(ts).toISOString().slice(0,10):''};
+const recDay=tid=>{const ts=Math.max(0,...S.recs.filter(r=>r.titleId===tid).map(r=>r.ts||0));return ts?ds(new Date(ts)):''};
 function recDealt(t){if(!t)return true;if((S.recDone||[]).includes(t.id))return true;const d=recDay(t.id);
   return S.books.some(b=>b.titleId===t.id&&((b.status==='finished'&&((b.finished&&b.finished>=d)||(b.markedOn&&b.markedOn>=d)))||(b.status==='dnf'&&b.dnfOn&&b.dnfOn>=d)))}
 const recsShown=()=>myRecs().filter(r=>!recDealt(titleById(r.titleId)));
@@ -4788,7 +4806,7 @@ function openTitleEdit(id){
     ${full||!t.genre?genreField('t',t.genre,t.type,gsOk(t)):teRO('Genre',[t.genre,TYPE_L[t.type]].filter(Boolean).join(' · '))}
     ${full||!t.series?`<div class="f2"><label class="f"><span>Series Name <span class="sub">(optional)</span></span><input class="inp" name="tSeries" list="teSeries" value="${esc(t.series||'')}" autocomplete="off"><datalist id="teSeries">${series.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
     <label class="f">Book Number<input class="inp" name="tSeriesNo" inputmode="decimal" value="${t.seriesNo??''}"></label></div>
-    <label class="f"><span>Books in the Series <span class="sub">(if known)</span></span><input class="inp" name="tSeriesLen" inputmode="numeric" value="${t.series?(S.seriesLen?.[t.series]??''):''}"></label>`:teRO('Series',`${t.series}${t.seriesNo!=null?` · Book ${t.seriesNo}`:''}${S.seriesLen?.[t.series]?` of ${S.seriesLen[t.series]}`:''}`)}
+    <label class="f"><span>Books in the Series <span class="sub">(if known)</span></span><input class="inp" name="tSeriesLen" inputmode="numeric" value="${t.series?(S.seriesLen?.[t.series]??''):''}"></label>`:teRO('Series',`${t.series}${t.seriesNo!=null?` · Book ${t.seriesNo}`:''}`)+`<label class="f"><span>Books in the Series <span class="sub">(if known)</span></span><input class="inp" name="tSeriesLen" inputmode="numeric" value="${S.seriesLen?.[t.series]??''}"></label>`}
     ${full||!t.descText?`<label class="f"><span>Description <span class="sub">(optional, shown in About)</span></span><textarea class="inp" name="tDesc" rows="2" maxlength="3000" placeholder="What the book is about, without spoilers">${esc(t.descText||'')}</textarea></label>`:teRO('Description',t.descText.length>160?t.descText.slice(0,160)+'…':t.descText)}
     ${full?'':`<p class="small" style="margin:0">Something wrong? <button type="button" class="link-btn sm" data-act="teSuggest" style="padding:0 2px">Suggest a Correction</button></p>`}
     <div class="section-t">${full?'Cover':'My Cover'}</div>
@@ -4894,6 +4912,7 @@ titleForm.addEventListener('submit',e=>{
     if(has('tPages')&&pages&&!(/^\d+$/.test(pages)&&+pages>0))return er('Enter the number of pages as a whole number, or leave it blank.');
     if(has('tSeries')&&no&&(!sn||isNaN(+no)||+no<=0))return er(sn?'Enter the book number as a number, for example 2.':'Add a series name to go with the book number.');
     if(has('tSeries')&&len&&(!sn||!/^\d+$/.test(len)||+len<=0))return er(sn?'Enter how many books are in the series as a whole number.':'Add a series name to go with the series length.');
+    if(!has('tSeries')&&len&&!(/^\d+$/.test(len)&&+len>0))return er('Enter how many books are in the series as a whole number.');
     if(te.bad&&te.touched)return er('The cover image didn’t load. Choose a different one, or use the book’s cover.');
     if(has('tGenre')){const gc=genreConflict(v('tType'),v('tGenre'));if(gc)return er(gc)}
     const fill={};
@@ -4903,6 +4922,8 @@ titleForm.addEventListener('submit',e=>{
     if(has('tSeries')&&sn&&!t.series){fill.series=sn;if(no)fill.seriesNo=+no}
     if(has('tDesc')&&v('tDesc')&&!t.descText){fill.descText=v('tDesc');fill.descBy='me'}
     Object.assign(t,fill);if(fill.series&&len)(S.seriesLen=S.seriesLen||{})[sn]=+len;
+    /* A series already set on a shared book still takes your Books in the Series, which is yours (round 4, I2) */
+    if(t.series&&has('tSeriesLen')&&!has('tSeries')){if(len)(S.seriesLen=S.seriesLen||{})[t.series]=+len;else if(S.seriesLen)delete S.seriesLen[t.series]}
     if(fill.pages)S.books.filter(b=>b.titleId===t.id&&['print','ebook'].includes(b.format)&&!b.total&&b.unit!=='pct').forEach(b=>{b.total=fill.pages;if(b.status==='finished')b.pos=b.total});
     setMine('isbn',myIsbn);if(te.touched)setMine('cover',te.cover&&te.cover!==t.cover?te.cover:'');
     if(Object.keys(fill).length&&window.RR_FILL_TITLE)RR_FILL_TITLE(t,fill);
@@ -5934,8 +5955,10 @@ function battleCard(b){
 }
 function chDoneDate(c){
   const p=chProg(c);if(!(p.t>0&&p.v>=p.t))return null;
-  if(c.mode==='coop')return today();
-  const live=[...contrib(c).live].sort((a,b)=>a.date.localeCompare(b.date));let sum=0;const seen=new Set();
+  /* A group goal: the others' totals come without dates, so they count from the start, and your own dated reading finds the day
+     it was reached (round 4, K4: it used today's date, so a finished goal's date moved every day). */
+  const base=c.mode==='coop'?(c.participants||[]).filter(w=>w!=='me').reduce((a,w)=>a+valOf(c,w),0):0;if(c.mode==='coop'&&base>=p.t)return c.start||today();
+  const live=[...contrib(c).live].sort((a,b)=>a.date.localeCompare(b.date));let sum=base;const seen=new Set();
   for(const i of live){if(c.type==='list'){if(seen.has(i.titleId))continue;seen.add(i.titleId);sum++}else sum+=i.amt;if(sum>=p.t)return i.date||today()}
   return today();
 }
@@ -6102,9 +6125,10 @@ function renderCh(){
     sec=`<h3 class="sec-h">Contributions</h3>${vis.map(r=>`<div class="contrib"><span class="avatar" style="background:${avBg(r.w)}">${avInit(r.w)}</span><span class="small"><b>${esc(nameOf(r.w))}</b></span><span class="small muted">${fmtV(c,r.v)}${unitOf(c,r.v)}</span><div class="bar"><span style="width:${p.t?Math.min(100,r.v/p.t*100):0}%"></span></div></div>`).join('')}${hid?`<p class="xs muted">${hid} member${hid===1?'’s':'s’'} contribution${hid===1?' is':'s are'} private but still counts toward the total.</p>`:''}`}
   else if(c.mode==='comp'){sec=`<h3 class="sec-h">Everyone’s Progress</h3><p class="xs muted" style="margin:0 0 6px">Counts ${c.type==='goaldays'?'days each person meets their own daily goal':'days each person reads'}, so every reader has a fair shot. A rest day never counts against anyone.</p>${p.ranked.map((r,i)=>{const priv=r.w!=='me'&&S.members[r.w]?.share===false;return `<div class="contrib"><span class="avatar" style="background:${avBg(r.w)}">${avInit(r.w)}</span><span class="small"><b>${esc(nameOf(r.w))}</b></span><span class="small muted">${priv?'Private':r.v+unitOf(c,r.v)}</span><div class="bar"><span style="width:${priv?0:Math.min(100,r.v/Math.max(1,p.soFar||p.t)*100)}%"></span></div></div>`}).join('')}`}
   else if(c.type==='list'&&chWall(c)){   /* Nov 24: the cover wall replaces the Books rows; status shows on the covers, and one Up Next line replaces the Start Reading buttons. A finished book that doesn't count yet keeps its row and Count It button. */
-    const done=new Set(chCovers(c).map(i=>i.titleId)),rds=listOrder(c).map(id=>!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused'))).filter(Boolean),nx=!rds.length&&listOrder(c).find(id=>!done.has(id)&&!S.books.some(b=>b.titleId===id&&b.status==='finished'));
+    const done=new Set(chCovers(c).map(i=>i.titleId)),rds=listOrder(c).map(id=>!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused'))).filter(Boolean),
+      act=rds.some(b=>b.status==='reading'),nx=!act&&listOrder(c).find(id=>!done.has(id)&&!S.books.some(b=>b.titleId===id&&['finished','reading','paused'].includes(b.status)));   /* round 4, J4: a paused book says Paused, and Up Next still shows beside it */
     const line=(lab,t,btn,id)=>`<div class="cw-up"><span class="small"><span class="muted">${lab}</span> ${openInline(id,t.title)}</span>${btn}</div>`;
-    const up=rds.length?rds.map(b=>line('Reading:',titleById(b.titleId)||b,`<button class="btn btn-primary sm" data-act="log" data-book="${b.id}">${ic('book')}Log Reading</button>`,b.titleId)).join(''):nx&&titleById(nx)?line('Up Next:',titleById(nx),bookAct(nx).replace('btn btn-ghost','btn btn-primary'),nx):'';   // the window's one filled button is the next step (Nov 24)
+    const nxOn=!!(nx&&titleById(nx)),up=rds.map(b=>line(b.status==='paused'?`Paused${hasLen(b)?` at ${pct(b)}%`:''}:`:'Reading:',titleById(b.titleId)||b,`<button class="btn ${b.status==='reading'||(!nxOn&&!act&&b===rds[0])?'btn-primary':'btn-ghost'} sm" data-act="log" data-book="${b.id}">${ic('book')}Log Reading</button>`,b.titleId)).join('')+(nxOn?line('Up Next:',titleById(nx),bookAct(nx).replace('btn btn-ghost','btn btn-primary'),nx):'');   // the window's one filled button is the next step (Nov 24)
     const miss=listOrder(c).filter(id=>listMissR(c,id)).map(id=>{const t=titleById(id);return t?`<div class="b-row">${openCover(id,t)}<div class="cp-main">${openName(id,t.title)}${listMiss(c,id)}</div>${listMissR(c,id)}</div>`:''}).join('');
     sec=up+miss}
   else if(c.type==='list'){sec=`<h3 class="sec-h">Books</h3>${listOrder(c).map(id=>{const t=titleById(id);return t?`<div class="b-row">${openCover(id,t)}<div class="cp-main">${openName(id,t.title,esc(t.author))}${listMiss(c,id)}</div>${listMissR(c,id)||bookAct(id)}</div>`:''}).join('')}`}
@@ -6163,10 +6187,10 @@ function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.
       <div class="cw-actions"><button type="button" class="btn btn-ghost sm" data-act="chOrderEarlier" ${selected<=0?'disabled':''}>Move Earlier</button>
       <button type="button" class="btn btn-ghost sm" data-act="chOrderLater" ${selected>=ids.length-1?'disabled':''}>Move Later</button></div></div>`:'';
     return `<div class="cw-heading"><h3 class="sec-h">The List</h3>${actions}</div>${controls}<div class="cw">${ids.map((id,index)=>{
-      const t=titleById(id)||{title:'Book'};const rb=!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done.has(id)&&!rb?queuedNo(id):0,tag=done.has(id)?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'';
+      const t=titleById(id)||{title:'Book'};const rb=!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done.has(id)&&!rb?queuedNo(id):0,tag=done.has(id)?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${rb.status==='paused'?`Paused${hasLen(rb)?' '+pct(rb)+'%':''}`:hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'';
       const cover=libCover(t,74)+tag;
       if(draft)return `<button type="button" class="cw-reorder-tile" data-act="chOrderSelect" data-id="${esc(id)}" aria-pressed="${id===draft.selected}" aria-label="${esc(`${t.title}, position ${index+1} of ${ids.length}`)}">${cover}<span class="cw-grip" aria-hidden="true"><span>⠿</span></span></button>`;
-      return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}${qn?' cw-queued':''}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done.has(id)?', finished':rb?', reading':qn?`, number ${qn} in your Reading Queue`:''}">${cover}</button>`}).join('')}</div>`}
+      return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}${qn?' cw-queued':''}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done.has(id)?', finished':rb?(rb.status==='paused'?', paused':', reading'):qn?`, number ${qn} in your Reading Queue`:''}">${cover}</button>`}).join('')}</div>`}
   if(!it.length&&!p.t)return '';
   const covers=it.map(i=>`<button type="button" class="cw-b" data-act="openTitle" data-id="${i.titleId}" aria-label="${esc(i.label)}">${libCover(titleById(i.titleId)||{title:i.label},74)}</button>`).join('');
   /* A group goal: the covers are mine, so the heading says so and the group's count stays above (reader trial C2, Dec 15). */
@@ -6480,7 +6504,7 @@ function tplStill(c){const t=TPL_BY[c.tpl];if(t&&t.when==='series')return c.type
   return c.start===s&&(c.end||'')===e}
 function tplHave(t,y){if(t.when==='series')return null;   /* a series template's match depends on the series chosen: serHave */
   const v=tplVals(t,y),per=tplPer(t,v.start),L=S.challenges.filter(c=>c.mode===t.mode&&(c.mode==='personal'?c.creator==='me':canSeeCh(c)));
-  return L.find(c=>c.tpl===t.k&&tplPer(t,c.start)===per&&tplStill(c))||L.find(c=>c.name===v.name&&c.start===v.start)   // made from it, or with its name, first
+  return L.find(c=>c.tpl===t.k&&tplPer(t,c.start)===per&&tplStill(c))||L.find(c=>c.name===v.name&&c.start===v.start&&(c.end||'')===v.end)   // made from it, or with its name and dates, first (round 4, I9: a January-only edit kept the name)
     ||(t.type==='list'?null:L.find(c=>c.type===t.type&&(c.start||'')===v.start&&(c.end||'')===v.end&&(c.rule||'all')===(t.rule||'all')&&(t.rule!=='pub'||String(c.ruleVal||'')===String(y))))||null}
 const tplName=t=>t.k==='tbr'?`To Be Read (TBR) ${cfTpl.pick==='tbr'&&cfTpl.y?cfTpl.y:tplDefYear(t)}`:t.n;
 function tplFeatured(mode,items){if(mode!=='personal')return items;const n=tplNow();
@@ -6492,7 +6516,7 @@ const tplToRead=()=>{const q=upList().map(b=>b.titleId),rest=S.books.filter(b=>b
 /* Finish a Series (part 2, Dec 16): a series with books still to finish fills the list with them in series order; a title
    follows the series ("Finish the Silo Series", "Finish The Murderbot Diaries") unless you type your own. */
 const serTitle=sn=>/^the\s/i.test(sn)?`Finish ${sn}`:/\b(series|trilogy|saga|cycle|chronicles|diaries|quartet|duology|sequence)$/i.test(sn)?`Finish the ${sn}`:`Finish the ${sn} Series`;
-const serChoices=()=>mySeries().filter(x=>!x.complete&&serUnread(x).length).sort((a,b)=>sortKey(a.sn).localeCompare(sortKey(b.sn)));
+const serChoices=()=>mySeries().filter(x=>serUnread(x).length).sort((a,b)=>sortKey(a.sn).localeCompare(sortKey(b.sn)));
 /* Your challenge for a series (Dec 17: James's Silo list, built by hand before templates, went unseen): one made from Finish
    a Series for it, or a personal Book List whose books are all from the series and that holds every book of it you haven't finished.
    "All from the series" keeps a To Read list that happens to hold them from being taken for one. It counts only while it's
@@ -6503,7 +6527,7 @@ function serHave(sn,x=mySeries().find(y=>y.sn===sn)){const un=x?serUnread(x).map
 function serMissing(sn){const x=mySeries().find(y=>y.sn===sn),g=x?serGaps(sn,x.ts):[];if(!g.length)return '';
   return g.length===1?`Book ${g[0]} isn’t in your library yet. Search below to add it.`:`Books ${g.slice(0,-1).join(', ')} and ${g[g.length-1]} aren’t in your library yet. Search below to add them.`}
 function tplSeriesSet(sn,force){const x=sn?mySeries().find(y=>y.sn===sn):null;
-  if(!force&&x){const h=serHave(sn,x);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0},y:0};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
+  if(!force&&x){const h=serHave(sn,x);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0},y:0,back:cfTpl.arg?tplDraft():null};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
   const auto=cfTpl.auto||'';cfTpl.arg=x?sn:null;cf.titleIds=x?serUnread(x).map(t=>t.id):[];cf.ordered=false;
   if(!cf.name.trim()||cf.name===auto)cf.name=x?serTitle(sn):'';cfTpl.auto=x?serTitle(sn):'';   /* a title you typed stays */
   renderChForm();document.getElementById('tplSeries')?.focus({preventScroll:true})}
@@ -6518,8 +6542,9 @@ function tplExtras(t){const n=tplNow(),out=[];
   if(t.k==='tbr'){const L=tplToRead();out.push(`<div class="f"><span class="fl" style="margin:0">From To Read</span>${L.length?`<div class="tpl-books">${L.map(x=>`<label class="tpl-book"><input type="checkbox" data-tplbook="${x.id}" ${cf.titleIds.includes(x.id)?'checked':''}><span><b>${esc(x.title)}</b><span class="xs muted">${esc(x.author)}</span></span></label>`).join('')}</div><span class="xs muted">Your Reading Queue comes first. Search below for any other book.</span>`:'<span class="xs muted">Your To Read list is empty. Add books with the search below.</span>'}</div>`)}
   return out.join('')}
 function tplHaveBox(){const h=cfTpl.have,t=TPL_BY[h.k],c=S.challenges.find(x=>x.id===h.id),n=tplNow();if(!c||!t)return '';
-  const late=n.m===12||(t.k==='tbr'&&n.m===11),other=t.when==='year'&&late?[n.y+1,n.y].find(y=>y!==h.y&&!tplHave(t,y)):undefined;   /* reader trial G1: having 2027 hid 2026 */
-  return `<div class="tpl-have" role="status"><span><b>${t.mode==='personal'?'You already have this challenge':`${esc(GN())} already has this challenge`}</b><span class="xs muted">${esc(c.name)}</span></span><span class="tpl-have-b"><button type="button" class="btn btn-ghost sm" data-act="tplView" data-id="${c.id}">View Challenge</button>${other!==undefined?`<button type="button" class="btn btn-ghost sm" data-act="tplNext" data-y="${other}">${other===n.y+1?'Set Up Next Year':'Set Up This Year'}</button>`:''}<button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>`}
+  const late=n.m===12||tplDefYear(t)>n.y,   /* round 4, J6: Read What You Own moves to next year in November, like TBR */other=t.when==='year'&&late?[n.y+1,n.y].find(y=>y!==h.y&&!tplHave(t,y)):undefined,   /* reader trial G1: having 2027 hid 2026 */
+    back=cfTpl.back&&!(other!==undefined&&cfTpl.back.tpl.y===other);   /* round 4, I6 and J2: a duplicate you switched to leaves your draft one tap away */
+  return `<div class="tpl-have" role="status"><span><b>${t.mode==='personal'?'You already have this challenge':`${esc(GN())} already has this challenge`}</b><span class="xs muted">${esc(c.name)}</span></span><span class="tpl-have-b"><button type="button" class="btn btn-ghost sm" data-act="tplView" data-id="${c.id}">View Challenge</button>${back?`<button type="button" class="btn btn-ghost sm" data-act="tplBack">Back to My Draft</button>`:''}${other!==undefined?`<button type="button" class="btn btn-ghost sm" data-act="tplNext" data-y="${other}">${other===n.y+1?'Set Up Next Year':'Set Up This Year'}</button>`:''}<button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>`}
 function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode);if(!items.length)return '';
   const t=cfTpl.pick&&!cfTpl.browse?TPL_BY[cfTpl.pick]:null;
   if(t)return `<section class="tpl-sec" aria-label="Template"><div class="tpl-sel"><span><span class="xs muted">Starting From</span><b>${esc(tplName(t))}</b></span><span class="tpl-sel-b"><button type="button" class="link-btn sm" data-act="tplMore">Change Template</button><button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>${tplExtras(t)}</section>`;
@@ -6529,6 +6554,9 @@ function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode);if(!items.length
     ${cfTpl.have?tplHaveBox():''}</section>`}
 const tplFold=(label,val,inner)=>`<details class="tpl-fold"><summary><b>${label}</b><span class="muted">${esc(val)}${ic('chev')}</span></summary>${inner}</details>`;
 function cfBlank(mode){Object.assign(cf,{type:mode==='comp'?'days':'books',titleIds:[],ordered:false,name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''})}
+/* A draft set aside when a choice in it matches a challenge you already have (round 4, I6 and J2), and putting it back. */
+const tplDraft=()=>({cf:JSON.parse(JSON.stringify(cf)),tpl:{...cfTpl,have:null,back:null}});
+function tplRestore(){const b=cfTpl.back;if(!b)return;Object.assign(cf,b.cf);cfTpl=b.tpl;renderChForm();(document.getElementById('tplSeries')||document.getElementById('tplYear'))?.focus({preventScroll:true})}
 function tplAttach(t,y,force){
   if(t.when==='series'){Object.assign(cf,{type:'list',name:'',desc:'',target:'',start:today(),end:'',rule:'all',ruleVal:'',titleIds:[],ordered:false,q:'',countPrior:false});
     cfTpl={pick:t.k,browse:false,have:null,y:0,arg:null,auto:''};renderChForm();document.getElementById('tplSeries')?.focus({preventScroll:true});return}
@@ -6537,7 +6565,7 @@ function tplAttach(t,y,force){
   cfTpl={pick:t.k,browse:false,have:null,y};renderChForm();document.querySelector('.tpl-sel [data-act=tplMore]')?.focus({preventScroll:true})}
 document.addEventListener('change',e=>{if(chMode!=='form'||!cfTpl.pick)return;const t=TPL_BY[cfTpl.pick];
   if(e.target.id==='tplSeries'){captureCf();tplSeriesSet(e.target.value);return}
-  if(e.target.id==='tplYear'){captureCf();const y=+e.target.value,h=tplHave(t,y);if(h){cfTpl={pick:null,browse:false,have:{k:t.k,id:h.id,y},y};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}
+  if(e.target.id==='tplYear'){captureCf();const y=+e.target.value,h=tplHave(t,y);if(h){cfTpl={pick:null,browse:false,have:{k:t.k,id:h.id,y},y,back:tplDraft()};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}
     const v=tplVals(t,y),was=tplVals(t,cfTpl.y).name;cfTpl.y=y;Object.assign(cf,{start:v.start,end:v.end});if(cf.name.trim()===was)cf.name=v.name;   /* a title you typed stays (reader trial B4) */if(t.rule==='pub')cf.ruleVal=String(y);renderChForm();document.getElementById('tplYear')?.focus({preventScroll:true});return}
   const b=e.target.closest?.('[data-tplbook]');if(b){captureCf();const id=b.dataset.tplbook,box=document.querySelector('.tpl-books'),top=box?box.scrollTop:0;
     cf.titleIds=b.checked?[...new Set([...cf.titleIds,id])]:cf.titleIds.filter(x=>x!==id);renderChForm();const nb=document.querySelector('.tpl-books');if(nb)nb.scrollTop=top;document.querySelector(`[data-tplbook="${id}"]`)?.focus({preventScroll:true})}});
@@ -7386,15 +7414,15 @@ logForm.addEventListener('submit',e=>{
    [7,14,30,60,100,180,365].forEach(n=>{if(skBefore<n&&sk2>=n)post('streak',`reached a ${n}-day reading streak`)})}
   if(finished&&!wasFinished)S.trophies.push({id:uid(),name:'Finished!',desc:b.title,date:f.date,tier:'badge',icon:'check',hue:'green'});
   if(S.timer?.bookId===b.id){if(logForm.dataset.timerStart===String(S.timer.start)&&S.timer.stop&&minutes!=null)S.timer=null;else if(finished&&!S.timer.stop)S.timer.stop=Date.now();}
-  logForm.dataset.done='1';draftClear(logForm.dataset.dkey);save();logDlg.close();render();
+  logForm.dataset.done='1';draftClear(logForm.dataset.dkey);save();logDlg.close();refreshLib();   /* a challenge or book window still open behind shows the new count (round 4, I8) */
   const after=goalState(f.date),sk=streak(),g=S.settings,isToday=f.date===today(),logged=range||minutes!=null;
   /* Undo after any save (James, Nov 24): a typo noticed right away is one tap to take back */
-  const unAll=restoreTo(logSnap),undoT=()=>{if(unAll()){render();toast('Undone.')}};
-  if(finished){const un=unAll,undo=()=>{const ok=un();if(ok)render();return ok};if(!openNextDlg(b,undo))toast(`🎉 You finished ${b.title}!`,()=>{if(undo())toast('Undone.')},`That’s ${yearFinished()} book${yearFinished()===1?'':'s'} this year.`,true)}
+  const unAll=restoreTo(logSnap),undoT=()=>{if(unAll()){refreshLib();toast('Undone.')}};
+  if(finished){const un=unAll,undo=()=>{const ok=un();if(ok)refreshLib();return ok};if(!openNextDlg(b,undo))toast(`🎉 You finished ${b.title}!`,()=>{if(undo())toast('Undone.')},`That’s ${yearFinished()} book${yearFinished()===1?'':'s'} this year.`,true)}
   else if(started){const g=S.settings,left=[];if(g.goalType!=='pages')left.push((n=>`${n} more minute${n===1?'':'s'}`)(Math.max(1,Math.ceil(g.goalMinutes-after.mins))));if(g.goalType!=='minutes')left.push((n=>`${n} more page${n===1?'':'s'}`)(Math.max(1,g.goalPages-after.pages)));
     const sub=!logged?'Happy reading!':!before.met&&after.met&&isToday?`Goal met for today, too. 🔥 ${sk} day streak`:after.met||!isToday?`🔥 ${sk} day streak. Happy reading!`:`${left.join(' or ')} to reach today’s goal.`;
     toast(`📖 You started ${b.title}!`,undoT,sub,true);if(!before.met&&after.met&&isToday)document.querySelector('.rings')?.classList.add('pop')}
-  else if(f.status==='dnf')openDnf(b,()=>{if(unAll())render()});   // Undo here too (James, Nov 25: the reading window's DNF had none)
+  else if(f.status==='dnf')openDnf(b,()=>{if(unAll())refreshLib()});   // Undo here too (James, Nov 25: the reading window's DNF had none)
   else if(!logged)toast('Saved.',undoT);
   else if(!isToday)toast(`Saved for ${fmtDate(f.date)}.`,undoT,sk>skBefore?`🔥 Your streak is now ${sk} days.`:'');
   else if(!before.met&&after.met){toast(after.both?'🎉 Both goals met today!':'🎉 Goal met for today!',undoT,`🔥 ${sk} day streak. Keep it going!`,true);document.querySelector('.rings')?.classList.add('pop')}
@@ -7592,12 +7620,17 @@ const hideT=t=>{if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}
 let extraSub='';
 /* The note box can be lost when a window it sits in redraws its whole content (round 4: Add Dates' note sat in Year in Review,
    another year redrew the window, and Uninvite's Undo never showed until a reload). It's made again whenever it's missing. */
+/* In a window on a computer the message sits near the top, where it could cover the window's Close (round 4, J1: Remove
+   in Manage Counted Books, then Close didn't answer while Undo showed). It moves down below any Close it would cover. */
+function toastClear(t,host){t.style.top='';if(host===document.body||matchMedia('(max-width:720px)').matches)return;const r=t.getBoundingClientRect();
+  const hit=[...host.querySelectorAll('[aria-label=Close]')].map(b=>b.getBoundingClientRect()).filter(b=>b.width&&b.bottom>r.top&&b.top<r.bottom&&b.right>r.left&&b.left<r.right);
+  if(hit.length)t.style.top=Math.round(Math.max(...hit.map(b=>b.bottom))+10)+'px'}
 function toastEl(){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.className='toast';t.id='toast';t.setAttribute('role','status');t.setAttribute('popover','manual');document.body.appendChild(t)}return t}
 function toast(m,undo,sub,cele,extra){if(saveFailed){showSaveFailure();return;}if(extraSub){sub=sub?`${sub} ${extraSub}`:extraSub;extraSub=''}const t=toastEl();
   // While a window is open, the browser blocks taps and clicks on everything outside it, so the message goes inside
   // that window, where its Undo still works.
   const host=topDlg()||document.body;if(t.parentNode!==host){hideT(t);host.appendChild(t)}
-  t.classList.toggle('cele',!!cele);t.innerHTML=`<span><span class="t-main">${esc(m)}</span>${sub?`<span class="t-sub">${esc(sub)}</span>`:''}</span>${extra?`<button class="toast-undo" data-act="${extra.act}">${esc(extra.label)}</button>`:''}${undo?'<button class="toast-undo" data-act="undo">Undo</button>':''}`;undoFn=undo||null;showT(t);clearTimeout(toastT);toastT=setTimeout(()=>{hideT(t);undoFn=null},extra?9000:undo?6000:sub?4500:2800)}
+  t.classList.toggle('cele',!!cele);t.innerHTML=`<span><span class="t-main">${esc(m)}</span>${sub?`<span class="t-sub">${esc(sub)}</span>`:''}</span>${extra?`<button class="toast-undo" data-act="${extra.act}">${esc(extra.label)}</button>`:''}${undo?'<button class="toast-undo" data-act="undo">Undo</button>':''}`;undoFn=undo||null;showT(t);toastClear(t,host);clearTimeout(toastT);toastT=setTimeout(()=>{hideT(t);undoFn=null},extra?9000:undo?6000:sub?4500:2800)}
 /* ---------- 3m. Preview What My Group Sees ----------
    On the live site the database answers as another member of the group would see you (its real access rules); here,
    on the test site, the same view is built from this device's data. Read-only. */
@@ -7613,7 +7646,7 @@ async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=docume
   const FM={physical:'Physical',print:'Print',ebook:'Ebook',audio:'Audiobook'},ST={reading:'Reading',paused:'Paused',finished:'Finished'};
   const cpRow=c=>`<li class="pgv-r"><span><b>${esc(c.title)}</b><br><span class="xs muted">${[esc(c.author),FM[c.format]||'',c.edition?esc(c.edition):'',c.onLoan?'On loan':''].filter(Boolean).join(' · ')}</span></span></li>`,CL=v.copies||[];
   const cps=CL.length?CL.slice(0,6).map(cpRow).join('')+(CL.length>6?`</ul><details class="pgv-more"><summary class="link-btn sm">Show all ${CL.length}</summary><ul class="pgv-l" style="margin-top:6px">${CL.slice(6).map(cpRow).join('')}`+'</ul></details><ul class="pgv-l">':''):'';
-  const acts=(v.activity||[]).map(a=>`<li class="pgv-r"><span>${esc(a.text)}${a.book?` <b>${esc(a.book)}</b>`:''}${a.extra?` · ${esc(a.extra)}`:''}<br><span class="xs muted">${fmtDate(String(a.at).slice(0,10))}</span></span></li>`).join('');
+  const acts=(v.activity||[]).map(a=>`<li class="pgv-r"><span>${esc(a.text)}${a.book?` <b>${esc(a.book)}</b>`:''}${a.extra?` · ${esc(a.extra)}`:''}<br><span class="xs muted">${fmtDate(isNaN(new Date(a.at))?String(a.at).slice(0,10):ds(new Date(a.at)))}</span></span></li>`).join('');
   const rds=(v.readings||[]).filter(r=>r.status!=='finished').map(r=>`${esc(r.title)} (${ST[r.status]||r.status})`).join(', ');
   d.querySelector('.form').innerHTML=`
     <div class="pgv-sec"><h3 class="pgv-h">My Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
@@ -7824,7 +7857,8 @@ render();window.scrollTo(0,0);break;
     case 'tplMore':captureCf();cfTpl.browse=!cfTpl.browse;cfTpl.have=null;renderChForm();document.querySelector('.tpl-h [data-act=tplMore]')?.focus({preventScroll:true});break;
     case 'tplBlank':captureCf();cfTpl={pick:null,browse:false,have:null,y:0};cfBlank(cf.mode);renderChForm();document.getElementById('cfName')?.focus({preventScroll:true});break;
     case 'tplView':openCh(a.dataset.id);break;
-    case 'tplNext':{const h=cfTpl.have;if(h)tplAttach(TPL_BY[h.k],a.dataset.y?+a.dataset.y:h.y+1,true);break}
+    case 'tplNext':{const h=cfTpl.have,y=a.dataset.y?+a.dataset.y:h?.y+1;if(cfTpl.back&&cfTpl.back.tpl.y===y){tplRestore();break}if(h)tplAttach(TPL_BY[h.k],y,true);break}
+    case 'tplBack':tplRestore();break;
     case 'tplTickAll':{captureCf();const ids=ownChoices().map(t=>t.id),all=ids.every(id=>cf.titleIds.includes(id));cf.titleIds=all?cf.titleIds.filter(id=>!ids.includes(id)):[...new Set([...cf.titleIds,...ids])];renderChForm();document.querySelector('[data-act=tplTickAll]')?.focus({preventScroll:true});break}
     case 'serCh':{const sn=a.dataset.sn;openChForm(null,'personal');tplAttach(TPL_BY.series,0,true);tplSeriesSet(sn);break}   /* Make It a Challenge, from Series view */
     case 'tplTarget':captureCf();cf.target=+a.dataset.v;renderChForm();document.querySelector(`[data-act=tplTarget][data-v="${a.dataset.v}"]`)?.focus({preventScroll:true});break;
