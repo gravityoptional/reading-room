@@ -3111,8 +3111,8 @@ function seriesView(){
     return `<section class="card ser-card" aria-label="${esc(x.sn)}"><div class="ser-h"><h3>${esc(x.sn)}</h3><span class="small muted">${x.done} of ${x.len} read</span></div>
       <div class="ser-bar" role="img" aria-label="${x.done} of ${x.len} read"><span style="width:${Math.min(100,Math.round(x.done/x.len*100))}%"></span></div>
       ${nextLine?`<p class="small" style="margin:0">${nextLine}</p>`:''}
-      ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id)),mk=!x.complete&&serUnread(x).length;   // Add the Rest (James, Dec 2); Make It a Challenge (Dec 16)
-        return rest.length||qa.length||mk?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${mk?`<button class="btn btn-ghost sm" data-act="serCh" data-sn="${esc(x.sn)}">${ic('trophy')}Make It a Challenge</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">${queueFull()?'Reading Queue Full':`Add to Reading Queue (${qa.length})`}</button>`:''}</div>`:''})()}
+      ${(()=>{const rest=x.ts.filter(t=>['none','owned'].includes(x.st(t))),qa=x.ts.filter(t=>['none','owned','want'].includes(x.st(t))&&!(S.upNext||[]).includes(myReading(t.id)?.id)),mk=!x.complete&&serUnread(x).length,have=mk?serHave(x.sn,x):null;   // Add the Rest (James, Dec 2); Make It a Challenge (Dec 16), or View Challenge when you have one (Dec 17)
+        return rest.length||qa.length||mk?`<div class="ser-acts">${rest.length?`<button class="btn btn-ghost sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="want">${ic('plus')}Add the Rest to To Read (${rest.length})</button>`:''}${have?`<button class="btn btn-ghost sm" data-act="openCh" data-id="${have.id}">${ic('trophy')}View Challenge</button>`:mk?`<button class="btn btn-ghost sm" data-act="serCh" data-sn="${esc(x.sn)}">${ic('trophy')}Make It a Challenge</button>`:''}${qa.length?`<button class="link-btn sm" data-act="serRest" data-sn="${esc(x.sn)}" data-v="queue">${queueFull()?'Reading Queue Full':`Add to Reading Queue (${qa.length})`}</button>`:''}</div>`:''})()}
       <ol class="ser-books">${x.ts.map(t=>{const k=x.st(t);return `<li><button class="ser-b" data-act="openTitle" data-id="${t.id}" aria-label="Book ${t.seriesNo}: ${esc(dispT(t.title))}, ${SER_ST[k]}">${libCover(t,44)}<span class="ser-t"><span class="xs muted">Book ${t.seriesNo}</span><span class="small ser-n">${esc(dispT(t.title))}</span><span class="xs ser-s ${k}">${SER_ST[k]}</span></span></button></li>`}).join('')}
       ${gaps.length?`<li class="ser-gap xs muted">${gaps.length===1?`Book ${gaps[0]} isn’t in your library.`:`Books ${gaps.slice(0,-1).join(', ')} and ${gaps[gaps.length-1]} aren’t in your library.`} <button class="link-btn sm" data-act="srOpen" data-id="${x.ts[0].id}" style="padding:0 2px">Find ${gaps.length===1?'It':'Them'}</button></li>`:''}</ol></section>`}).join('')}</div>`;
 }
@@ -6493,11 +6493,17 @@ const tplToRead=()=>{const q=upList().map(b=>b.titleId),rest=S.books.filter(b=>b
    follows the series ("Finish the Silo Series", "Finish The Murderbot Diaries") unless you type your own. */
 const serTitle=sn=>/^the\s/i.test(sn)?`Finish ${sn}`:/\b(series|trilogy|saga|cycle|chronicles|diaries|quartet|duology|sequence)$/i.test(sn)?`Finish the ${sn}`:`Finish the ${sn} Series`;
 const serChoices=()=>mySeries().filter(x=>!x.complete&&serUnread(x).length).sort((a,b)=>sortKey(a.sn).localeCompare(sortKey(b.sn)));
-const serHave=sn=>S.challenges.find(c=>c.mode==='personal'&&c.creator==='me'&&c.tpl==='series'&&c.tplArg===sn&&!chResult(c).done)||null;
+/* Your challenge for a series (Dec 17: James's Silo list, built by hand before templates, went unseen): one made from Finish
+   a Series for it, or a personal Book List whose books are all from the series and that holds every book of it you haven't finished.
+   "All from the series" keeps a To Read list that happens to hold them from being taken for one. It counts only while it's
+   still running: not complete and not past its end date. Finish a Series and the series card in Series view both ask this. */
+const serList=(c,sn,un)=>{const ids=c.titleIds||[];if(!un.length||!un.every(id=>ids.includes(id)))return false;const ts=ids.map(titleById).filter(Boolean);return ts.length>0&&ts.every(t=>t.series===sn)};
+function serHave(sn,x=mySeries().find(y=>y.sn===sn)){const un=x?serUnread(x).map(t=>t.id):[],now=today();
+  return S.challenges.find(c=>c.mode==='personal'&&c.creator==='me'&&!(c.end&&c.end<now)&&(c.tpl==='series'&&c.tplArg===sn||c.type==='list'&&serList(c,sn,un))&&!chResult(c).done)||null}
 function serMissing(sn){const x=mySeries().find(y=>y.sn===sn),g=x?serGaps(sn,x.ts):[];if(!g.length)return '';
   return g.length===1?`Book ${g[0]} isn’t in your library yet. Search below to add it.`:`Books ${g.slice(0,-1).join(', ')} and ${g[g.length-1]} aren’t in your library yet. Search below to add them.`}
 function tplSeriesSet(sn,force){const x=sn?mySeries().find(y=>y.sn===sn):null;
-  if(!force&&x){const h=serHave(sn);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0},y:0};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
+  if(!force&&x){const h=serHave(sn,x);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0},y:0};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
   const auto=cfTpl.auto||'';cfTpl.arg=x?sn:null;cf.titleIds=x?serUnread(x).map(t=>t.id):[];cf.ordered=false;
   if(!cf.name.trim()||cf.name===auto)cf.name=x?serTitle(sn):'';cfTpl.auto=x?serTitle(sn):'';   /* a title you typed stays */
   renderChForm();document.getElementById('tplSeries')?.focus({preventScroll:true})}
