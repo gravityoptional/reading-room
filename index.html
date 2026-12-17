@@ -6249,7 +6249,7 @@ function challengesView(){
   else if(chTab==='battle'){const order={active:0,upcoming:1,completed:2};const all=[...S.battles].sort((a,b)=>order[bStatus(a)]-order[bStatus(b)]||b.event.localeCompare(a.event)),nh=all.filter(b=>hiddenB().includes(b.id)).length,bs=showHiddenB?all:all.filter(b=>!hiddenB().includes(b.id));
     body=`<div class="tw-head"><span class="small muted">Reading Ember keeps the shared list, everyone’s progress, and the questions for Battle Day.</span><button class="btn btn-primary" data-act="bNew">${ic('plus')}Create Battle</button></div>${bs.length?`<div class="b-list">${bs.map(battleCard).join('')}</div>`:`<div class="empty">${ic('library')}<h3>No Battles Yet</h3><p>Create one to build a shared reading list.</p></div>`}${nh?`<button class="link-btn sm b-hidden-t" data-act="bShowHidden" style="margin-top:12px">${showHiddenB?'Hide':'Show'} ${nh} Hidden Battle${nh===1?'':'s'}</button>`:''}`}
   else body=trophyWall();
-  return `<div class="lib"><div class="lib-h"><div><h1 class="page-h">Challenges</h1><p class="muted" style="margin:2px 0 0">Personal and group reading challenges to keep you motivated.</p></div><button class="btn ${chTab==='battle'?'btn-ghost':'btn-primary'}" data-act="chNew">${ic('plus')}Create Challenge</button></div>
+  return `<div class="lib"><div class="lib-h"><div><h1 class="page-h">Challenges</h1><p class="muted" style="margin:2px 0 0">Personal and group reading challenges to keep you motivated.</p></div><button class="btn ${chTab==='battle'?'btn-ghost':'btn-primary'}" data-act="chNew"${chTab==='family'?' data-mode="coop"':''}>${ic('plus')}Create Challenge</button></div>
   <div class="tabs" role="tablist" aria-label="Challenge sections" data-tour="challenge-tabs">${tabs.map(([k,l,n])=>`<button class="tab" role="tab" id="tab-ch-${k}" aria-controls="chPanel" tabindex="${chTab===k?0:-1}" data-tour="ch-${k}" aria-selected="${chTab===k}" data-act="chTab" data-v="${k}">${l} <span class="cnt">${n}</span></button>`).join('')}</div>
   <div style="margin-top:16px" role="tabpanel" id="chPanel" aria-labelledby="tab-ch-${chTab}">${body}</div></div>`;
 }
@@ -6710,8 +6710,16 @@ function tplHave(t,y){if(t.when==='series'||t.ask)return null;   /* a series tem
   return L.find(c=>c.tpl===t.k&&tplPer(t,c.start)===per&&tplStill(c))||L.find(c=>c.name===v.name&&c.start===v.start&&(c.end||'')===v.end)   // made from it, or with its name and dates, first (round 4, I9: a January-only edit kept the name)
     ||(t.type==='list'?null:L.find(c=>c.type===t.type&&(c.start||'')===v.start&&(c.end||'')===v.end&&(c.rule||'all')===(t.rule||'all')&&(t.rule!=='pub'||String(c.ruleVal||'')===String(y))))||null}
 const tplName=t=>t.k==='tbr'?`To Be Read (TBR) ${cfTpl.pick==='tbr'&&cfTpl.y?cfTpl.y:tplDefYear(t)}`:t.n;
+/* The top row: the two timely templates, but one you already have gives its place to the next you don't (James, Dec 17: "When a
+   template at the top is in use, we should replace it with something else."). Seasonal ones only in season; Finish a Series only
+   with a series free; Read What You Own only with books to pick. With everything in use, the timely ones stay, saying You have one. */
 function tplFeatured(mode,items){if(mode!=='personal')return items;const n=tplNow();
-  return ((n.m===12&&n.d>=20)||n.m===1?['books','tbr']:n.m>=11?['holiday','books']:n.m===5||n.m===6?['summer','everyday']:['books','everyday']).map(k=>TPL_BY[k])}
+  const lead=(n.m===12&&n.d>=20)||n.m===1?['books','tbr']:n.m>=11?['holiday','books']:n.m===5||n.m===6?['summer','everyday']:['books','everyday'];
+  const next=['tbr','books','everyday','goal20','hours','pages','own','series','age','pubyou','every','pub2',...(n.m>=4&&n.m<=8?['summer']:[]),...(n.m>=11||n.m===1?['holiday']:[])];
+  const free=k=>{const t=TPL_BY[k];if(!t||tplHave(t,tplDefYear(t)))return false;if(k==='series')return serChoices().some(x=>!serHave(x.sn,x));if(k==='own')return ownChoices().length>0;return true};
+  const pick=[...new Set([...lead,...next])].filter(free).slice(0,2);
+  for(const k of lead)if(pick.length<2&&!pick.includes(k))pick.push(k);
+  return pick.map(k=>TPL_BY[k])}
 function tplTile(t){const h=tplHave(t,tplDefYear(t));
   return `<button type="button" class="tpl-tile" data-act="tplPick" data-v="${t.k}"><span class="tpl-ic" aria-hidden="true">${ic(CT[t.type].ic)}</span><span><b>${esc(tplName(t))}</b><span class="tpl-note">${h?(t.mode==='personal'?'You have one':`${esc(GN())} has one`):esc(t.hint)}</span></span></button>`}
 const tplToRead=()=>{const q=upList().map(b=>b.titleId),rest=S.books.filter(b=>b.status==='want'&&b.titleId&&!q.includes(b.titleId)).sort((a,b)=>a.title.localeCompare(b.title)).map(b=>b.titleId);
