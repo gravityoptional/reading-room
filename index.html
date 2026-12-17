@@ -1867,6 +1867,62 @@ prepState();
    challenge over itself, and a note or warning put in the last window in page order would sit behind them, out of reach. */
 {let z=0;const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...a){this.dataset.z=++z;return sm.apply(this,a)}}
 const topDlg=()=>[...document.querySelectorAll('dialog[open]')].sort((a,b)=>(+a.dataset.z||0)-(+b.dataset.z||0)).pop()||null;
+/* Windows stack (James, Dec 17: "We need a rule"; Settled Decisions): a window opened from another sits on top of it, and
+   closing it returns to the window beneath. That window shows what a freshly opened copy would (counts, warnings, lists,
+   progress), with anything typed or chosen in it kept. No window replaces another. Most windows are a <dialog> of their
+   own, so the browser stacks them. Book details, Find the Series and the challenge window can open again from a window
+   over them, or from themselves, for another book, series or challenge: wHold keeps what the window showed and brings it
+   to the top for the new one, and closing it (X, Cancel, Esc, a click outside, a save that ends it) puts back what it
+   held, in its old place (wPop). Going to another page closes the windows it closes for good (wReset). */
+let wStack=[],wGen=0,wBusy=false,wBF=[null,null],wBattleReset=()=>{},wBdFold={get:()=>({}),set:()=>{}};   /* the last two are set where their state lives */
+const W={},wZ=d=>+d?.dataset?.z||0,dlgClose=HTMLDialogElement.prototype.close,wWaits=d=>wStack.some(f=>f.d===d);
+const wSel=el=>{if(!el?.closest?.('dialog'))return null;if(el.id)return '#'+CSS.escape(el.id);const s=el.dataset||{};
+  return s.act?`[data-act="${s.act}"]`+['id','v','i','d','k','book'].map(k=>s[k]!=null?`[data-${k}="${CSS.escape(s[k])}"]`:'').join(''):null};
+const wFields=d=>[...d.querySelectorAll('input,select,textarea')].filter(x=>(x.id||x.name)&&x.type!=='file'&&x.type!=='hidden').map(x=>{const box=x.type==='checkbox'||x.type==='radio';
+  return {k:x.id?'#'+CSS.escape(x.id):`[name="${CSS.escape(x.name)}"]${box?`[value="${CSS.escape(x.value)}"]`:''}`,v:x.value,c:x.checked,box}});
+function wFill(d,L){(L||[]).forEach(f=>{const x=d.querySelector(f.k);if(!x)return;if(f.box)x.checked=f.c;else if(x.value!==f.v)x.value=f.v})}
+const wScrollGet=d=>({top:d.scrollTop,inner:[...d.querySelectorAll('[id]')].filter(x=>x.scrollTop>0).map(x=>['#'+CSS.escape(x.id),x.scrollTop])});
+function wScrollSet(d,s){if(!s)return;d.scrollTop=s.top;s.inner.forEach(([k,t])=>{const x=d.querySelector(k);if(x)x.scrollTop=t})}
+/* Moved, not closed: the close event of a window taken out only to come back on top is dropped, so nothing that runs when
+   a window really closes (a page redraw, forgetting what it showed) runs. */
+function wQuietClose(d){if(!d.open)return;d.dataset.quiet=(+d.dataset.quiet||0)+1;dlgClose.call(d)}
+document.addEventListener('close',e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;
+  if(+d.dataset.quiet>0){d.dataset.quiet=+d.dataset.quiet-1;e.stopImmediatePropagation();return}
+  if(!d.open&&wWaits(d)){e.stopImmediatePropagation();wPop(d)}},true);   /* an Esc the browser closed anyway: the window comes back with what it held */
+HTMLDialogElement.prototype.close=function(...a){if(this.open&&wWaits(this))return void wPop(this);return dlgClose.apply(this,a)};
+function wEsc(e){const d=e.currentTarget;if(e.defaultPrevented||!wWaits(d))return;e.preventDefault();wPop(d)}
+function wHold(d){const w=W[d.id];if(!w?.keep||!d.open||wBusy)return;const a=document.activeElement,fd=a?.closest?.('dialog');
+  const above=[...document.querySelectorAll('dialog[open]')].filter(x=>x.id&&wZ(x)>wZ(d)).sort((x,y)=>wZ(x)-wZ(y)).map(x=>x.id);
+  wStack.push({d,k:w.keep(),sc:wScrollGet(d),fo:fd?{id:fd.id,sel:wSel(a)}:null,above});
+  if(above.length)wQuietClose(d)}   /* the caller opens it again, on top of them */
+function wPop(d){const i=wStack.findLastIndex(f=>f.d===d);if(i<0)return;const [f]=wStack.splice(i,1),w=W[d.id],g=++wGen,was=wBusy;wBusy=true;
+  try{w.back(f.k);if(!d.open)d.showModal();w.draw(f.k)}finally{wBusy=was}
+  if(g!==wGen||!d.open)return;   /* its subject is gone: the window closed, or went back further */
+  wScrollSet(d,f.sc);const up=f.above.map(id=>document.getElementById(id)).filter(x=>x?.open&&x!==d);
+  if(up.length){const sc=up.map(wScrollGet);[...up].reverse().forEach(wQuietClose);up.forEach((x,j)=>{x.showModal();wScrollSet(x,sc[j])})}
+  const fd=f.fo&&document.getElementById(f.fo.id);if(fd?.open&&f.fo.sel)fd.querySelector(f.fo.sel)?.focus({preventScroll:true})}
+function wReset(...ds){wStack=ds.length?wStack.filter(f=>!ds.includes(f.d)):[]}
+/* Back on top, a window redraws with what's current, keeping its place, what's typed and chosen, and the button you came
+   back to (round 4 K2 and round 5 M4 and O2 did this for Year in Books and the challenge window; now every window that shows
+   something another window can change). */
+function wFresh(t){const w=W[t.id];if(!w?.fresh||wBusy)return;const a=document.activeElement,sel=t.contains(a)?wSel(a):null,sc=wScrollGet(t);
+  w.fresh();if(!t.open)return;wScrollSet(t,sc);if(sel&&!t.contains(document.activeElement))t.querySelector(sel)?.focus({preventScroll:true})}
+document.addEventListener('close',e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;const z=wZ(d);
+  setTimeout(()=>{const t=topDlg();if(t&&t!==d&&wZ(t)<z)wFresh(t)},0)},true);
+/* What each window keeps when held, puts back, draws, and redraws when it's back on top. */
+W.bookDlg={keep:()=>({bd:{...bd},oa:wBdFold.get(),f:bdFields()}),back:k=>{bd=k.bd;wBdFold.set(k.oa)},
+  draw:k=>{bookBody.innerHTML='';renderBD();bdRestore(k.f);descFit()},fresh:()=>renderBD(true)};
+W.srDlg={keep:()=>({sr,f:wFields(document.getElementById('srDlg'))}),back:k=>{sr=k.sr},
+  draw:k=>{srRender();wFill(document.getElementById('srDlg'),k.f)},fresh:()=>{const d=document.getElementById('srDlg'),f=wFields(d);srRender();wFill(d,f)}};
+W.chDlg={keep:()=>{if(chMode==='form')captureCf();return {mode:chMode,cv:{...cv},bv:{...bv},cf:cf&&JSON.parse(JSON.stringify(cf)),tpl:{...cfTpl},bf:wBF,src:bDupSrc,f:wFields(chDlg),q:document.getElementById('cbQ')?.value||''}},
+  back:k=>{clearCoverDrag();chMode=k.mode;cv={...k.cv,coverOrder:null};bv=k.bv;cf=k.cf;cfTpl=k.tpl;wBF=k.bf;bDupSrc=k.src;wBattleReset()},
+  draw:k=>{const m=chMode;if(m==='ch')renderCh();else if(m==='battle')renderBattle();else if(m==='form'){if(!tplHaveCheck())renderChForm()}else if(m==='cb')wCbDraw(k.q);
+    else if(m==='bform'){const [bi,di]=k.bf,b=bi?S.battles.find(x=>x.id===bi):null,du=di?S.battles.find(x=>x.id===di):null;if(bi&&!b||di&&!du)return chDlg.close();openBForm(b||undefined,du||undefined);wFill(chDlg,k.f)}
+    else if(m==='award'){openAwardForm();wFill(chDlg,k.f)}},
+  fresh:()=>{const m=chMode;if(m==='ch'){if(!cv.coverOrder)renderCh()}else if(m==='battle')renderBattle();else if(m==='form'){captureCf();if(!tplHaveCheck())renderChForm()}else if(m==='cb')wCbDraw(document.getElementById('cbQ')?.value||'')}};
+function wCbDraw(q){if(!S.challenges.some(x=>x.id===cv.id))return chDlg.close();renderCbPicker();const e=document.getElementById('cbQ');if(e&&q){e.value=q;e.dispatchEvent(new Event('input',{bubbles:true}))}}
+W.yirDlg={fresh:()=>yirOpen(true)};W.monthDlg={fresh:()=>monthOpen()};W.addDlg={fresh:()=>adFresh()};
+W.nextDlg={fresh:()=>{const f=wFields(nextDlg);renderNextDlg();wFill(nextDlg,f)}};
 function showSaveFailure(){
   document.querySelectorAll('.save-warning').forEach(e=>e.remove());if(!saveFailed)return;
   const host=topDlg()?.querySelector('.dlg')||document.body;
@@ -2403,10 +2459,7 @@ function yybSection(){const L=yybYears();if(!L.length)return '';const top=L.slic
     ${rest.length?`<details class="yyb-more" ${yybOpen?'open':''}><summary><span class="small"><b>Earlier Years</b> <span class="muted">${rest.length>1?`${rest.at(-1).y}–${rest[0].y}`:rest[0].y}</span></span>${ic('chev')}</summary><div class="yyb-dec">${Object.keys(dec).map(Number).sort((a,b)=>b-a).map(d=>`<div class="yyb-row"><span class="small yyb-d">${d}s</span><span class="yyb-ys">${dec[d].map(x=>btn(x,'link-btn sm')).join('<span class="muted" aria-hidden="true"> · </span>')}</span></div>`).join('')}</div></details>`:''}</div>`}
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.yyb-more'))yybOpen=e.target.open},true);
 /* A window opened over Your Year in Books (a challenge, a book) can change what the review shows: when it closes, the review
-   redraws, keeping its place and the button you came back to (round 4, K2). */
-document.addEventListener('close',e=>{const yd=[document.getElementById('monthDlg'),document.getElementById('yirDlg')].find(x=>x?.open);if(!yd||e.target===yd||e.target.tagName!=='DIALOG')return;
-  setTimeout(()=>{if(!yd.open||document.querySelector(`dialog[open]:not(#${yd.id})`))return;const f=document.activeElement,k=f&&yd.contains(f)&&f.dataset?.act?`[data-act="${f.dataset.act}"]${f.dataset.id?`[data-id="${CSS.escape(f.dataset.id)}"]`:''}`:null;
-    const sc=yd.scrollTop;if(yd.id==='monthDlg')monthOpen();else yirOpen(true);yd.scrollTop=sc;if(k)yd.querySelector(k)?.focus({preventScroll:true})},0)},true);
+   redraws, keeping its place and the button you came back to (round 4, K2). Done for every window now: wFresh. */
 /* Finished books with no finish date (Nov 10, James): the footnote opens a list, each with Add the Date (Edit Reading). */
 let yirShowUndated=false,yirShown=null;
 /* yirOpen(): the Dashboard card's year; yirOpen(false,2019): a year from History; yirOpen(true): redraw the year showing. */
@@ -2498,7 +2551,7 @@ function tourSteps(mode){
 let tour=null;
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tourStart(mode){
-  closeMenus();document.querySelectorAll('dialog[open]').forEach(d=>d.close());hideTourOffer();
+  closeMenus();wReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close());hideTourOffer();
   const T=tourPrefs();if(mode==='group')T.groupSeen=true;else T.seen=true;save();
   tour={mode,steps:tourSteps(mode),i:0,prev:document.activeElement};
   const root=document.createElement('div');root.id='tour';root.className='tour';
@@ -3107,15 +3160,20 @@ function srHintSet(){const t=titleById(sr.tid),h=sr.hint;if(!t||!h)return;const 
   sr.hint=null;save();render();srRender();toast(list.length===1?`Set ${h.series}, Book ${list[0].n} on ${t.title}.`:`Set ${h.series} on ${list.length} of your books.`,restoreTo(snap))}
 const srBare=x=>String(x||'').replace(/\s*\([^()]*#\s*\d+(\.\d+)?\)\s*$/,'');   // drop a series tag like (Book of Ember #2)
 function srMatch(title){const k=srKey(srBare(title));return S.titles.find(t=>{const tk=srKey(srBare(t.title));return tk===k||srKey(srBare(t.title).replace(/:.*$/,''))===k})}
-async function srOpen(tid){const t=titleById(tid);if(!t)return;sr={tid,state:'loading',sets:[],pick:0,err:''};let d=document.getElementById('srDlg');
+async function srOpen(tid){const t=titleById(tid);if(!t)return;let d=document.getElementById('srDlg');
+  if(d?.open&&(sr?.tid!==tid||topDlg()!==d))wHold(d);   /* windows stack (Dec 17): a series opened over this one comes back to it */
+  sr={tid,state:'loading',sets:[],pick:0,err:''};
   if(!d){d=document.createElement('dialog');d.id='srDlg';d.setAttribute('aria-labelledby','srTitle');document.body.appendChild(d);
-    d.addEventListener('close',()=>{sr=null})}   /* Esc and a click outside end it the way Close does */
+    d.addEventListener('close',()=>{sr=null});d.addEventListener('cancel',wEsc)}   /* Esc and a click outside end it the way Close does */
   srRender();if(!d.open)d.showModal();
-  const mine=sr;try{const sets=await wdSeries(t.title,t.author);if(sr!==mine)return;sr.sets=sets;
-    if(t.series){const i=sets.findIndex(x=>srKey(x.name)===srKey(t.series));if(i>0)sr.pick=i}sr.state='done'}
-  catch(e){if(sr!==mine)return;sr.state='error'}
-  if(!sr.sets.length&&!t.series){sr.hint=srTitleHint(t);if(!sr.hint){try{const h=await olSeries(t);if(sr!==mine)return;sr.hint=h}catch(e){if(sr!==mine)return}}}
-  srRender()}
+  /* The lookup lands in its own window's state, even when another series was opened over it meanwhile, so it's there when
+     that one closes. */
+  const mine=sr,live=()=>sr===mine||wStack.some(f=>f.k?.sr===mine);
+  try{const sets=await wdSeries(t.title,t.author);mine.sets=sets;if(t.series){const i=sets.findIndex(x=>srKey(x.name)===srKey(t.series));if(i>0)mine.pick=i}mine.state='done'}
+  catch(e){mine.state='error'}
+  if(!live())return;
+  if(!mine.sets.length&&!t.series){mine.hint=srTitleHint(t);if(!mine.hint){try{mine.hint=await olSeries(t)}catch(e){}}}
+  if(sr===mine)srRender()}
 function srRender(){const d=document.getElementById('srDlg');if(!d||!sr)return;const t=titleById(sr.tid);const set=sr.sets[sr.pick];
   const head=`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="srTitle">${set?esc(set.name):t.series?esc(t.series):'Find the Series'}</h2><div class="small muted">Starting from ${ti(t.title)}</div></div><button type="button" class="icon-btn x" data-act="srClose" aria-label="Close">${ic('x')}</button></div>`;
   let body='';
@@ -3687,9 +3745,7 @@ function toggleWant(tid){
   else if(!r||r.status==='finished'||r.status==='dnf'){S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});toast(`Added ${t.title} to your To Read list.`,restoreTo(snap))}
   save();refreshLib();
 }
-document.addEventListener('close',e=>{if(e.target===chDlg||e.target.tagName!=='DIALOG'||!chDlg.open||chMode!=='ch')return;
-  setTimeout(()=>{if(!chDlg.open||chMode!=='ch'||document.querySelector('dialog[open]:not(#chDlg)'))return;const f=document.activeElement,k=f&&chDlg.contains(f)&&f.dataset?.act?`[data-act="${f.dataset.act}"]${f.dataset.id?`[data-id="${CSS.escape(f.dataset.id)}"]`:''}`:null,sc=chDlg.scrollTop,sb=chBody.scrollTop;
-    renderCh();chDlg.scrollTop=sc;chBody.scrollTop=sb;if(k)chDlg.querySelector(k)?.focus({preventScroll:true})},0)},true);   /* round 5, M4 and O2 */
+/* The challenge window redraws when a window over it closes (round 5, M4 and O2): wFresh, with the windows stack. */
 function refreshLib(){
   if(view==='library'){const y=window.scrollY;render();window.scrollTo(0,y)}else render();
   if(bookDlg.open)renderBD();
@@ -4338,9 +4394,10 @@ function renderNextDlg(){
   <div class="nx-f"><button class="link-btn" data-go="discover">See More in Discover</button><button class="btn ${nextDone.rec?'btn-ghost':'btn-primary'}" data-act="nextClose" autofocus>Done</button></div>`;
 }
 /* Books opened from Discover that aren't in Reading Ember get a title so their details can show; it's dropped
-   again on close unless something now uses it (To Read, a copy, a note, Already Read It...). */
-function pruneDisc(){
-  const {titles,...rest}=S,txt=JSON.stringify(rest),n=S.titles.length;
+   again on close unless something now uses it (To Read, a copy, a note, Already Read It...), or a window still open
+   shows it (keep: Find the Series, and the windows a stacked one will go back to). */
+function pruneDisc(keep=[]){
+  const {titles,...rest}=S,txt=JSON.stringify(rest)+JSON.stringify(keep),n=S.titles.length;
   S.titles=S.titles.filter(t=>!t.fromDisc||txt.includes(`"${t.id}"`));
   if(S.titles.length!==n)save();
 }
@@ -4521,7 +4578,8 @@ function descFit(){
 }
 /* ---------- book detail ---------- */
 const bookDlg=document.getElementById('bookDlg'),bookBody=document.getElementById('bookBody');
-bookDlg.addEventListener('close',()=>pruneDisc());
+bookDlg.addEventListener('close',()=>pruneDisc([sr?.tid,...wStack.map(f=>f.k?.bd?.id||f.k?.sr?.tid)].filter(Boolean)));
+bookDlg.addEventListener('cancel',wEsc);   /* Esc goes back to the book this one was opened over (windows stack) */
 let bd={id:null,tab:'copies',rec:false,lend:null,addCopy:false,reqNote:null};
 /* Which tab a book opens on: the most useful one for where it was opened and your status. The group library and
    copy notices open on Copies; your current, paused, finished, and stopped books on My Reading; books you own
@@ -4531,7 +4589,9 @@ function bdTabFor(id,el){
   const r=myReading(id);if(r&&['reading','paused','finished','dnf'].includes(r.status))return 'mine';
   if(copiesOf(id).some(c=>c.owner==='me'))return 'copies';
   return 'about'}
-function openTitle(id,tab){yearWant(titleById(id));bd={id,tab:tab||bdTabFor(id),rec:false,lend:null,addCopy:false,reqNote:null,descOpen:false};const t0=titleById(id);descWant(t0,true);if(t0&&(!t0.olKey||t0.descTried>Date.now()-COVER_RETRY))gbWant(t0);renderBD();if(!bookDlg.open){bookDlg.showModal();descFit()}}
+/* Windows stack (Dec 17): a book opened while another book's window is open, or from a window over it, comes up on top,
+   and closing it goes back to the book before. */
+function openTitle(id,tab){if(bookDlg.open&&(bd.id!==id||topDlg()!==bookDlg)){wHold(bookDlg);wBdFold.set({})}yearWant(titleById(id));bd={id,tab:tab||bdTabFor(id),rec:false,lend:null,addCopy:false,reqNote:null,descOpen:false};const t0=titleById(id);descWant(t0,true);if(t0&&(!t0.olKey||t0.descTried>Date.now()-COVER_RETRY))gbWant(t0);renderBD();if(!bookDlg.open){bookDlg.showModal();descFit()}}
 function copyRow(c){
   const mine=c.owner==='me',ph=c.format==='physical';
   let act='';
@@ -4675,7 +4735,7 @@ function renderBD(keepAll){
   const fa=document.activeElement,fk=fa&&fa!==bookBody&&bookBody.contains(fa)?(fa.id?'#'+CSS.escape(fa.id):fa.dataset?.act?`[data-act="${fa.dataset.act}"]${fa.dataset.v!=null?`[data-v="${fa.dataset.v}"]`:''}${fa.dataset.id?`[data-id="${fa.dataset.id}"]`:''}`:null):null;
   const range=keepAll&&fk&&typeof fa?.selectionStart==='number'?{key:fk,start:fa.selectionStart,end:fa.selectionEnd,direction:fa.selectionDirection,top:fa.scrollTop,left:fa.scrollLeft}:null;
   const keep=bookBody.querySelector('.recf')?{to:[...bookBody.querySelectorAll('[name=recTo]:checked')].map(x=>x.value),note:document.getElementById('recNote')?.value||'',rate:!!document.getElementById('recRate')?.checked,focus:document.activeElement?.id||''}:null;
-  renderBD0();
+  const g=wGen;renderBD0();if(g!==wGen)return;   /* the book is gone and the window went back to the one before: that one is drawn */
   if(kept)bdRestore(kept);
   if(preW)bookBody.querySelector('.fin-date')?.insertAdjacentHTML('beforeend',preW);
   if(fk&&(!document.activeElement||document.activeElement===document.body||!document.activeElement.isConnected))bookBody.querySelector(fk)?.focus({preventScroll:true});
@@ -5070,6 +5130,10 @@ function adChoose(t,x,manual=false){
   ad.detail={t:t||null,x:x||null,manual,look,existing:r||null,reread:false,status:r?.status||ad.lastStatus||'want',format:r?.format||(['reading','paused'].includes(ad.lastStatus)?'print':'unknown'),total:r?.total||look.pages||'',pos:'',started:'',finished:'',stopped:'',rating:'',own:false,share:shareDefault(),copyFormat:'physical',queue:false,reasons:[],edition:'',readingEdition:'',readingCopyId:'',extraCopy:false};if(resumed)ad.detail={...resumed,t:t||null,x:x||null,look,existing:r||null};renderAdd();addDlg.scrollTop=0;setTimeout(()=>document.getElementById('adDetailHeading')?.focus(),0);if(!resumed&&!manual)adIsbnFill(ad.detail);if(!manual)adGenreAsk(ad.detail);if(!resumed){adCopyAuto(ad.detail);if(ad.detail.readingCopyId)renderAdd()}
 }
 function adBack(){adCaptureDetail();if(ad.detail?.manual)ad.manualDetail=ad.detail;ad.detail=null;renderAdd();requestAnimationFrame(()=>{addDlg.scrollTop=ad.scroll||0;const el=document.getElementById(ad.tab==='manual'?'amTitle':'adQ');el?.focus({preventScroll:true})})}
+/* Back on top after a book opened from here closes (View Copies, Open My Reading; windows stack, Dec 17): the details show
+   your reading as it is now, and search results their current marks. What's typed stays. */
+function adFresh(){const d=ad.detail;if(!d){if(ad.tab==='search')renderAdd(true);return}adCaptureDetail();const r=d.t?myReading(d.t.id)||null:null;
+  if(!d.reread&&r!==d.existing){d.existing=r;d.status=r?r.status:ad.lastStatus||'want';if(r)d.format=r.format}renderAdd()}
 /* Add Book (Nov 10): an optional, closed Book Details section with the same rules as Edit Book. A new book is yours, so
    everything is editable; a book already in the catalog lets you fill in what's missing and set your edition's ISBN. */
 function adMoreTarget(d){if(ad.seriesHint&&!d.more){d.more={series:ad.seriesHint.series,seriesNo:String(ad.seriesHint.no)};d.moreOpen=true}return d.t||(d.x&&olExisting(d.x))||null}
@@ -6193,7 +6257,10 @@ function challengesView(){
 /* Group challenges work like battles: the starter can delete one only before it's completed or ended, after a confirmation naming who joined; finished ones stay as history and can be hidden from your own lists. */
 const hiddenC=()=>S.settings.hiddenCh||(S.settings.hiddenCh=[]);
 let showHiddenC=false;
-function openCh(id){chMode='ch';cv={id,all:false,del:false};renderCh();if(!chDlg.open)chDlg.showModal()}
+/* Windows stack (Dec 17): a challenge, battle or form opened in the challenge window while it shows something else (View
+   Challenge from Create, Edit from a challenge), or from a window over it, holds what it showed; closing goes back to it. */
+const chHoldFor=(m,same)=>{if(chDlg.open&&chMode&&!(chMode===m&&same&&topDlg()===chDlg))wHold(chDlg)};
+function openCh(id){chHoldFor('ch',cv.id===id);chMode='ch';cv={id,all:false,del:false};renderCh();if(!chDlg.open)chDlg.showModal()}
 function renderCh(){
   const c=S.challenges.find(x=>x.id===cv.id);if(!c){chDlg.close();return}
   const p=chProg(c),st=chStatus(c,p),fam=c.mode!=='personal',joined=(c.participants||[]).includes('me'),creator=c.creator==='me',pc=p.frac!=null?Math.min(99,Math.round(p.frac*100)):p.t?Math.min(100,Math.round(p.v/p.t*100)):0;
@@ -6396,6 +6463,7 @@ for(const eventName of ['pointercancel','lostpointercapture']){
   chBody.addEventListener(eventName,event=>{if(event.pointerId===coverDrag?.pointer)clearCoverDrag()});
 }
 chDlg.addEventListener('cancel',event=>{if(cv.coverOrder){event.preventDefault();finishCoverOrder(false)}});
+chDlg.addEventListener('cancel',wEsc);   /* after Reorder's own Esc: then back to what this window showed before (windows stack) */
 chDlg.addEventListener('close',()=>{clearCoverDrag();cv.coverOrder=null});
 
 function contribSection(c){
@@ -6518,7 +6586,7 @@ function tplDupPlan(c){const t=c&&TPL_BY[c.tpl];if(!t||!['summer','holiday'].inc
   const per=y=>t.when==='summer'?{start:`${y}-06-01`,end:`${y}-08-31`,name:t.name(y)}:{start:`${y}-12-20`,end:`${y+1}-01-05`,name:t.name(`${y}–${String(y+1).slice(2)}`)};
   const sy=+c.start.slice(0,4),src=per(sy);let y=sy+1;while(per(y).end<today())y++;const v=per(y),name=c.name===src.name?v.name:c.name.replace(new RegExp(`\\b${sy}\\b`,'g'),String(y));
   return {name,start:v.start,end:v.end,sel:name===c.name,yearShift:y-sy}}
-function openChForm(id,mode,copy){
+function openChForm(id,mode,copy){chHoldFor('form',true);
   cfTpl={pick:null,browse:false,have:null,y:0};
   const c=id?S.challenges.find(x=>x.id===id):null;
   cf=c?{who:c.inviteOnly?'invite':'all',invite:[...(c.invited||[])],id:c.id,mode:c.mode,type:c.type,titleIds:[...listOrder(c)],ordered:!!c.ordered,plan:[...(c.plan||[])],name:c.name,desc:c.desc||'',target:c.type==='minutes'?Math.round(c.target/60):c.target,start:c.start||'',end:c.end||'',q:'',countPrior:!!c.countPrior,rule:c.rule||'all',ruleVal:c.ruleVal||'',tplK:c.tpl}
@@ -6572,7 +6640,17 @@ function renderChForm(){
     <div class="err" id="cfErr" role="alert"></div>
     <div class="dlg-f"><button class="btn btn-ghost" data-act="closeCh">Cancel</button><button class="btn btn-primary" data-act="cfSave">${cf.id?'Save Changes':'Create Challenge'}</button></div>
   </div>`;
+  cfSameShow();
 }
+/* A new Book List with the same books as another running list of yours (Dec 17, James's second Silo list): say so once,
+   with View Challenge; Create Anyway makes it. Back from View Challenge (windows stack, Dec 17) the form says it again only
+   while it's still true: that list deleted, finished, or changed to other books takes the note and Create Anyway away. */
+function cfSame(){if(cf.id||cf.type!=='list'||cf.mode!=='personal')return null;const key=cf.titleIds.slice().sort().join(),T=today(),
+  c=S.challenges.find(o=>o.type==='list'&&isMine(o)&&!(o.end&&o.end<T)&&!chResult(o).done&&(o.titleIds||[]).slice().sort().join()===key);return c?{c,key}:null}
+function cfSameSay(c){const n=cf.titleIds.length,e=document.getElementById('cfErr');if(!e)return;
+  e.innerHTML=`${esc(c.name)} already has ${n===1?'this book':n===2?'both of these books':`these ${n} books`}. <button type="button" class="link-btn sm" data-act="tplView" data-id="${c.id}" style="padding:0 2px">View Challenge</button>`;
+  const b=document.querySelector('[data-act=cfSave]');if(b)b.textContent='Create Anyway'}
+function cfSameShow(){if(!cf.sameOk)return;const s=cfSame();if(s&&s.key===cf.sameOk)cfSameSay(s.c);else delete cf.sameOk}
 /* A Reading Days or Goal Days goal longer than the challenge (reader trial F2, Dec 16: December took 32): reading counts once a
    day, so say how many days there are. Not a block: Add Progress can add days from outside the dates. */
 const cfEvery=()=>cf.type==='books'&&cf.rule==='pub'&&(cfTpl.pick==='every'||(!cfTpl.pick&&cf.tplK==='every'));
@@ -6662,7 +6740,7 @@ function serChLine(c){const x=mySeries().find(y=>y.sn===c.tplArg);if(!x)return '
 function serMissing(sn){const x=mySeries().find(y=>y.sn===sn),g=x?serGaps(sn,x.ts):[];if(!g.length)return '';
   return g.length===1?`No book in your library is set as Book ${g[0]} yet. Search below to add it.`:`No books in your library are set as Books ${g.slice(0,-1).join(', ')} and ${g[g.length-1]} yet. Search below to add them.`}   /* round 4, I4 (James: "Yes"): you may have it without its series set */
 function tplSeriesSet(sn,force){const x=sn?mySeries().find(y=>y.sn===sn):null;
-  if(!force&&x){const h=serHave(sn,x);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0},y:0,back:cfTpl.arg?tplDraft():null};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
+  if(!force&&x){const h=serHave(sn,x);if(h){cfTpl={pick:null,browse:false,have:{k:'series',id:h.id,y:0,sn},y:0,back:cfTpl.arg?tplDraft():null};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
   const auto=cfTpl.auto||'',nm=x?serTitle(sn,serRe(x)):'';cfTpl.arg=x?sn:null;cf.titleIds=x?serIds(x):[];cf.ordered=false;
   if(!cf.name.trim()||cf.name===auto)cf.name=nm;cfTpl.auto=nm;   /* a title you typed stays */
   renderChForm();document.getElementById('tplSeries')?.focus({preventScroll:true})}
@@ -6738,10 +6816,20 @@ function tplAttach(t,y,force){
   if(!force){const h=tplHave(t,y);if(h){cfTpl={pick:null,browse:false,have:{k:t.k,id:h.id,y},y};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}}
   const v=tplVals(t,y);Object.assign(cf,{type:t.type,name:v.name,desc:'',target:v.target,start:v.start,end:v.end,rule:t.rule||'all',ruleVal:t.rule==='pub'&&!t.ask?String(y):'',titleIds:[],ordered:false,q:'',countPrior:false});
   cfTpl={pick:t.k,browse:false,have:null,y,...(t.when==='age'?{from:'birthday',age:'',bm:'',bd:''}:t.ask?{ms:'born',msL:'',py:''}:{}),auto:v.name};if(t.ask)tplAsk(true);else renderChForm();   /* round 5, L2: the title follows the milestone shown, Was Born */document.querySelector('.tpl-sel [data-act=tplMore]')?.focus({preventScroll:true})}
+function tplSetYear(t,y){const v=tplVals(t,y),was=tplVals(t,cfTpl.y).name;cfTpl.y=y;Object.assign(cf,{start:v.start,end:v.end});if(cf.name.trim()===was)cf.name=v.name;   /* a title you typed stays (reader trial B4) */if(t.rule==='pub'&&!t.ask)cf.ruleVal=String(y);if(t.ask||t.when==='age')tplAsk(false);renderChForm()}
+/* Back on the form from View Challenge (windows stack, Dec 17): You Already Have asks again. That challenge deleted, or
+   changed so it no longer matches, takes the box away, and the form shows the choice that led to it as it would if made
+   now: the template for that year or series, on your draft when there was one. Returns true when it drew the form. */
+function tplHaveCheck(){const h=cfTpl.have,t=h&&TPL_BY[h.k];if(!t||cf.id||cf.dup)return false;
+  const now=t.when==='series'?(h.sn!=null?serHave(h.sn):S.challenges.find(c=>c.id===h.id)):tplHave(t,h.y);
+  if(now){h.id=now.id;return false}
+  const b=cfTpl.back;if(b){Object.assign(cf,b.cf);cfTpl=b.tpl}
+  if(t.when==='series'){if(!b)tplAttach(t,0,true);tplSeriesSet(h.sn,true)}else if(b)tplSetYear(t,h.y);else tplAttach(t,h.y,true);
+  return true}
 document.addEventListener('change',e=>{if(chMode!=='form'||!cfTpl.pick)return;const t=TPL_BY[cfTpl.pick];
   if(e.target.id==='tplSeries'){captureCf();tplSeriesSet(e.target.value);return}
   if(e.target.id==='tplYear'){captureCf();const y=+e.target.value,h=tplHave(t,y);if(h){cfTpl={pick:null,browse:false,have:{k:t.k,id:h.id,y},y,back:tplDraft()};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}
-    const v=tplVals(t,y),was=tplVals(t,cfTpl.y).name;cfTpl.y=y;Object.assign(cf,{start:v.start,end:v.end});if(cf.name.trim()===was)cf.name=v.name;   /* a title you typed stays (reader trial B4) */if(t.rule==='pub'&&!t.ask)cf.ruleVal=String(y);if(t.ask||t.when==='age')tplAsk(false);renderChForm();document.getElementById('tplYear')?.focus({preventScroll:true});return}
+    tplSetYear(t,y);document.getElementById('tplYear')?.focus({preventScroll:true});return}
   const b=e.target.closest?.('[data-tplbook]');if(b){captureCf();const id=b.dataset.tplbook,box=document.querySelector('.tpl-books'),top=box?box.scrollTop:0;
     cf.titleIds=b.checked?[...new Set([...cf.titleIds,id])]:cf.titleIds.filter(x=>x!==id);renderChForm();const nb=document.querySelector('.tpl-books');if(nb)nb.scrollTop=top;document.querySelector(`[data-tplbook="${id}"]`)?.focus({preventScroll:true})}});
 /* Putting a book on a list you mean to read is the same intent as To Read: books that aren't in My Books yet (no
@@ -6810,12 +6898,8 @@ function saveCf(){
   if(cf.start&&cf.end&&cf.end<cf.start)return er('The end date must be after the start date.');
   if(cf.mode!=='personal'&&!cf.id&&cf.who==='invite'&&!cf.invite.length)return er('Choose at least one person to invite.');
   const data={name:cf.name.trim(),desc:cf.desc.trim(),type:cf.type,target,titleIds:cf.type==='list'?cf.titleIds:undefined,ordered:cf.type==='list'&&!!cf.ordered||undefined,plan:cfPlanOn()&&cfIds().length?[...cfIds()]:undefined,start:cf.start||null,end:cf.end||null,countPrior:cf.type==='list'&&!!cf.countPrior,rule:cf.type==='list'?'all':cf.rule,ruleVal:cf.ruleVal};
-  if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id),snap=snapshot();Object.assign(ex,data);if(ex.tpl==='series')ex.serSkip=serSkipOf(ex);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):data.plan?tbrAdd(data.plan,ex.id):0;save();openCh(cf.id);toast('Challenge updated.',restoreTo(snap),tbrSaid(n));return}   /* Undo after Save Changes (Dec 17, with My Plan) */
-  /* A new Book List with the same books as another running list of yours (Dec 17, James's second Silo list): say so once,
-     with View Challenge; Create Anyway makes it. */
-  if(cf.type==='list'&&cf.mode==='personal'){const key=cf.titleIds.slice().sort().join(),T=today(),same=S.challenges.find(o=>o.type==='list'&&isMine(o)&&!(o.end&&o.end<T)&&!chResult(o).done&&(o.titleIds||[]).slice().sort().join()===key);
-    if(same&&cf.sameOk!==key){cf.sameOk=key;const n=cf.titleIds.length,e=document.getElementById('cfErr');e.innerHTML=`${esc(same.name)} already has ${n===1?'this book':n===2?'both of these books':`these ${n} books`}. <button type="button" class="link-btn sm" data-act="tplView" data-id="${same.id}" style="padding:0 2px">View Challenge</button>`;
-      const b=document.querySelector('[data-act=cfSave]');if(b)b.textContent='Create Anyway';return}}
+  if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id),snap=snapshot();Object.assign(ex,data);if(ex.tpl==='series')ex.serSkip=serSkipOf(ex);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):data.plan?tbrAdd(data.plan,ex.id):0;save();if(wWaits(chDlg))chDlg.close();else{chMode='';openCh(cf.id)}toast('Challenge updated.',restoreTo(snap),tbrSaid(n));return}   /* Undo after Save Changes (Dec 17, with My Plan). Opened from the challenge (Edit, Edit Plan): back to it, redrawn */
+  {const s=cfSame();if(s&&cf.sameOk!==s.key){cf.sameOk=s.key;cfSameSay(s.c);return}}   /* the same books as another running list: say so once */
   const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:cf.dupTpl?{tpl:cf.dupTpl}:{}),...(cfTpl.pick==='series'&&cfTpl.arg?{tplArg:cfTpl.arg}:{})};if(c.tpl==='series')c.serSkip=serSkipOf(c);
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
   S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):c.plan?tbrAdd(c.plan,c.id):0,qd=!cf.toQueue?null:c.type==='list'?listToQueue(listOrder(c)):c.plan?listToQueue(c.plan):null;
@@ -6827,7 +6911,7 @@ function saveCf(){
 const hiddenB=()=>S.settings.hiddenBattles||(S.settings.hiddenBattles=[]);
 let showHiddenB=false;
 const bCreator=b=>b.creator||({bb0:'keng',bb1:'corbin'})[b.id]||'me';
-function openBattle(id){chMode='battle';const b=S.battles.find(x=>x.id===id);
+function openBattle(id){chHoldFor('battle',bv.id===id);chMode='battle';const b=S.battles.find(x=>x.id===id);
   // Details first until you've joined and (when readers pick) added a book; the organizer of a set list starts on the list
   const tab=!b?'books':bIsList(b)?(b.readers.me||bCanList(b)?'books':'details'):(b.readers.me?.length?'books':'details');
   bv={id,tab,adding:false,q:'',win:false,del:false};renderBattle();if(!chDlg.open)chDlg.showModal()}
@@ -7043,6 +7127,7 @@ chBody.addEventListener('input',e=>{if(e.target.closest('#bqForm')){const er=doc
   chBody.addEventListener('change',e=>{if(chMode==='battle'&&e.target.tagName==='SELECT'&&e.target.id){chosen[e.target.id]=e.target.value;if(e.target===picking)setTimeout(done,0)}});
   chBody.addEventListener('focusout',e=>{if(e.target===picking)setTimeout(done,0)});
   const _ob=openBattle;openBattle=function(...a){chosen={};picking=null;waiting=false;return _ob(...a)};
+  wBattleReset=()=>{chosen={};picking=null;waiting=false};   /* going back to what the window showed before (windows stack) */
   chDlg.addEventListener('close',()=>{chosen={};picking=null;waiting=false})}
 /* One redraw at a time: a redraw that starts while another is drawing (the test site's buzzers answer at once) waits
    until it's done, then runs once. Two at once put the moderator's round on the page twice (reader trial D3, Dec 15). */
@@ -7112,7 +7197,7 @@ function bOlQueue(){clearTimeout(bOlTimer);const raw=bv.q.trim(),k=olKey(raw);
   bOlTimer=setTimeout(async()=>{bOlCtl?.abort();bOlCtl=new AbortController();
     try{const items=await olSearch(raw,bOlCtl.signal);if(bv.ol?.q===k)bv.ol={q:k,state:'done',items}}catch(e){if(e.name==='AbortError')return;if(bv.ol?.q===k){bv.ol={q:k,state:'error',items:[]};if(!e.final)olKeep('bv',raw,()=>bv.ol?.q===k&&bv.ol.state==='error'&&!!document.getElementById('bRes'),items=>{bv.ol={q:k,state:'done',items};const el=document.getElementById('bRes'),b=S.battles.find(x=>x.id===bv.id);if(el&&b)el.innerHTML=bResults(b)})}}
     const el=document.getElementById('bRes'),b=S.battles.find(x=>x.id===bv.id);if(el&&b)el.innerHTML=bResults(b)},350)}
-function openBForm(b,dup){chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.name,dup.readStart,dup.event):null;chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">${ed?'Edit Battle of the Books':d?'Duplicate Battle of the Books':'Create a Battle of the Books'}</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
+function openBForm(b,dup){chHoldFor('bform',true);wBF=[b?.id||null,dup?.id||null];chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.name,dup.readStart,dup.event):null;chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">${ed?'Edit Battle of the Books':d?'Duplicate Battle of the Books':'Create a Battle of the Books'}</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><label class="f">Name<input class="inp" id="bfName" maxlength="80" autocomplete="off" value="${ed?esc(b.name):d?esc(d.name):''}"></label>${(()=>{const md=ed?(b.mode||'picks'):d?(dup.mode||'picks'):'picks',locked=ed&&Object.keys(b.readers).some(w=>w!=='me');   // free to change until someone else joins
     return `<div class="f"><span class="fl">How Are Books Chosen?</span><span class="vseg" style="align-self:flex-start;width:fit-content" role="radiogroup" aria-label="How are books chosen">${[['picks','Each Reader Picks'],['list','I’ll Set the List']].map(([v,l])=>`<button type="button" role="radio" aria-checked="${md===v}" aria-pressed="${md===v}" data-act="bfMode" data-v="${v}" ${locked?'disabled':''}>${l}</button>`).join('')}</span>
     <span class="xs muted" id="bfModeHint" style="display:block;margin-top:4px">${md==='list'?'You choose the books. Readers join and read your list.':'Readers join and add their own books, as many as they like.'}${locked?' Locked because other readers have joined.':''}</span><input type="hidden" id="bfMode" value="${md}"></div>`})()}
@@ -7136,7 +7221,7 @@ function openBForm(b,dup){chMode='bform';const ed=!!b&&!dup,d=dup?dupPlan(dup.na
       ${sel('bfDayTb','Tiebreak Questions',dd.tbSize,[[1,'1 Question'],[3,'3 Questions'],[5,'5 Questions']])}</div>`})():''}`})():''}
   ${d?`<p class="xs muted" style="margin:0">A fresh start: readers, picks, the moderator, and results don’t carry over.</p>`:''}${ed&&Object.keys(b.readers).length?`<p class="xs muted" style="margin:0">Readers who already joined keep their picks and progress. Changing the dates can change whether the battle shows as Upcoming, Active, or Completed.</p>`:''}
   <div class="err" id="bfErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost" data-act="${ed?'bEditCancel':'closeCh'}">Cancel</button><button class="btn btn-primary" data-act="${ed?'bSave':'bCreate'}">${ed?'Save Changes':'Create Battle'}</button></div></div>`;
-  if(!chDlg.open)chDlg.showModal();setTimeout(()=>{const n=document.getElementById('bfName');n?.focus();if(d?.sel)n?.select()},30)}
+  if(!chDlg.open)chDlg.showModal();if(!wBusy)setTimeout(()=>{const n=document.getElementById('bfName');n?.focus();if(d?.sel)n?.select()},30)}
 /* The Questions settings from Start / Edit Battle: null when the section isn't shown, false after an error. */
 function bfQuiz(){const w=document.getElementById('bfQWrite');if(!w)return null;const er=m=>{document.getElementById('bfErr').textContent=m;return false};
   const per=Math.round(+document.getElementById('bfQPer').value||0),due=document.getElementById('bfQDue').value,ev=document.getElementById('bfEvent').value;
@@ -7145,12 +7230,12 @@ function bfQuiz(){const w=document.getElementById('bfQWrite');if(!w)return null;
   const g=id=>document.getElementById(id)?.value;
   const old=(S.battles.find(x=>x.id===bv.id)||{}).quiz||{};
   return {write:w.checked,perBook:per||5,scope:document.getElementById('bfQScope')?.value||'all',due:w.checked?due:'',day:!document.getElementById('bfDayFormat')?old.day:{format:g('bfDayFormat')||'moderator',timer:+g('bfDayTimer')||0,author:g('bfDayAuthor')||'none',scoring:g('bfDayScoring')||'everyone',ties:g('bfDayTies')||'share',steal:!!document.getElementById('bfDaySteal')?.checked,stealBy:g('bfDayStealBy')||(((S.battles.find(x=>x.id===bv.id)||{}).quiz||{}).day||{}).stealBy||'order',phones:document.getElementById('bfDayPhones')?document.getElementById('bfDayPhones').checked:!!(((S.battles.find(x=>x.id===bv.id)||{}).quiz||{}).day||{}).phones,rounds:g('bfDayRounds')||'one',final:+g('bfDayFinal')||2,tbSize:+g('bfDayTb')||3}}}
-function openAwardForm(){chMode='award';chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">Give an Award</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
+function openAwardForm(){chHoldFor('award',true);chMode='award';chBody.innerHTML=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">Give an Award</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
   <div class="form"><p class="small muted" style="margin:0">For accomplishments outside the app, like a school reading competition or a Battle of the Books win.</p><div class="chips aw-pre">${['Most Improved','Great Reading Partner','Kept Going','Battle Champion','Reader of the Month','Read-Aloud Star','Big Book Finisher','Great Recommendation','Library Helper'].map(n=>`<button type="button" class="tab sm" data-act="awPreset" data-v="${n}">${n}</button>`).join('')}</div><label class="f">Award Name<input class="inp" id="awName" maxlength="80" autocomplete="off"></label>
   <label class="f">For<select class="inp" id="awTo"><option value="me">Me</option>${(S.settings.solo?[]:Object.entries(S.members)).map(([k,m])=>`<option value="${k}">${esc(m.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Note <span class="sub">(optional)</span></span><input class="inp" id="awNote" maxlength="120" autocomplete="off"></label>
   <div class="err" id="awErr" role="alert"></div><div class="dlg-f"><button class="btn btn-ghost" data-act="closeCh">Cancel</button><button class="btn btn-primary" data-act="awSave">Give Award</button></div></div>`;
-  if(!chDlg.open)chDlg.showModal();setTimeout(()=>document.getElementById('awName')?.focus(),30)}
+  if(!chDlg.open)chDlg.showModal();if(!wBusy)setTimeout(()=>document.getElementById('awName')?.focus(),30)}
 chDlg.addEventListener('close',()=>{if(view==='challenges'||view==='dashboard'){const y=window.scrollY;render();window.scrollTo(0,y)}});
 document.addEventListener('input',e=>{
   if(e.target.id==='bQ'){bv.q=e.target.value;bOlQueue();const b=S.battles.find(x=>x.id===bv.id);document.getElementById('bRes').innerHTML=bResults(b)}
@@ -7903,7 +7988,7 @@ document.addEventListener('click',e=>{
   const go=e.target.closest('[data-go]');
   if(go){view=go.dataset.go;if(view==='discover'){view='library';lib.tab='discover';lib.rv='disc'}
     // The Library button always opens My Books (James, Dec 9: "I almost always want to be in My Books when I click Library"; it sits between the group's books and Discover). Links that open another tab set it themselves.
-    if(view==='library'&&go.closest('.nav,.bnav')){lib.tab='mybooks';lib.only=null}if(go.dataset.ch)chTab=go.dataset.ch;if(chDlg.open)chDlg.close();if(nextDlg.open)nextDlg.close();closeMenus();render();window.scrollTo(0,0);return}
+    if(view==='library'&&go.closest('.nav,.bnav')){lib.tab='mybooks';lib.only=null}if(go.dataset.ch)chTab=go.dataset.ch;wReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenus();   /* going to another page closes every window, the ones beneath too (windows stack, Dec 17): See More in Discover from You Finished over a book */render();window.scrollTo(0,0);return}
   if(e.target.closest('#bellBtn')){const m=document.getElementById('bellMenu');const h=m.hidden;closeMenus();m.hidden=!h;
     if(h){const un=S.notifs.filter(n=>!n.read);bellNew=new Set(un.map(n=>n.id));if(un.length){un.forEach(n=>n.read=true);save();const bc=document.getElementById('bellCount');bc.textContent=0;bc.hidden=true}}return}
   if(e.target.closest('#grpBtn')){const m=document.getElementById('grpMenu');const h=m.hidden;closeMenus();m.hidden=!h;return}
@@ -7923,7 +8008,7 @@ document.addEventListener('click',e=>{
     case 'retrySave':if(save())toast('Changes saved.');break;
     case 'log':openLog(id,a.dataset.focus);break;
     case 'setStatus':{if(a.closest('#editForm')){editForm.dataset.nextStatus=a.dataset.v;editForm.querySelectorAll('[data-act=setStatus]').forEach(x=>{x.disabled=false;x.setAttribute('aria-pressed',String(x===a))});editForm.querySelector('[data-edit-finish]').hidden=a.dataset.v!=='finished';break;}const b=book(a.dataset.book),v=a.dataset.v,snap=snapshot(),has=S.sessions.some(x=>x.bookId===b.id&&(x.pages||x.minutes||x.est)),prev=b.status;
-      if(b.format==='unknown'&&['reading','paused'].includes(v)){if(editDlg.open)editDlg.close();if(bookDlg.open)bookDlg.close();drawLog(b,null,null,v);logDlg.showModal();break}
+      if(b.format==='unknown'&&['reading','paused'].includes(v)){if(editDlg.open)editDlg.close();drawLog(b,null,null,v);logDlg.showModal();break}
       if(['want','queue'].includes(v)&&S.timer?.bookId===b.id){toast('Log or discard this book’s timer before moving it to To Read.');break}
       if(v==='queue'&&!(S.upNext||[]).includes(b.id)&&upList().length>=QUEUE_MAX){queueFullSay();break}
       const wasQ=(S.upNext||[]).includes(b.id);if(prev==='finished'&&v!=='finished')delete b.finished;delete b.pausedOn;delete b.dnfOn;
@@ -7957,7 +8042,7 @@ document.addEventListener('click',e=>{
     case 'grpSel':{const was=!!S.settings.solo;S.settings.solo=a.dataset.v==='solo';if(was&&!S.settings.solo&&!tourPrefs().groupSeen)setTimeout(()=>showTourOffer('group'),400);}if(S.settings.solo){if(lib.tab==='family')lib.tab='mybooks';if(chTab==='family')chTab='mine'}save();closeMenus();render();toast(S.settings.solo?'Showing the solo view: no group features.':`Showing ${GN()}.`);break;
     case 'heroPhoto':document.getElementById('heroUpload').click();break;
     case 'heroRemove':try{localStorage.removeItem(HERO_KEY)}catch(e){}closeMenus();render();if(window.RR_HERO_SAVE)RR_HERO_SAVE(null).then(m=>toast(m||'Dashboard photo removed from all your devices.'));else toast('Dashboard photo removed.');break;
-    case 'goToRead':document.querySelectorAll('dialog[open]').forEach(d=>d.close());view='library';lib.tab='mybooks';lib.mb='want';lib.q='';lib.f={...LIB0};lib.only=null;lib.onlyWhy=null;closeMenus();   /* a search or filter hid the queue (reader trial C7) */
+    case 'goToRead':wReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close());view='library';lib.tab='mybooks';lib.mb='want';lib.q='';lib.f={...LIB0};lib.only=null;lib.onlyWhy=null;closeMenus();   /* a search or filter hid the queue (reader trial C7) */
 render();window.scrollTo(0,0);break;
     case 'jumpShelf':document.getElementById(a.dataset.v)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});break;
     case 'closeLog':logDlg.close();break;
@@ -7983,8 +8068,8 @@ render();window.scrollTo(0,0);break;
       // several clicks on one book's arrows while its note shows are one change: Undo puts the book back where it started
       if(!(upRun&&upRun.id===id&&undoFn&&undoFn===upRun.undo))upRun={id,snap:snapshot()};
       [L[i],L[j]]=[L[j],L[i]];S.upNext=L;save();refreshLib();upRun.undo=restoreTo(upRun.snap);toast(`Moved ${book(id).title} ${upWhere(j,L.length)} your Reading Queue.`,upRun.undo);break}
-    case 'cbAdd':renderCbPicker();break;
-    case 'cbBack':chMode='ch';renderCh();break;
+    case 'cbAdd':wHold(chDlg);renderCbPicker();break;   /* Back, X and Esc return to the challenge (windows stack, Dec 17) */
+    case 'cbBack':if(wWaits(chDlg))chDlg.close();else{chMode='ch';renderCh()}break;
     case 'finLog':{const f=finAsk,b=f&&book(f.bookId);finAsk=null;if(!b||b.status!=='finished'||b.finished!==f.date){refreshLib();break}const snap=snapshot(),n=f.to-f.from;
       S.sessions.push({id:uid(),bookId:b.id,date:f.date,start:f.from,end:f.to,pages:n,minutes:null,est:null,note:''});save();refreshLib();
       toast(`Logged ${n.toLocaleString()} page${n===1?'':'s'} of ${b.title} ${f.date===today()?'today':'on '+fmtDate(f.date)}.`,()=>{const ok=restoreTo(snap)();if(ok)refreshLib();return ok});break}
@@ -8009,7 +8094,7 @@ render();window.scrollTo(0,0);break;
     case 'cbRestore':{const c=S.challenges.find(x=>x.id===cv.id);c.exc[a.dataset.k]=(c.exc[a.dataset.k]||[]).filter(x=>x!==a.dataset.id);save();renderCh();break}
     case 'recPick':openRecPick();break;
     case 'closeRp':recDlg.close();break;
-    case 'rpPick':recDlg.close();openTitle(a.dataset.id);bd.rec=true;renderBD();setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
+    case 'rpPick':openTitle(a.dataset.id);bd.rec=true;renderBD();setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
     case 'chAgain':openChForm(a.dataset.id,null,true);break;
     case 'bWin':bv.win=!bv.win;renderBattle();break;
     case 'bWinGo':{const b=S.battles.find(x=>x.id===bv.id),w=document.getElementById('winSel').value;b.winner=w;bv.win=false;save();renderBattle();toast(w==='me'?`🏆 You won ${b.name}!`:`Recorded ${nameOf(w)} as the winner of ${b.name}.`,null,w==='me'?'A champion trophy is on your Trophy Wall.':'Every reader keeps their Battle Reader badge.',w==='me');break}
@@ -8135,7 +8220,7 @@ render();window.scrollTo(0,0);break;
     case 'bRemove':{const b=S.battles.find(x=>x.id===bv.id);if(bIsList(b)){if(bCanList(b)){b.setList=(b.setList||[]).filter(x=>x!==a.dataset.id);b.editedAt=Date.now()}}else b.readers.me=b.readers.me.filter(x=>x!==a.dataset.id);save();renderBattle();break}
     case 'bNew':bDupSrc=null;openBForm();break;
     case 'bEdit':{const b=S.battles.find(x=>x.id===bv.id);if(b&&bCreator(b)==='me')openBForm(b);break}
-    case 'bEditCancel':openBattle(bv.id);break;
+    case 'bEditCancel':if(wWaits(chDlg))chDlg.close();else{chMode='';openBattle(bv.id)}break;
     case 'bDup':{const b=S.battles.find(x=>x.id===bv.id);if(b){bDupSrc=b.id;openBForm(null,b)}break}
     case 'bDel':bv.del=!bv.del;bv.again=false;renderBattle();break;
     case 'bAgain':bv.again=!bv.again;bv.del=false;renderBattle();break;
@@ -8162,12 +8247,12 @@ render();window.scrollTo(0,0);break;
       if(nm!==was){if(nm==='list'){b.setList=[...new Set(bList(b).map(x=>x.id))];Object.keys(b.readers).forEach(w=>b.readers[w]=[]);b.mode='list';extra=b.setList.length?' Everyone’s picks are now your list.':' Now add the books with Add Books.'}
         else{const n=(b.setList||[]).length;if(b.readers.me)b.readers.me=[...(b.setList||[])];delete b.mode;delete b.setList;extra=n?(b.readers.me?' The list became your picks.':' The list was cleared; readers add their own books.'):''}}
       const qz=bfQuiz();if(qz===false)break;if(qz)b.quiz=qz;
-      Object.assign(b,{name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),editedAt:Date.now()});save();openBattle(b.id);   /* editedAt: changed on this device (the live layer sends it; Nov 19) */toast(`Saved changes to ${b.name}.${extra}`);break}
+      Object.assign(b,{name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),editedAt:Date.now()});save();if(wWaits(chDlg))chDlg.close();else{chMode='';openBattle(b.id)}   /* editedAt: changed on this device (the live layer sends it; Nov 19) */toast(`Saved changes to ${b.name}.${extra}`);break}
     case 'bCreate':{const v=id=>document.getElementById(id).value.trim(),er=m=>document.getElementById('bfErr').textContent=m;if(!v('bfName'))return er('Give the battle a name.');if(!v('bfStart')||!v('bfEvent'))return er('Choose when reading starts and the battle date.');if(v('bfEvent')<v('bfStart'))return er('The battle date must be after reading starts.');
       const qz=bfQuiz();if(qz===false)break;
       const b={id:'bb'+uid(),name:v('bfName'),desc:v('bfDesc'),readStart:v('bfStart'),event:v('bfEvent'),moderator:null,readers:{},progress:{},creator:'me',...(qz?{quiz:qz}:{})};
       if(v('bfMode')==='list'){b.mode='list';const src=chMode==='bform'&&bDupSrc?S.battles.find(x=>x.id===bDupSrc):null;b.setList=src&&bIsList(src)?[...(src.setList||[])]:[]}
-      S.battles.push(b);save();chTab='battle';render();openBattle(b.id);if(bIsList(b)&&!b.setList.length){bv.adding=true;renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30)}
+      S.battles.push(b);save();chTab='battle';render();if(wWaits(chDlg))chDlg.close();else chMode='';openBattle(b.id);   /* from Duplicate on a battle: the new one opens over it */if(bIsList(b)&&!b.setList.length){bv.adding=true;renderBattle();setTimeout(()=>document.getElementById('bQ')?.focus(),30)}
       toast(bIsList(b)?(b.setList.length?`Started ${b.name} with the same ${b.setList.length} books.`:`Started ${b.name}. Now add the books to the list.`):`Started ${b.name}.`);break}
     case 'awardNew':openAwardForm();break;
     case 'awgEdit':awEdit=a.dataset.id;render();setTimeout(()=>document.getElementById('awgName')?.focus(),30);break;
@@ -8218,14 +8303,14 @@ render();window.scrollTo(0,0);break;
     case 'rwbBack':rwb.pick=null;rwbRender();setTimeout(()=>document.getElementById('rwbQ')?.focus(),20);break;
     case 'rwbGo':rwbReplace();break;
     case 'asMember':S.settings.asMember=!S.settings.asMember||undefined;save();render();document.getElementById('meMenu').hidden=false;toast(S.settings.asMember?'Testing as a regular member. Edit Book now shows what members see.':'Back to site administrator.');break;
-    case 'srOpen':{if(bookDlg.open)bookDlg.close();srOpen(a.dataset.id);break}
-    case 'srClose':document.getElementById('srDlg')?.close();sr=null;break;
+    case 'srOpen':srOpen(a.dataset.id);break;   /* over the book or challenge it's opened from (windows stack, Dec 17) */
+    case 'srClose':document.getElementById('srDlg')?.close();break;   /* its close listener lets sr go when it really closes */
     case 'srPick':sr.pick=+a.dataset.v;srRender();break;
     case 'srAdd':srAdd(+a.dataset.n);break;
     case 'srFix':srFix();break;
     case 'srHint':srHintSet();break;
-    case 'srEdit':{const id=sr.tid;document.getElementById('srDlg').close();sr=null;openTitleEdit(id);break}
-    case 'srSearch':{const t=titleById(sr.tid),n=+a.dataset.n;document.getElementById('srDlg').close();sr=null;openAdd();ad.q=`${t.series} ${n}`;ad.seriesHint={series:t.series,no:n};renderAdd();olQueue();break}
+    case 'srEdit':openTitleEdit(sr.tid);break;
+    case 'srSearch':{const t=titleById(sr.tid),n=+a.dataset.n;openAdd();ad.q=`${t.series} ${n}`;ad.seriesHint={series:t.series,no:n};renderAdd();olQueue();break}
     case 'rmUndo':{clearTimeout(ghostT);const u=rmUndo;rmUndo=null;rmGhost=null;if(u)u();render();break}
     case 'favTog':{const id=a.dataset.id;S.favs=isFav(id)?S.favs.filter(x=>x!==id):[...(S.favs||[]),id];save();refreshLib();document.querySelector(`#libResults [data-act=favTog][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});break}
     case 'crOpen':crOpen(a);break;
@@ -8235,12 +8320,12 @@ render();window.scrollTo(0,0);break;
     case 'histPanel':{hist.panel=hist.panel===a.dataset.v?null:a.dataset.v;const y=window.scrollY;render();window.scrollTo(0,y);break}
     case 'recYear':{hist.recYear=!hist.recYear;const y=window.scrollY;render();window.scrollTo(0,y);break}
     case 'actMore':{actLimit=a.dataset.v==='1'?actLimit+10:6;const y=window.scrollY;render();window.scrollTo(0,y);break}
-    case 'startTitle':{const t=titleById(a.dataset.id);pendingNew={id:'n'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'new',c:t.c};if(bookDlg.open)bookDlg.close();drawLog(pendingNew);logDlg.showModal();setTimeout(()=>logForm.querySelector('[name=end]')?.focus(),30);break}
+    case 'startTitle':{const t=titleById(a.dataset.id);pendingNew={id:'n'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'new',c:t.c};drawLog(pendingNew);logDlg.showModal();setTimeout(()=>logForm.querySelector('[name=end]')?.focus(),30);break}
     case 'libFilters':lib.open=!lib.open;refreshLib();break;
     case 'libF':lib.f[a.dataset.k]=a.dataset.v;refreshLib();break;
     case 'libClear':lib.f={...LIB0};lib.q='';refreshLib();break;
     case 'libView':S.settings.libView=a.dataset.v;save();refreshLib();break;
-    case 'openTitle':if(nextDlg.open)nextDlg.close();openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
+    case 'openTitle':openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
     case 'bdDescMore':bd.descOpen=!bd.descOpen;renderBD();break;
     case 'discWant':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x),r=myReading(t.id);
       if(!r||r.status==='finished'||r.status==='dnf')S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});
@@ -8251,7 +8336,7 @@ render();window.scrollTo(0,0);break;
       ghostCard(card,k,'',e.detail===0);break}
     case 'ghostUndo':{clearTimeout(ghostT);S.discHide=(S.discHide||[]).filter(x=>x!==a.dataset.k);save();refreshLib();break}
     case 'discUnhide':{const t=titleById(a.dataset.id),ks=[t&&'t:'+t.id,t?.olKey].filter(Boolean);S.discHide=(S.discHide||[]).filter(k=>!ks.includes(k));save();refreshLib();break}
-    case 'discOpen':{const it=discIdx[a.dataset.k];if(!it)break;let t=it.t;if(!t){const n=S.titles.length;t=olTitleFrom(it.x);if(S.titles.length>n)t.fromDisc=true}if(nextDlg.open)nextDlg.close();openTitle(t.id,'about');break}
+    case 'discOpen':{const it=discIdx[a.dataset.k];if(!it)break;let t=it.t;if(!t){const n=S.titles.length;t=olTitleFrom(it.x);if(S.titles.length>n)t.fromDisc=true}openTitle(t.id,'about');break}
     // Quiet, like Not for Me: the line in the window confirms it and offers Undo.
     case 'readIt':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot(),r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();renderBD();openReadIt(r,restoreTo(snap));break}
     case 'readItUndo':{const b=undoableQuickRead(a.dataset.id);if(!b){toast('This reading has been saved or changed. Use Edit Reading to update it.');break;}S.books=S.books.filter(x=>x.id!==b.id);quickReadUndo.delete(a.dataset.id);save();refreshLib();break;}
@@ -8261,7 +8346,7 @@ render();window.scrollTo(0,0);break;
       {const py=preYear(b.titleId,v),box=a.closest('.fin-date');if(py&&!a.dataset.anyway){box.querySelector('.pre-warn')?.remove();box.insertAdjacentHTML('beforeend',`<span class="pre-warn xs" role="alert">${esc(preMsg(b.titleId,py))} <button type="button" class="link-btn sm" data-act="finDateSave" data-book="${b.id}" data-anyway="1">Save Anyway</button></span>`);break}}
       const snap=snapshot();b.finished=v;delete b.finPrec;delete b.readIt;finDateFor=null;save();refreshLib();if(bookDlg.open)renderBD();toast(`Finished date saved for ${b.title}.`,restoreTo(snap));break}
     case 'surprise':{const w=wantList().filter(b=>b.id!==surprise&&!hiddenT(titleById(b.titleId)));if(w.length)surprise=w[Math.floor(Math.random()*w.length)].id;refreshLib();document.getElementById('dcSurprise')?.closest('.dc-row')?.querySelector('.lc-open')?.focus();break}
-    case 'getBorrow':{if(nextDlg.open)nextDlg.close();if(!bookDlg.open||bd.id!==a.dataset.id)openTitle(a.dataset.id);bd.tab='copies';bd.reqNote=a.dataset.c;renderBD();setTimeout(()=>document.getElementById('reqNoteTx')?.focus(),30);break}
+    case 'getBorrow':{if(!bookDlg.open||bd.id!==a.dataset.id)openTitle(a.dataset.id);bd.tab='copies';bd.reqNote=a.dataset.c;renderBD();setTimeout(()=>document.getElementById('reqNoteTx')?.focus(),30);break}
     case 'goRecs':view='library';lib.tab='discover';lib.rv='to';render();window.scrollTo(0,0);break;
     case 'surpriseClear':surprise=null;refreshLib();document.querySelector('[data-act=surprise]')?.focus();break;
     case 'nextClose':{if(nextDone&&nextDone.pending){const w=nextBody.querySelector('.pre-warn');if(w){w.classList.add('pre-flash');w.querySelector('button')?.focus();setTimeout(()=>w.classList.remove('pre-flash'),900)}break}nextAfter();nextDlg.close();break}   // an early date waits: fix it or Save Anyway
@@ -8320,8 +8405,8 @@ render();window.scrollTo(0,0);break;
     case 'adBack':adBack();break;
     case 'adSave':ad.detail.extraCopy=false;adSave();break;
     case 'adExtraCopy':ad.detail.extraCopy=true;adSave();break;
-    case 'adViewCopies':{const tid=ad.detail.t?.id||olExisting(ad.detail.x)?.id;if(tid){addDlg.close();openTitle(tid,'copies')}break}
-    case 'adOpenReading':{const id=ad.detail.t.id;addDlg.close();openTitle(id,'mine');break}
+    case 'adViewCopies':{const tid=ad.detail.t?.id||olExisting(ad.detail.x)?.id;if(tid)openTitle(tid,'copies');break}
+    case 'adOpenReading':openTitle(ad.detail.t.id,'mine');break;
     case 'adReread':adCaptureDetail();Object.assign(ad.detail,{reread:true,status:'reading',format:ad.detail.format==='unknown'?'print':ad.detail.format,pos:'',started:'',finished:'',stopped:'',rating:''});renderAdd();document.getElementById('adStatus')?.focus();break;
     case 'adRetry':delete olBg.ad;ad.ol=null;olQueue();renderAdd(true);break;
     case 'olRetry':{const w=a.dataset.w;clearTimeout(olBg[w]?.t);delete olBg[w];
@@ -8371,7 +8456,7 @@ render();window.scrollTo(0,0);break;
     case 'rate':{const r=book(a.dataset.id),v=+a.dataset.v;r.rating=r.rating===v?0:v;save();
       if(a.closest('.cr-bar')){crClose(true);break}
       const rb=a.closest('[data-rbox]');if(rb){const id=rb.dataset.rbox;rb.outerHTML=recRateOpt(titleById(r.titleId),id);document.getElementById(id)?.focus();break}renderBD();if(nextDlg.open){renderNextDlg();nextBody.querySelector(`[data-act=rate][data-v="${v}"]`)?.focus()}break}
-    case 'bdLog':{if(bookDlg.open)bookDlg.close();if(nextDlg.open)nextDlg.close();openLog(a.dataset.id);break}   /* round 5, M4: back to the challenge window after Save Reading */
+    case 'bdLog':openLog(a.dataset.id);break;   /* windows stack (Dec 17): Log Reading opens over the window it's started from. From a book, Save Reading comes back to the book, then the window under it; from the challenge window itself, straight back to it (round 5, M4) */
     case 'startTimer':startTimer(id);break;
     case 'stopTimer':stopTimer();break;
     case 'logYes':logForm.dataset.ok='1';logForm.requestSubmit();break;
@@ -8410,7 +8495,7 @@ render();window.scrollTo(0,0);break;
       if(c){const was=!c.private;if(v==='private'&&was){c.private=true;const t=titleById(c.titleId);const i=S.activity.map(x=>x.kind==='library'&&x.who==='me'&&x.book===t?.title&&Date.now()-x.ts<6e5).lastIndexOf(true);if(i>=0)S.activity.splice(i,1)}
         else if(v==='shared'&&!was){delete c.private;postBook('library','added a book to the group library:',titleById(c.titleId))}}
       save();shDlg.close();render();if(bookDlg.open)renderBD(true);toast(v==='shared'?'Your books will show in the group library.':'Your books will stay private. Share any of them later.');break}
-    case 'shareStart':{if(addDlg.open)addDlg.close();if(bookDlg.open)bookDlg.close();view='library';lib.tab='mybooks';lib.sel=new Set();render();window.scrollTo(0,0);break}
+    case 'shareStart':{wReset(addDlg,bookDlg);if(addDlg.open)addDlg.close();if(bookDlg.open)bookDlg.close();view='library';lib.tab='mybooks';lib.sel=new Set();render();window.scrollTo(0,0);break}
     case 'shNudge':{if(a.dataset.v==='off')S.settings.shareNudgeOff=true;else S.settings.shareNudgeAt=Date.now();save();refreshLib();toast(a.dataset.v==='off'?'Got it. That reminder won’t show again.':'We’ll remind you in a month.');break}
     case 'shareSel':lib.sel=lib.sel?null:new Set();lib.selActed=false;refreshLib();if(!lib.sel)window.scrollTo(0,0);break;   // Cancel until something's applied, then Done (James, Dec 3)
     case 'shareAll':{lib.sel=new Set(a.dataset.v==='1'?libTitles().map(t=>t.id):[]);const y=window.scrollY;refreshLib();window.scrollTo(0,y);break}
@@ -8473,7 +8558,7 @@ render();window.scrollTo(0,0);break;
     case 'closeGoal':goalDlg.close();break;
     case 'pause':{const snap=snapshot(),b=book(id);b.status='paused';b.pausedOn=today();if(selBook===id)selBook=null;save();render();toast(`Paused ${b.title}. Your place is saved.`,restoreTo(snap));break}
     case 'dnf':{const snap=snapshot(),b=book(id);b.status='dnf';b.dnfOn=today();selBook=null;save();render();openDnf(b,restoreTo(snap));break}
-    case 'pickup':{const b=book(id);if(b.format==='unknown'){if(bookDlg.open)bookDlg.close();drawLog(b,null,null,'reading');logDlg.showModal();break}b.status='reading';delete b.dnfOn;save();render();toast(`${b.title} is back in Currently Reading at ${b.format==='audio'?fmtPos(b.pos):'page '+b.pos}.`);break}
+    case 'pickup':{const b=book(id);if(b.format==='unknown'){drawLog(b,null,null,'reading');logDlg.showModal();break}b.status='reading';delete b.dnfOn;save();render();toast(`${b.title} is back in Currently Reading at ${b.format==='audio'?fmtPos(b.pos):'page '+b.pos}.`);break}
     case 'restart':{const b=book(id);b.status='reading';b.pos=0;b.started=today();delete b.dnfOn;save();render();toast(`Starting ${b.title} over from the beginning.`);break}
     case 'undo':{const t=document.getElementById('toast'),run=undoFn;undoFn=null;hideT(t);if(run)run();break}
     case 'resume':{const b=book(id);b.status='reading';postBook('resumed','picked up again',b);save();render();toast(`Resumed ${b.title} at ${b.format==='audio'?fmtPos(b.pos):'page '+b.pos}.`);break}
@@ -8808,7 +8893,7 @@ document.addEventListener('input',e=>{const f=e.target.closest?.('form');if(!f)r
 sessDlg.addEventListener('close',()=>{if(bookDlg?.open)renderBD(true)});
 /* Book window lists (Your Sessions, Activity) fold at the window's full height (its normal maximum), instead of
    scrolling on and on. At least three rows show; Show all N opens the rest, Show fewer folds them again. */
-let bdOpenAll={};
+let bdOpenAll={};wBdFold={get:()=>bdOpenAll,set:v=>{bdOpenAll=v}};   /* a book held under another keeps its Show all (windows stack) */
 function oneFilled(root){if(!root)return;const quiet=sel=>root.querySelectorAll(sel).forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-ghost')});
   if(root===bookDlg&&bd&&bd.id){const t=titleById(bd.id),r=t&&myReading(t.id),lend=t&&borrowable(t),b=root.querySelector('.get [data-act=getBorrow]');
     if(b&&r&&r.status==='want'&&lend){root.querySelectorAll('.btn-primary').forEach(x=>{if(!x.closest('#bdPanel')){x.classList.remove('btn-primary');x.classList.add('btn-ghost')}});b.classList.remove('btn-ghost');b.classList.add('btn-primary')}   // Borrow from [name] leads (James, Dec 2)
