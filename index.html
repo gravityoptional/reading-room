@@ -3108,7 +3108,8 @@ function srHintSet(){const t=titleById(sr.tid),h=sr.hint;if(!t||!h)return;const 
 const srBare=x=>String(x||'').replace(/\s*\([^()]*#\s*\d+(\.\d+)?\)\s*$/,'');   // drop a series tag like (Book of Ember #2)
 function srMatch(title){const k=srKey(srBare(title));return S.titles.find(t=>{const tk=srKey(srBare(t.title));return tk===k||srKey(srBare(t.title).replace(/:.*$/,''))===k})}
 async function srOpen(tid){const t=titleById(tid);if(!t)return;sr={tid,state:'loading',sets:[],pick:0,err:''};let d=document.getElementById('srDlg');
-  if(!d){d=document.createElement('dialog');d.id='srDlg';d.setAttribute('aria-labelledby','srTitle');document.body.appendChild(d)}
+  if(!d){d=document.createElement('dialog');d.id='srDlg';d.setAttribute('aria-labelledby','srTitle');document.body.appendChild(d);
+    d.addEventListener('close',()=>{sr=null})}   /* Esc and a click outside end it the way Close does */
   srRender();if(!d.open)d.showModal();
   const mine=sr;try{const sets=await wdSeries(t.title,t.author);if(sr!==mine)return;sr.sets=sets;
     if(t.series){const i=sets.findIndex(x=>srKey(x.name)===srKey(t.series));if(i>0)sr.pick=i}sr.state='done'}
@@ -4361,12 +4362,17 @@ function ghostCard(card,k,sub,kb,opt={}){
   card.addEventListener('focusout',e=>{if(!card.contains(e.relatedTarget)){onKey=false;arm()}});
   arm();
 }
-/* Outside clicks close the windows you read (book, challenge, and Battle of the Books details), never the forms
-   you type into. Mouse and trackpad only: a finger or pen tap outside never closes a window. A text box in use
-   takes the first outside click (it just leaves the box); an unsent borrow note or reply note blocks it. */
+/* Outside clicks close the windows you only look at, never the forms you type into (James, Nov 2; Settled Decisions).
+   Mouse and trackpad only: a finger or pen tap outside never closes a window. A text box in use takes the first
+   outside click (it just leaves the box); an unsent borrow note or reply note blocks it. A window opened on top takes
+   the click and closes first. A new window you only look at goes in LOOK_DLGS; one with anything to type, pick or
+   answer before it saves stays out. Dec 17 (James: "we need to apply the rule to Beta"): Year in Books, the month
+   summaries, Recently Deleted, Find the Series and What My Group Sees joined book details and the challenge and
+   battle windows. */
 let downOut=null;
 const outsideOf=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-const closesOutside=d=>d===bookDlg||d===chDlg&&(chMode==='ch'||chMode==='battle');
+const LOOK_DLGS=['bookDlg','yirDlg','monthDlg','trashDlg','srDlg','pgvDlg'];
+const closesOutside=d=>LOOK_DLGS.includes(d.id)||d===chDlg&&(chMode==='ch'||chMode==='battle');
 // Whether a text box is in use is read when the button goes down, before the browser moves focus away from it.
 const typingIn=d=>{const a=document.activeElement;return a&&d.contains(a)&&a.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])')?a:null};
 document.addEventListener('pointerdown',e=>{const d=e.target;downOut=d instanceof HTMLDialogElement&&d.open&&outsideOf(d,e)?{d,type:e.pointerType,typing:typingIn(d)}:null},true);
