@@ -2344,6 +2344,7 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
   const tile=(n,l,sub)=>`<div class="yir-tile"><b>${n}</b><span>${l}</span>${sub?`<span class="xs muted">${sub}</span>`:''}</div>`;
   const tiles=[tile(d.done.length,`book${d.done.length===1?'':'s'} finished`,d.rereads?`including ${d.rereads} reread${d.rereads===1?'':'s'}`:''),d.pages?tile(d.pages.toLocaleString(),'pages in books finished',d.rereads?'rereads count again':''):''].join('');
   const time=d.hasSessions?[d.minutes?tile(fmtMin(d.minutes),'reading time logged'):'',d.streak.n?tile(d.streak.n,`day${d.streak.n===1?'':'s'} in your longest streak`):'',d.goalDays?tile(d.goalDays,`day${d.goalDays===1?'':'s'} you met your goal`):''].join(''):'';
+  const tt=document.getElementById('toast'),tIn=!!tt&&dl.contains(tt),tOn=tIn&&(tt.showPopover?tt.matches(':popover-open'):!tt.hidden);if(tIn)document.body.appendChild(tt);   /* keep the note (and its Undo) through a redraw */
   dl.innerHTML=`<div class="dlg yir"><div class="dlg-h"><div><h2 id="yirTitle">Your ${Y} in Books</h2><p class="small muted" style="margin:2px 0 0">${esc(S.me.name)}${Y===+today().slice(0,4)&&yirYear()!==Y?' · Preview':''}</p></div><button type="button" class="icon-btn x" data-act="yirClose" aria-label="Close">${ic('x')}</button></div>
   <div class="yir-tiles">${tiles}</div>
   ${d.top?`<section class="yir-sec"><h3>Your Favorite Month${d.best.length>1?'s':''}</h3><p class="small" style="margin:0 0 6px">${d.best.join(' and ')}, with ${d.top} book${d.top===1?'':'s'} finished${d.best.length>1?' each':''}.</p>${yirChart(d)}</section>`:''}
@@ -2353,7 +2354,7 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
   ${time?`<section class="yir-sec"><h3>Your Reading Habit</h3><div class="yir-tiles">${time}</div></section>`:''}
   <p class="xs muted" style="margin:16px 0 0">${[d.imported||d.importedSG?`Includes books imported from ${[d.imported?'Goodreads':'',d.importedSG?'StoryGraph':''].filter(Boolean).join(' and ')}.`:'',ud?`<button type="button" class="link-btn sm yir-ud-btn" data-act="yirUndated" aria-expanded="${yirShowUndated}" aria-controls="yirUndated">${ud} finished book${ud===1?' has':'s have'} no finish date</button>, so ${ud===1?'it isn’t':'they aren’t'} counted. <button type="button" class="link-btn sm" data-act="datesOpen" data-v="yir">Add Dates</button>`:''].filter(Boolean).join(' ')}</p>
   ${ud&&yirShowUndated?`<div class="yir-ud" id="yirUndated">${d.undatedList.map(b=>{const t=titleById(b.titleId)||b;return `<div class="yir-ud-row">${openCover(b.titleId,t,34)}${titleById(b.titleId)?`<button type="button" class="small yir-ud-t t-open" data-act="openTitle" data-id="${b.titleId}"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></button>`:`<span class="small yir-ud-t"><b>${esc(t.title)}</b><span class="xs muted">${esc(t.author)}</span></span>`}<button type="button" class="btn btn-ghost sm" data-act="datesOne" data-id="${b.titleId}">Add the Date</button></div>`}).join('')}</div>`:''}</div>`;
-  if(!dl.open)dl.showModal();if(!keep)setTimeout(()=>dl.querySelector('[data-act=yirClose]')?.focus(),40)}
+  if(!dl.open)dl.showModal();if(tOn){dl.appendChild(tt);showT(tt)}if(!keep)setTimeout(()=>dl.querySelector('[data-act=yirClose]')?.focus(),40)}
 /* A challenge or battle named in a post opens it (Dec 16, James: "Build clickable challenges on Beta."). My own posts keep a
    challenge's id; the live site's posts from others carry only the name, so a visible one with that name stands in (the one
    running when it was posted, if there are several). */
@@ -2928,8 +2929,9 @@ const libPages=t=>{const r=myReading(t.id),n=r&&r.format!=='audio'&&!isPct(r)&&r
 const libRate=t=>{const r=S.books.filter(b=>b.titleId===t.id&&+b.rating>0).map(b=>+b.rating);return r.length?Math.max(...r):null};
 const libFinYears=t=>S.books.filter(b=>b.titleId===t.id&&b.status==='finished').map(b=>b.finished?b.finished.slice(0,4):'unknown');
 // Own but Not Started: I own a copy and haven't begun any reading of it. Being on To Read or in the Reading Queue
-// doesn't count as starting (before Nov 16 those books dropped out of this filter).
-const ownNotStarted=t=>copiesOf(t.id).some(c=>c.owner==='me')&&!S.books.some(b=>b.titleId===t.id&&b.status!=='want');
+// doesn't count as starting (before Nov 16 those books dropped out of this filter); a To Read reading with sessions logged
+// or a place saved has begun (round 4, Dec 17: a book read partway and put back on To Read showed here).
+const ownNotStarted=t=>copiesOf(t.id).some(c=>c.owner==='me')&&!S.books.some(b=>b.titleId===t.id&&(b.status!=='want'||b.pos>0||S.sessions.some(x=>x.bookId===b.id)));
 // Finished: any book I've finished at least once, even if I'm rereading it now or put it back on To Read (before
 // Nov 16 a reread hid the book from Finished, because each book showed under one status only).
 const everFinished=t=>S.books.some(b=>b.titleId===t.id&&b.status==='finished');
@@ -7582,7 +7584,10 @@ const restoreTo=(snap,check)=>{const after=JSON.stringify(S);return ()=>{
 const showT=t=>{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}else t.hidden=false};
 const hideT=t=>{if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true};
 let extraSub='';
-function toast(m,undo,sub,cele,extra){if(saveFailed){showSaveFailure();return;}if(extraSub){sub=sub?`${sub} ${extraSub}`:extraSub;extraSub=''}const t=document.getElementById('toast');
+/* The note box can be lost when a window it sits in redraws its whole content (round 4: Add Dates' note sat in Year in Review,
+   another year redrew the window, and Uninvite's Undo never showed until a reload). It's made again whenever it's missing. */
+function toastEl(){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.className='toast';t.id='toast';t.setAttribute('role','status');t.setAttribute('popover','manual');document.body.appendChild(t)}return t}
+function toast(m,undo,sub,cele,extra){if(saveFailed){showSaveFailure();return;}if(extraSub){sub=sub?`${sub} ${extraSub}`:extraSub;extraSub=''}const t=toastEl();
   // While a window is open, the browser blocks taps and clicks on everything outside it, so the message goes inside
   // that window, where its Undo still works.
   const host=topDlg()||document.body;if(t.parentNode!==host){hideT(t);host.appendChild(t)}
