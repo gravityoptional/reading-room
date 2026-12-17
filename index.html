@@ -2333,6 +2333,47 @@ function yirChart(d){const W=360,H=120,pad=18,bw=(W-8)/12,max=Math.max(1,d.top);
     <text x="${x+w/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--text-2)">${MONTHS[i][0]}</text></g>`}).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Books finished each month in ${d.Y}"><line x1="4" x2="${W-4}" y1="${H-pad}" y2="${H-pad}" stroke="var(--border)"/>${bars}</svg>
   <table class="sr-only"><caption>Books finished each month</caption>${d.months.map((n,i)=>`<tr><th>${MONTHS[i]}</th><td>${n}</td></tr>`).join('')}</table>`}
+/* Monthly reading summaries (Phase 5; James, Dec 10: "Challenges should be part of the summaries."; built Dec 17: "Go on
+   the premade challenges and monthly summaries."): "Your November in Books", on the Dashboard for the first week of the next
+   month and kept in History's month view. Real numbers only; a part with nothing in it is left out; a comparison with the
+   month before shows only when it's good news. December is left to Your Year in Books, which covers it from Dec 15. */
+function monthData(ym){const fin=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finPrec!=='year'&&b.finished.slice(0,7)===ym).sort((a,b)=>a.finished.localeCompare(b.finished));
+  const pagesOf=b=>{const t=titleById(b.titleId);return b.format==='audio'?(t?.pages||0):(b.total||t?.pages||0)},T=today();
+  const sess=S.sessions.filter(x=>!isCU(x)&&(x.date||'').slice(0,7)===ym&&x.date<=T),days=[...new Set(sess.map(x=>x.date))].sort();
+  const top=fin.filter(b=>b.rating).sort((a,b)=>b.rating-a.rating||a.finished.localeCompare(b.finished))[0]||null;
+  return {ym,done:fin,pages:fin.reduce((n,b)=>n+pagesOf(b),0),minutes:sess.reduce((n,x)=>n+(x.minutes||0),0),days:days.length,goalDays:days.filter(d=>goalState(d).met).length,streak:days.length?longestStreakRange(days).n:0,top}}
+const monthPrev=ym=>{const [y,m]=ym.split('-').map(Number);return m===1?`${y-1}-12`:`${y}-${pad(m-1)}`};
+const monthName=ym=>MONF[+ym.slice(5,7)-1];
+/* A finished month (not December) with a book finished or a reading day in it has a summary. */
+function monthHas(ym){if(!ym||ym>=today().slice(0,7)||ym.slice(5,7)==='12')return false;const d=monthData(ym);return d.done.length>0||d.days>0}
+function monthCard(){const t=today();if(+t.slice(8,10)>7)return '';const ym=monthPrev(t.slice(0,7));if(!monthHas(ym))return '';const d=monthData(ym),n=d.done.length;
+  const bits=[n?`${n} book${n===1?'':'s'} finished`:'',d.pages?`${d.pages.toLocaleString()} pages`:'',d.days?`${d.days} reading day${d.days===1?'':'s'}`:''].filter(Boolean);
+  return `<section class="card yir-card" aria-labelledby="mosH"><div class="card-h"><span class="ico">${ic('book')}</span><h2 id="mosH">Your ${monthName(ym)} in Books</h2></div>
+  <p class="small" style="margin:0 0 10px">${bits.join(', ')}. See your month at a glance.</p><button class="btn btn-ghost" data-act="monthOpen" data-v="${ym}">See My Month</button></section>`}
+function monthChallenges(ym){const a=ym+'-01',z=lastOfMonth(ym),T=today();
+  const list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=z&&(c.end||'9999')>=a&&(c.start||'0000')<=T).map(c=>({c,r:chResult(c),k:chStatus(c,chProg(c)).k})).filter(x=>!(x.r.done&&x.r.dd&&x.r.dd<a)).sort((x,y)=>(y.r.done-x.r.done)||(x.c.end||'').localeCompare(y.c.end||''));
+  const cm=S.challenges.filter(c=>c.mode==='comp'&&(c.participants||[]).includes('me')&&c.start&&c.start<=z&&c.start<=T&&(c.end||'9999')>=a).map(c=>{const p=chProg(c),over=!!(c.end&&c.end<T),top=p.ranked[0]?.v||0,lead=p.ranked.filter(x=>x.v===top&&top>0).map(x=>x.w);
+    return `<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${over?`ended ${fmtDateY(c.end)}`:'in progress'}</span></span><span class="small muted">${esc(p.label)}${over?'':' so far'}${over&&lead.includes('me')?(lead.length>1?' · 🏆 Shared win':' · 🏆 You won'):''}</span></div>`}).join('');
+  if(!list.length&&!cm)return '';const nd=list.filter(x=>x.r.done).length;
+  return `<section class="yir-sec"><h3>Your Challenges</h3>${list.length?`<p class="small" style="margin:0 0 8px">${nd?`You completed ${nd} of ${list.length} challenge${list.length===1?'':'s'} that ran in ${monthName(ym)}${list.some(x=>!x.r.done&&x.k!=='ended')?' so far':''}.`:`${list.length} challenge${list.length===1?'':'s'} ran in ${monthName(ym)}.`}</p>`:''}
+    <div class="yir-ch">${list.map(({c,r,k})=>`<div class="yir-ch-row"><span class="small"><button type="button" class="yir-ch-open" data-act="yirCh" data-id="${c.id}">${esc(c.name)}</button><span class="xs muted" style="display:block">${r.done?r.when:k==='ended'?r.when:'in progress'}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}${!r.done&&k!=='ended'?' so far':''}</span></div>`).join('')}${cm}</div></section>`}
+let monthShown=null;
+function monthOpen(ym){ym=ym||monthShown;if(!ym)return;monthShown=ym;const d=monthData(ym),pv=monthData(monthPrev(ym)),Y=ym.slice(0,4),n=d.done.length;
+  let dl=document.getElementById('monthDlg');if(!dl){dl=document.createElement('dialog');dl.id='monthDlg';dl.setAttribute('aria-labelledby','monthTitle');document.body.appendChild(dl)}
+  const tile=(v,l)=>`<div class="yir-tile"><b>${v}</b><span>${l}</span></div>`;
+  const tiles=[tile(n,`book${n===1?'':'s'} finished`),d.pages?tile(d.pages.toLocaleString(),'pages in books finished'):''].join('');
+  const habit=[d.minutes?tile(fmtMin(d.minutes),'reading time logged'):'',d.days?tile(d.days,`reading day${d.days===1?'':'s'}`):'',d.goalDays?tile(d.goalDays,`day${d.goalDays===1?'':'s'} you met your goal`):'',d.streak>1?tile(d.streak,'days in your longest streak'):''].join('');
+  const pm=monthName(monthPrev(ym)),good=[n>pv.done.length&&pv.done.length?`${n-pv.done.length} more book${n-pv.done.length===1?'':'s'} than in ${pm}`:'',d.days>pv.days&&pv.days?`${d.days-pv.days} more reading day${d.days-pv.days===1?'':'s'} than in ${pm}`:''].filter(Boolean);
+  const book=b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span>${b.rating?`<span class="xs" style="color:var(--orange);font-weight:600">${b.rating}★</span>`:''}</button>`};
+  const tt=document.getElementById('toast'),tIn=!!tt&&dl.contains(tt),tOn=tIn&&(tt.showPopover?tt.matches(':popover-open'):!tt.hidden);if(tIn)document.body.appendChild(tt);
+  dl.innerHTML=`<div class="dlg yir"><div class="dlg-h"><div><h2 id="monthTitle">Your ${monthName(ym)} in Books</h2><p class="small muted" style="margin:2px 0 0">${esc(S.me.name)} · ${monthName(ym)} ${Y}</p></div><button type="button" class="icon-btn x" data-act="monthClose" aria-label="Close">${ic('x')}</button></div>
+  <div class="yir-tiles">${tiles}</div>
+  ${good.length?`<p class="small" style="margin:10px 0 0">${good.join(', and ').replace(/^./,x=>x.toUpperCase())}.</p>`:''}
+  ${n?`<section class="yir-sec"><h3>Books You Finished</h3><div class="yir-rated">${d.done.map(book).join('')}</div></section>`:''}
+  ${d.top&&n>1?`<section class="yir-sec"><h3>Your Top Rated</h3><p class="small" style="margin:0"><button type="button" class="link-btn sm" data-act="yirBook" data-id="${d.top.titleId}" style="padding:0">${esc(titleById(d.top.titleId)?.title||d.top.title)}</button>, ${d.top.rating}★</p></section>`:''}
+  ${habit?`<section class="yir-sec"><h3>Your Reading Habit</h3><div class="yir-tiles">${habit}</div></section>`:''}
+  ${monthChallenges(ym)}</div>`;
+  if(!dl.open)dl.showModal();if(tOn){dl.appendChild(tt);showT(tt)}}
 /* Your Years in Books (James, Dec 14: "Goodreads has a Year in Books page. We should keep it accessible on History.";
    built Dec 16): History lists the five most recent years with a finished, dated book, newest first, each opening that
    year's window; the rest fold into Earlier Years, one row per decade. This year joins on Dec 15, with the Dashboard card,
@@ -2350,9 +2391,9 @@ function yybSection(){const L=yybYears();if(!L.length)return '';const top=L.slic
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.yyb-more'))yybOpen=e.target.open},true);
 /* A window opened over Your Year in Books (a challenge, a book) can change what the review shows: when it closes, the review
    redraws, keeping its place and the button you came back to (round 4, K2). */
-document.addEventListener('close',e=>{const yd=document.getElementById('yirDlg');if(!yd?.open||e.target===yd||e.target.tagName!=='DIALOG')return;
-  setTimeout(()=>{if(!yd.open||document.querySelector('dialog[open]:not(#yirDlg)'))return;const f=document.activeElement,k=f&&yd.contains(f)&&f.dataset?.act?`[data-act="${f.dataset.act}"]${f.dataset.id?`[data-id="${CSS.escape(f.dataset.id)}"]`:''}`:null;
-    const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc;if(k)yd.querySelector(k)?.focus({preventScroll:true})},0)},true);
+document.addEventListener('close',e=>{const yd=[document.getElementById('monthDlg'),document.getElementById('yirDlg')].find(x=>x?.open);if(!yd||e.target===yd||e.target.tagName!=='DIALOG')return;
+  setTimeout(()=>{if(!yd.open||document.querySelector(`dialog[open]:not(#${yd.id})`))return;const f=document.activeElement,k=f&&yd.contains(f)&&f.dataset?.act?`[data-act="${f.dataset.act}"]${f.dataset.id?`[data-id="${CSS.escape(f.dataset.id)}"]`:''}`:null;
+    const sc=yd.scrollTop;if(yd.id==='monthDlg')monthOpen();else yirOpen(true);yd.scrollTop=sc;if(k)yd.querySelector(k)?.focus({preventScroll:true})},0)},true);
 /* Finished books with no finish date (Nov 10, James): the footnote opens a list, each with Add the Date (Edit Reading). */
 let yirShowUndated=false,yirShown=null;
 /* yirOpen(): the Dashboard card's year; yirOpen(false,2019): a year from History; yirOpen(true): redraw the year showing. */
@@ -2848,7 +2889,7 @@ function historyView(){
     ${hist.mode==='year'?yearCal(Y,ratio):`<div class="cal cal-wk">${cells}</div>`}
     <div class="cal-legend xs muted"><span class="lg-scale">Less <i class="lg lv1"></i><i class="lg lv2"></i><i class="lg lv3"></i><i class="lg lv4"></i> More</span><span><i class="lg-ok" aria-hidden="true">✓</i>Goal met</span>${hist.mode==='year'?'':'<span><i class="mk-s"></i>Started</span><span><i class="mk-f"></i>Finished</span>'+(S.sessions.some(x=>isCU(x)&&x.date.slice(0,7)===m)?'<span><i class="mk-c"></i>Catch-up</span>':'')+'<span><i class="mk-n lg-n"></i>Note</span><span><i class="lg rest"></i>Rest day</span>'}</div>
     <div class="xs muted" style="margin-top:6px">${hist.mode==='year'?'Tap a month to open it.':'Tap a day to see what you read.'}</div>
-    <div class="small muted" style="margin-top:10px">${hist.mode==='year'?(()=>{const ss=S.sessions.filter(x=>x.date.slice(0,4)===String(Y)),dd=new Set(ss.filter(x=>!isCU(x)).map(x=>x.date)).size,mm=ss.reduce((a,x)=>a+(x.minutes||0),0),pp=ss.reduce((a,x)=>a+(x.pages||0),0);return `${Y}: ${dd} day${dd===1?'':'s'} read · ${fmtMin(mm)} · ${pp.toLocaleString()} pages`})():`${mDays} day${mDays===1?'':'s'} read · ${fmtMin(mMin)}${mEst?` + ~${fmtMin(mEst)} estimated`:''} · ${mPages.toLocaleString()} pages`}</div></section>
+    <div class="small muted" style="margin-top:10px">${hist.mode==='year'?(()=>{const ss=S.sessions.filter(x=>x.date.slice(0,4)===String(Y)),dd=new Set(ss.filter(x=>!isCU(x)).map(x=>x.date)).size,mm=ss.reduce((a,x)=>a+(x.minutes||0),0),pp=ss.reduce((a,x)=>a+(x.pages||0),0);return `${Y}: ${dd} day${dd===1?'':'s'} read · ${fmtMin(mm)} · ${pp.toLocaleString()} pages`})():`${mDays} day${mDays===1?'':'s'} read · ${fmtMin(mMin)}${mEst?` + ~${fmtMin(mEst)} estimated`:''} · ${mPages.toLocaleString()} pages`}</div>${hist.mode!=='year'&&monthHas(m)?`<p class="small" style="margin:6px 0 0"><button class="link-btn sm" data-act="monthOpen" data-v="${m}">Your ${MONF[M-1]} in Books</button></p>`:''}</section>
   <section class="card"><div class="card-h"><span class="ico">${ic('book')}</span><h2>Reading Sessions</h2><span class="count">${sel?fmtDate(sel):MONF[M-1]}</span>${sel?`<button class="link-btn sm" data-act="histDay" data-v="">Show All of ${MONF[M-1]}</button>`:''}<button class="btn btn-ghost sm note-add" data-act="noteNew" data-v="${sel||''}" aria-label="${sel?`Add a note for ${fmtDate(sel)}`:'Add a note'}">${ic('plus')}Add Note</button></div>
     ${(()=>{const mStart=`${m}-01`,mEnd=`${m}-${pad(days)}`,ns=(sel?notesOn(sel):(S.journal||[]).filter(n=>n.start<=mEnd&&(n.end||n.start)>=mStart)).sort((a,b)=>b.start.localeCompare(a.start));
       return ns.length?`<div class="notes-list">${ns.map(n=>`<div class="note-i"><div class="note-h"><span class="xs muted">${ic('pencil')}Note · ${noteRange(n)}</span><button class="link-btn sm" data-act="noteEdit" data-id="${n.id}" aria-label="Edit note for ${noteRange(n)}">Edit</button></div><p class="small clampable" data-clamp="n${n.id}" style="--lines:4">${linky(n.text)}</p><button class="link-btn sm more-t" data-act="noteMore" data-v="n${n.id}" hidden>Show More</button></div>`).join('')}</div>`:''})()}
@@ -3635,7 +3676,8 @@ function refreshLib(){
   if(addDlg.open)renderAdd(true);
   if(chDlg.open&&chMode==='battle')renderBattle();
   if(chDlg.open&&chMode==='ch')renderCh();
-  {const yd=document.getElementById('yirDlg');if(yd?.open){const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc}}   /* Undo left the open wrap-up showing the old total (reader trial E4) */
+  {const yd=document.getElementById('yirDlg');if(yd?.open){const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc}}
+  {const md=document.getElementById('monthDlg');if(md?.open){const sc=md.scrollTop;monthOpen();md.scrollTop=sc}}   /* Undo left the open wrap-up showing the old total (reader trial E4) */
 }
 
 /* ---------- discover ----------
@@ -6686,6 +6728,11 @@ function saveCf(){
   if(cf.mode!=='personal'&&!cf.id&&cf.who==='invite'&&!cf.invite.length)return er('Choose at least one person to invite.');
   const data={name:cf.name.trim(),desc:cf.desc.trim(),type:cf.type,target,titleIds:cf.type==='list'?cf.titleIds:undefined,ordered:cf.type==='list'&&!!cf.ordered||undefined,start:cf.start||null,end:cf.end||null,countPrior:cf.type==='list'&&!!cf.countPrior,rule:cf.type==='list'?'all':cf.rule,ruleVal:cf.ruleVal};
   if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id);Object.assign(ex,data);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):0;save();openCh(cf.id);toast('Challenge updated.',null,tbrSaid(n));return}
+  /* A new Book List with the same books as another running list of yours (Dec 17, James's second Silo list): say so once,
+     with View Challenge; Create Anyway makes it. */
+  if(cf.type==='list'&&cf.mode==='personal'){const key=cf.titleIds.slice().sort().join(),T=today(),same=S.challenges.find(o=>o.type==='list'&&isMine(o)&&!(o.end&&o.end<T)&&!chResult(o).done&&(o.titleIds||[]).slice().sort().join()===key);
+    if(same&&cf.sameOk!==key){cf.sameOk=key;const n=cf.titleIds.length,e=document.getElementById('cfErr');e.innerHTML=`${esc(same.name)} already has ${n===1?'this book':n===2?'both of these books':`these ${n} books`}. <button type="button" class="link-btn sm" data-act="tplView" data-id="${same.id}" style="padding:0 2px">View Challenge</button>`;
+      const b=document.querySelector('[data-act=cfSave]');if(b)b.textContent='Create Anyway';return}}
   const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:cf.dupTpl?{tpl:cf.dupTpl}:{}),...(cfTpl.pick==='series'&&cfTpl.arg?{tplArg:cfTpl.arg}:{})};
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
   S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):0,qd=c.type==='list'&&cf.toQueue?listToQueue(listOrder(c)):null;
@@ -7055,7 +7102,7 @@ function render0(){
   document.querySelectorAll('[data-go]').forEach(b=>{if(b.closest('.nav,.bnav'))b.setAttribute('aria-current',b.dataset.go===view?'page':'false')});
   const m=document.getElementById('main');
   if(view==='dashboard'){
-    m.innerHTML=firstLog()+heroDash()+yirCard()+getStarted()+`<div class="dgrid"><div class="dmain">${readingCard()}<div class="pair">${pausedBlock()}${upNextRow()}</div>${nextReadStrip()}<div class="pair">${challengesCard()}${trophiesCard()}</div></div><aside class="dside" aria-label="Activity and calendar">${S.settings.solo?'':activityCard()}${calCard()}</aside></div>`;
+    m.innerHTML=firstLog()+heroDash()+yirCard()+monthCard()+getStarted()+`<div class="dgrid"><div class="dmain">${readingCard()}<div class="pair">${pausedBlock()}${upNextRow()}</div>${nextReadStrip()}<div class="pair">${challengesCard()}${trophiesCard()}</div></div><aside class="dside" aria-label="Activity and calendar">${S.settings.solo?'':activityCard()}${calCard()}</aside></div>`;
   }else if(view==='challenges'){
     m.innerHTML=challengesView();
   }else if(view==='library'){
@@ -8158,6 +8205,8 @@ render();window.scrollTo(0,0);break;
     case 'closeAdd':addDlg.close();refreshLib();break;
     case 'yirOpen':yirOpen();break;
     case 'yirClose':document.getElementById('yirDlg')?.close();break;
+    case 'monthOpen':monthOpen(a.dataset.v);setTimeout(()=>document.querySelector('#monthDlg [data-act=monthClose]')?.focus(),40);break;
+    case 'monthClose':document.getElementById('monthDlg')?.close();break;
     case 'yirYear':yirOpen(false,+a.dataset.v);break;
     case 'yirUndated':yirShowUndated=!yirShowUndated;yirOpen(true);document.querySelector('#yirDlg [data-act=yirUndated]')?.focus({preventScroll:true});if(yirShowUndated)setTimeout(()=>document.getElementById('yirUndated')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);break;
     case 'yirDate':{const id=a.dataset.id;openEdit(id);setTimeout(()=>logForm.querySelector('[name=finDate]')?.focus(),60);break}
