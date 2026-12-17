@@ -443,7 +443,7 @@ main section.card.fl-card{margin:16px 0 20px;padding:18px 20px;border:2px solid 
 .tpl-tile b{display:block;font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}.tpl-note{display:block;color:var(--text-2);font-size:12px;line-height:1.3;margin-top:2px}.tpl-ic{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:7px;background:var(--surface-alt);color:var(--text-2)}.tpl-ic svg{width:15px;height:15px}
 .tpl-groups{display:grid;gap:10px}.tpl-groups h4{margin:2px 0 6px;font-size:12.5px;font-weight:650}.tpl-sel,.tpl-have{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:8px 10px;border-radius:10px;background:var(--surface-alt)}.tpl-sel>span:first-child>*,.tpl-have>span:first-child>*{display:block}.tpl-sel-b,.tpl-have-b{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .tpl-picks{display:flex;gap:6px;flex-wrap:wrap}.tpl-picks .btn[aria-pressed=true]{border-color:var(--primary);background:var(--primary-light)}.tpl-books{display:grid;max-height:220px;overflow-y:auto;gap:2px;border:1px solid var(--border);border-radius:10px;padding:4px}.tpl-book{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:44px;cursor:pointer;border-radius:8px}.tpl-book:hover{background:var(--surface-alt)}.tpl-book b,.tpl-book .xs{display:block}.tpl-book>span{min-width:0}
-.tpl-fold{border:1px solid var(--border);border-radius:10px;padding:0 10px}.tpl-fold>summary{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;list-style:none;cursor:pointer}.tpl-fold>summary::-webkit-details-marker{display:none}.tpl-fold>summary>span{display:flex;align-items:center;gap:4px}.tpl-fold[open]>summary svg{transform:rotate(180deg)}.tpl-fold>:not(summary){margin-bottom:10px}
+.tpl-fold,.cf-plan{border:1px solid var(--border);border-radius:10px;padding:0 10px}.tpl-fold>summary,.cf-plan>summary{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;list-style:none;cursor:pointer}.tpl-fold>summary::-webkit-details-marker,.cf-plan>summary::-webkit-details-marker{display:none}.tpl-fold>summary>span,.cf-plan>summary>span{display:flex;align-items:center;gap:4px}.tpl-fold[open]>summary svg,.cf-plan[open]>summary svg{transform:rotate(180deg)}.tpl-fold>:not(summary),.cf-plan>:not(summary){margin-bottom:10px}
 .cf-types button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 4px;display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--text-2)}
 .cf-types button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}
 .chip-x{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);background:var(--surface-alt);border-radius:999px;padding:2px 4px 2px 10px;font-size:12px}
@@ -4747,6 +4747,7 @@ function rwbReplace(){const from=titleById(rwb.from),er=m=>{document.getElementB
   if(isFav(rwb.from)){S.favs=S.favs.filter(x=>x!==rwb.from);if(!isFav(to.id))S.favs.push(to.id)}
   if(S.myEd?.[rwb.from]){if(!S.myEd[to.id])S.myEd[to.id]=S.myEd[rwb.from];delete S.myEd[rwb.from]}
   S.challenges.filter(c=>c.mode==='personal'&&(c.titleIds||[]).includes(rwb.from)).forEach(c=>c.titleIds=[...new Set(c.titleIds.map(x=>x===rwb.from?to.id:x))]);
+  S.challenges.filter(c=>(c.plan||[]).includes(rwb.from)).forEach(c=>c.plan=[...new Set(c.plan.map(x=>x===rwb.from?to.id:x))]);   /* and My Plan */
   save();document.getElementById('rwbDlg').close();if(titleDlg.open)titleDlg.close();if(bookDlg.open)bookDlg.close();render();
   toast(`Moved your reading to ${to.title}.`,restoreTo(snap));rwb=null}
 function removeReadings(ids,titleId){
@@ -5052,7 +5053,7 @@ function adUndoSafe(before,after,current){
   if((current.books||[]).some(x=>titles.has(x.titleId)&&!books.has(x.id))||(current.copies||[]).some(x=>titles.has(x.titleId)&&!copies.has(x.id)))return false;
   if(Object.entries(current.notes||{}).some(([id,text])=>titles.has(id)&&String(text||'').trim()))return false;
   if((current.battles||[]).some(x=>Object.values(x.readers||{}).some(ids=>ids.some(id=>titles.has(id)))))return false;
-  if((current.challenges||[]).some(x=>(x.titleIds||[]).some(id=>titles.has(id)))||(current.recs||[]).some(x=>titles.has(x.titleId))||(current.recsSent||[]).some(x=>titles.has(x.titleId)))return false;
+  if((current.challenges||[]).some(x=>[...(x.titleIds||[]),...(x.plan||[])].some(id=>titles.has(id)))||(current.recs||[]).some(x=>titles.has(x.titleId))||(current.recsSent||[]).some(x=>titles.has(x.titleId)))return false;
   return true;
 }
 function adSave(){adCaptureDetail();const d=ad.detail;if(!d)return;const er=m=>{document.getElementById('adDetailError').textContent=m},locked=d.existing&&!d.reread,audio=d.format==='audio',active=['reading','paused'].includes(d.status),reading=!locked&&d.status!=='none';
@@ -6139,7 +6140,7 @@ function renderCh(){
     sec=up+miss}
   else if(c.type==='list'){sec=`<h3 class="sec-h">Books</h3>${listOrder(c).map(id=>{const t=titleById(id);return t?`<div class="b-row">${openCover(id,t)}<div class="cp-main">${openName(id,t.title,esc(t.author))}${listMiss(c,id)}</div>${listMissR(c,id)||bookAct(id)}</div>`:''}).join('')}`}
 
-  if(!reordering&&c.mode!=='comp'&&(c.mode==='personal'||joined))sec+=contribSection(c);
+  if(!reordering&&c.mode!=='comp'&&(c.mode==='personal'||joined))sec+=planSec(c)+contribSection(c);
   let acts='';
   if(st.k!=='ended'&&(!fam||joined)&&!(c.type==='list'&&chWall(c)))acts+=`<button class="btn btn-primary" data-act="chLog">${ic('book')}Log Reading</button>`;
   if(fam&&!joined&&st.k!=='ended'){const inv=(c.invited||[]).includes('me')&&!(c.declined||[]).includes('me');acts+=inv?`<div class="inv-box"><span class="small"><b>${esc(nameOf(c.invitedBy?.me||c.creator))}</b> invited you to this challenge.</span><span class="inv-acts"><button class="btn btn-ghost" data-act="chDecline" data-id="${c.id}">Decline</button><button class="btn btn-primary" data-act="chJoin" data-id="${c.id}">${ic('check')}Accept</button></span></div>`:`<button class="btn btn-primary" data-act="chJoin" data-id="${c.id}">${ic('plus')}Join Challenge</button>`}
@@ -6147,7 +6148,7 @@ function renderCh(){
   if(fam&&joined&&st.k!=='ended'&&!S.settings.solo)acts+=`<button class="btn btn-ghost" data-act="chInv" aria-expanded="${!!cv.inv}">${ic('users')}Invite People</button>`;
   acts+=`<button class="btn btn-ghost" data-act="chAgain" data-id="${c.id}">${ic('copy')}Duplicate</button>`;
   const finished=st.k==='done'||st.k==='ended';
-  if(creator)acts+=`<button class="btn btn-ghost" data-act="chEdit" data-id="${c.id}">${ic('pencil')}Edit</button>`+(!fam||!finished?`<button class="link-btn" data-act="chDelAsk" aria-expanded="${!!cv.del}">Delete</button>`:'');
+  if(creator)acts+=`<button class="btn btn-ghost" data-act="chEdit" data-id="${c.id}">${ic('pencil')}Edit</button>`+(planOn(c)&&!planIds(c).length&&st.k!=='ended'?`<button class="link-btn" data-act="chPlan" data-id="${c.id}">Add My Plan</button>`:'')+(!fam||!finished?`<button class="link-btn" data-act="chDelAsk" aria-expanded="${!!cv.del}">Delete</button>`:'');
   if(fam&&finished)acts+=hiddenC().includes(c.id)?`<button class="link-btn" data-act="chHide" data-v="0">Show in My Lists</button>`:`<button class="link-btn" data-act="chHide" data-v="1">Hide from My Lists</button>`;
   const others=(c.participants||[]).filter(w=>w!=='me').map(nameOf);
   const confirmBox=cv.del&&!fam?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(c.name)}?</b> Its progress and any medal from it will be gone. Reading already logged stays in your History.</div><div class="acts"><button class="btn btn-del" data-act="chDel" data-id="${c.id}">Delete Challenge</button><button class="btn btn-ghost" data-act="chDelAsk">Keep It</button></div></div>`
@@ -6375,7 +6376,7 @@ document.addEventListener('pointermove',e=>{if(!cfDrag||e.pointerId!==cfDrag.id)
   // scroll only toward the edge you're moving to, so starting a drag near an edge doesn't move the list under your finger
   const dy=e.clientY-cfDrag.y;cfDrag.y=e.clientY;if(sc&&dy){const r=sc.getBoundingClientRect();if(dy<0&&e.clientY<r.top+48)sc.scrollTop-=14;else if(dy>0&&e.clientY>r.bottom-48)sc.scrollTop+=14}});
 const cfDrop=e=>{if(!cfDrag||e.pointerId!==cfDrag.id)return;const {li,ol,start}=cfDrag;cfDrag=null;li.classList.remove('cf-drag');document.body.classList.remove('cf-dragging');
-  if([...ol.children].indexOf(li)===start)return;const ids=[...ol.children].map(x=>x.dataset.id);captureCf();cf.titleIds=ids;cf.ordered=true;renderChForm()};
+  if([...ol.children].indexOf(li)===start)return;const ids=[...ol.children].map(x=>x.dataset.id);captureCf();cfSetIds(ids,true);renderChForm()};
 document.addEventListener('pointerup',cfDrop);document.addEventListener('pointercancel',cfDrop);
 function seriesOrder(ids){if((ids||[]).length<2)return null;const ts=ids.map(titleById);if(ts.some(t=>!t||!String(t.series||'').trim()))return null;
   const k=t=>String(t.series).trim().toLowerCase();if(ts.some(t=>k(t)!==k(ts[0])))return null;
@@ -6388,6 +6389,33 @@ function bookAct(id){const r=myReading(id);
   if(r&&r.status==='want')return `<button class="btn btn-ghost sm" data-act="bdLog" data-id="${r.id}">${ic('play')}Start Reading</button>`;
   return `<button class="btn btn-ghost sm" data-act="startTitle" data-id="${id}">${ic('play')}Start Reading</button>`}
 function bookChip(id){const r=myReading(id);if(!r)return `<button class="btn btn-ghost sm" data-act="toggleWant" data-id="${id}">${ic('plus')}To Read</button>`;return `<span class="st st-${r.status}">${r.status==='want'?'To Read':STATUS[r.status]}</span>`}
+/* ---------- Books I plan to read, beside a goal (Dec 17; Requirements → Phase 5) ----------
+   A personal challenge of any type but Book List (the list already is a plan) can keep an optional plan of books: a folded
+   My Plan row on the form, and My Plan in the window with covers, ✓ for a book finished between the challenge's dates, and
+   the same Add to Reading Queue as a Book List. The plan never changes what counts. Group challenges have none. */
+const planOn=c=>c.mode==='personal'&&c.type!=='list';
+const planIds=c=>planOn(c)?(c.plan||[]).filter(id=>titleById(id)):[];
+const planRead=(c,id)=>S.books.some(b=>b.titleId===id&&finInC(c,b));
+/* A challenge holds a book on its list or in its plan (taking back To Read books, merging two editions, Undo of an add). */
+const chHolds=(c,id)=>(c.titleIds||[]).includes(id)||(c.plan||[]).includes(id);
+const cfPlanOn=()=>cf.mode==='personal'&&cf.type!=='list';
+/* The form's search, ✕, arrows and drag work on the Book List's books, or on My Plan when the challenge isn't a Book List. */
+const cfIds=()=>cfPlanOn()?(cf.plan=cf.plan||[]):cf.titleIds;
+function cfSetIds(ids,moved){if(cfPlanOn())cf.plan=ids;else{cf.titleIds=ids;if(moved)cf.ordered=true}}
+const cfQueueNew=()=>upList().map(b=>b.titleId).filter(id=>id&&titleById(id)&&!cfIds().includes(id));
+function cfPlanH(){if(!cfPlanOn())return '';const ids=cfIds(),qn=cfQueueNew().length;
+  return `<details class="cf-plan" ${cf.planOpen?'open':''} ontoggle="cf.planOpen=this.open"><summary><b>My Plan</b><span class="muted">${ids.length?`${ids.length} book${ids.length===1?'':'s'}`:'Optional'}${ic('chev')}</span></summary>
+    <div class="f"><span class="xs muted">Books you mean to read toward this goal. Any book you finish still counts, planned or not.</span>${ids.length?`<ol class="cf-order">${ids.map((id,i,a)=>cfRow(id,i,a,null)).join('')}</ol>`:''}
+    <label class="search" style="margin-top:2px">${ic('search')}<input id="cfQ" type="search" placeholder="Add a book by title or author" value="${esc(cf.q)}" autocomplete="off" aria-label="Add a book to My Plan"></label><div id="cfRes" class="pick-list" style="margin:0">${cfResults()}</div>
+    ${qn?`<button type="button" class="link-btn sm cf-planq" data-act="cfPlanQueue">${ic('plus')}Add From My Reading Queue (${qn})</button>`:''}
+    <span class="xs muted">Books that aren’t in My Books yet are added to your To Read list.</span>${!cf.id&&ids.length?`<label class="chk"><input type="checkbox" id="cfQueue" ${cf.toQueue&&!queueFull()?'checked':''} ${queueFull()?'disabled':''}> Add these books to my Reading Queue${queueFull()?' <span class="xs muted">(your Reading Queue is full)</span>':''}</label>`:''}</div></details>`}
+/* My Plan in the challenge window. */
+function planSec(c){const ids=planIds(c);if(!ids.length)return '';
+  const read=ids.filter(id=>planRead(c,id)),qa=isMine(c)?listQueueable(ids).length:0;
+  const tiles=ids.map(id=>{const t=titleById(id),done=read.includes(id),rb=!done&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done&&!rb?queuedNo(id):0,
+    tag=done?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'';
+    return `<button type="button" class="cw-b ${done||rb?'':'cw-faded'}${qn?' cw-queued':''}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done?', read':rb?', reading':qn?`, number ${qn} in your Reading Queue`:''}">${libCover(t,74)}${tag}</button>`}).join('');
+  return `<div class="cw-heading cw-plan"><h3 class="sec-h">My Plan <span class="muted small">${read.length} of ${ids.length} read</span></h3><div class="cw-actions">${qa?`<button type="button" class="btn btn-ghost sm" data-act="chQueue" data-k="plan" data-id="${esc(c.id)}">${queueFull()?'Reading Queue Full':`${ic('plus')}Add to Reading Queue (${qa})`}</button>`:''}${c.creator==='me'?`<button type="button" class="btn btn-ghost sm" data-act="chPlan" data-id="${esc(c.id)}">${ic('pencil')}Edit Plan</button>`:''}</div></div>${c.type==='books'&&+c.target>0?`<p class="xs muted cw-plan-n">${ids.length} book${ids.length===1?'':'s'} planned toward ${fmtV(c,c.target)}.</p>`:''}<div class="cw">${tiles}</div>`}
 /* create / edit challenge */
 /* Duplicate: a month in the name moves to the next month (December also moves the year), a year moves to the next year.
    A challenge that covered a whole calendar month covers the next one (or this month, if that one is already over);
@@ -6415,22 +6443,25 @@ function tplDupPlan(c){const t=c&&TPL_BY[c.tpl];if(!t||!['summer','holiday'].inc
 function openChForm(id,mode,copy){
   cfTpl={pick:null,browse:false,have:null,y:0};
   const c=id?S.challenges.find(x=>x.id===id):null;
-  cf=c?{who:c.inviteOnly?'invite':'all',invite:[...(c.invited||[])],id:c.id,mode:c.mode,type:c.type,titleIds:[...listOrder(c)],ordered:!!c.ordered,name:c.name,desc:c.desc||'',target:c.type==='minutes'?Math.round(c.target/60):c.target,start:c.start||'',end:c.end||'',q:'',countPrior:!!c.countPrior,rule:c.rule||'all',ruleVal:c.ruleVal||'',tplK:c.tpl}
-    :{who:'all',invite:[],id:null,dup:false,mode:mode||'personal',type:mode==='comp'?'days':'books',titleIds:[],ordered:false,name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''};
+  cf=c?{who:c.inviteOnly?'invite':'all',invite:[...(c.invited||[])],id:c.id,mode:c.mode,type:c.type,titleIds:[...listOrder(c)],ordered:!!c.ordered,plan:[...(c.plan||[])],name:c.name,desc:c.desc||'',target:c.type==='minutes'?Math.round(c.target/60):c.target,start:c.start||'',end:c.end||'',q:'',countPrior:!!c.countPrior,rule:c.rule||'all',ruleVal:c.ruleVal||'',tplK:c.tpl}
+    :{who:'all',invite:[],id:null,dup:false,mode:mode||'personal',type:mode==='comp'?'days':'books',titleIds:[],ordered:false,plan:[],name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''};
   let sel=false;
-  if(copy){const d=tplDupPlan(c)||dupPlan(c.name,c.start,c.end);cf.id=null;cf.dup=true;cf.name=d.name;cf.start=d.start;cf.end=d.end||'';sel=d.sel;cf.dupTpl=c.tpl;
+  if(copy){const d=tplDupPlan(c)||dupPlan(c.name,c.start,c.end);cf.id=null;cf.dup=true;cf.plan=cf.plan.filter(id=>!planRead(c,id));   /* a plan carries over the books not yet read */
+    cf.name=d.name;cf.start=d.start;cf.end=d.end||'';sel=d.sel;cf.dupTpl=c.tpl;
     if(d.yearShift&&cf.rule==='pub'&&String(cf.ruleVal)===String(c.start||'').slice(0,4))cf.ruleVal=String(+cf.ruleVal+d.yearShift);
     if(c.type==='days'&&c.start&&c.end&&+c.target===daysBetween(c.start,c.end)+1&&cf.start&&cf.end)cf.target=daysBetween(cf.start,cf.end)+1;   /* every day stays every day */
     if(c.mode!=='personal'&&c.inviteOnly)cf.invite=[...new Set([c.creator,...(c.invited||[]),...(c.participants||[])])].filter(w=>w&&w!=='me'&&S.members[w])}
   chMode='form';renderChForm();if(!chDlg.open)chDlg.showModal();setTimeout(()=>{const n=document.getElementById('cfName');n?.focus();if(sel)n?.select()},30);
 }
 function captureCf(){const v=id=>document.getElementById(id);if(!v('cfName'))return;cf.name=v('cfName').value;cf.desc=v('cfDesc').value;cf.start=v('cfStart').value;cf.end=v('cfEnd').value;if(v('cfTarget'))cf.target=v('cfTarget').value;if(v('cfPrior'))cf.countPrior=v('cfPrior').checked;if(v('cfQueue'))cf.toQueue=v('cfQueue').checked;if(v('cfRule'))cf.rule=v('cfRule').value;if(v('cfRuleVal'))cf.ruleVal=v('cfRuleVal').value;if(v('cfPubFrom')){const a=v('cfPubFrom').value.trim(),b=v('cfPubTo').value.trim();cf.ruleVal=a?(b&&b!==a?`${a}-${b}`:a):''}if(cf.who==='invite'&&document.querySelector('[name=cfInv]'))cf.invite=[...document.querySelectorAll('[name=cfInv]:checked')].map(x=>x.value)}
+/* One book in the Create form's list (a Book List's books, or My Plan), with its place in the Reading Queue. */
+const cfRow=(id,i,a,so)=>`<li data-id="${id}">${a.length>1?'<span class="cf-grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>':''}<span class="cf-n">${i+1}.</span><span class="cf-t">${esc(titleById(id)?.title||'')}${titleById(id)?.seriesNo!=null&&so?` <span class="xs muted">#${titleById(id).seriesNo}</span>`:''}${queuedNo(id)?` <span class="xs muted">· Queued #${queuedNo(id)}</span>`:''}</span>${a.length>1?`<button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} up">↑</button><button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="1" ${i===a.length-1?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} down">↓</button>`:''}<button class="icon-btn" style="padding:2px" data-act="cfRm" data-id="${id}" aria-label="Remove ${esc(titleById(id)?.title||'')}">${ic('x')}</button></li>`;
 function renderChForm(){
   const types=cf.mode==='comp'?['days','goaldays']:cf.mode==='personal'?['books','pages','minutes','days','goaldays','list']:['books','pages','minutes','days','list'];   // Personal gets Goal Days too (James, Nov 27)
   if(!types.includes(cf.type))cf.type=types[0];
   const unit={books:'books',pages:'pages',minutes:'hours',days:'days',goaldays:'days'}[cf.type];
   const so=cf.type==='list'&&seriesOrder(cf.titleIds),inSo=so&&!cf.ordered;if(inSo)cf.titleIds=so;
-  const listPick=cf.type==='list'?`<div class="f"><span class="fl" style="margin:0">Books <span class="sub">${cf.titleIds.length>1?'(in reading order)':''}</span></span>${cf.titleIds.length?`<ol class="cf-order">${cf.titleIds.map((id,i,a)=>`<li data-id="${id}">${a.length>1?'<span class="cf-grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>':''}<span class="cf-n">${i+1}.</span><span class="cf-t">${esc(titleById(id)?.title||'')}${titleById(id)?.seriesNo!=null&&so?` <span class="xs muted">#${titleById(id).seriesNo}</span>`:''}${queuedNo(id)?` <span class="xs muted">· Queued #${queuedNo(id)}</span>`:''}</span>${a.length>1?`<button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} up">↑</button><button type="button" class="icon-btn cf-mv" data-act="cfMove" data-i="${i}" data-d="1" ${i===a.length-1?'disabled':''} aria-label="Move ${esc(titleById(id)?.title||'')} down">↓</button>`:''}<button class="icon-btn" style="padding:2px" data-act="cfRm" data-id="${id}" aria-label="Remove ${esc(titleById(id)?.title||'')}">${ic('x')}</button></li>`).join('')}</ol>`:'<span class="xs muted">No books yet.</span>'}${inSo?'<span class="xs muted">In series order, by book number. Move a book to set your own order.</span>':so&&cf.ordered?'<span class="xs muted">Your own order. <button type="button" class="link-btn sm" data-act="cfSeries">Use Series Order</button></span>':''}
+  const listPick=cf.type==='list'?`<div class="f"><span class="fl" style="margin:0">Books <span class="sub">${cf.titleIds.length>1?'(in reading order)':''}</span></span>${cf.titleIds.length?`<ol class="cf-order">${cf.titleIds.map((id,i,a)=>cfRow(id,i,a,so)).join('')}</ol>`:'<span class="xs muted">No books yet.</span>'}${inSo?'<span class="xs muted">In series order, by book number. Move a book to set your own order.</span>':so&&cf.ordered?'<span class="xs muted">Your own order. <button type="button" class="link-btn sm" data-act="cfSeries">Use Series Order</button></span>':''}
     <label class="search" style="margin-top:6px">${ic('search')}<input id="cfQ" type="search" placeholder="Add a book by title or author" value="${esc(cf.q)}" autocomplete="off" aria-label="Add a book"></label><div id="cfRes" class="pick-list" style="margin-top:6px">${cfResults()}</div><span class="xs muted">Books that aren’t in My Books yet are added to your To Read list${cf.mode==='personal'?'':', and to each person’s who joins'}.</span>${cf.id?'':`<label class="chk"><input type="checkbox" id="cfQueue" ${cf.toQueue&&!queueFull()?'checked':''} ${queueFull()?'disabled':''}> Add these books to my Reading Queue${queueFull()?' <span class="xs muted">(your Reading Queue is full)</span>':''}</label>`}</div>`:'';
   const tplOn=!cf.id&&!cf.dup,tp=tplOn&&cfTpl.pick?TPL_BY[cfTpl.pick]:null;
   const headH=`<div class="dlg-h"><h2 id="chTitle" style="flex:1">${cf.id?'Edit Challenge':cf.dup?'Duplicate Challenge':'Create a Challenge'}</h2><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>`;
@@ -6459,6 +6490,7 @@ function renderChForm(){
       ${cf.who==='invite'?`<div class="chips">${Object.entries(S.members).map(([k,m])=>`<label class="chk"><input type="checkbox" name="cfInv" value="${k}" ${cf.invite.includes(k)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div><span class="xs muted">Only the people you invite see this challenge. Each gets a notification and can accept or decline.</span>`:`<span class="xs muted">Everyone in the group gets a notification and can join.</span>`}</div>`:''}
     <div class="f2"><label class="f">Start Date<input class="inp" type="date" id="cfStart" value="${cf.start}"></label><label class="f"><span>End Date${cf.mode==='comp'?'':' <span class="sub">(optional)</span>'}</span><input class="inp" type="date" id="cfEnd" value="${cf.end}"></label></div>
     <div class="xs cf-warn" id="cfWarn" role="status">${cfWarn()}</div>
+    ${cfPlanH()}
     <div class="err" id="cfErr" role="alert"></div>
     <div class="dlg-f"><button class="btn btn-ghost" data-act="closeCh">Cancel</button><button class="btn btn-primary" data-act="cfSave">${cf.id?'Save Changes':'Create Challenge'}</button></div>
   </div>`;
@@ -6577,7 +6609,7 @@ function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode);if(!items.length
     ${all?`<div class="tpl-groups">${groups.map(g=>`<div><h4>${g}</h4><div class="tpl-opts">${items.filter(x=>x.g===g).map(tplTile).join('')}</div></div>`).join('')}</div>`:`<div class="tpl-opts">${top.map(tplTile).join('')}</div>`}
     ${cfTpl.have?tplHaveBox():''}</section>`}
 const tplFold=(label,val,inner)=>`<details class="tpl-fold"><summary><b>${label}</b><span class="muted">${esc(val)}${ic('chev')}</span></summary>${inner}</details>`;
-function cfBlank(mode){Object.assign(cf,{type:mode==='comp'?'days':'books',titleIds:[],ordered:false,name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''})}
+function cfBlank(mode){Object.assign(cf,{type:mode==='comp'?'days':'books',titleIds:[],ordered:false,plan:[],name:'',desc:'',target:'',start:today(),end:'',q:'',countPrior:false,rule:'all',ruleVal:''})}
 /* Part 3 (Dec 17; Phase 5 → Premade challenges, 2, 15 and 17). Read My Age: the age is the goal, and the dates run from your
    most recent birthday to the day before the next one, or this calendar year; the birthday only sets the dates and isn't kept.
    A Book Published the Year You… and the Every Year Challenge: a milestone and its year; the first counts books first
@@ -6627,11 +6659,11 @@ function tbrAdd(ids,chId){let n=0;[...new Set(ids)].forEach(id=>{const t=titleBy
 /* Deleting a challenge takes back the To Read readings it created, only while untouched: still To Read, no reading
    logged, not in the Reading Queue, not on another challenge's or battle's list, not owned, not a favorite, no book note. */
 function chTbrTakeBack(c){const ids=(S.chTbr||{})[c.id]||[];delete (S.chTbr||{})[c.id];
-  const gone=ids.map(book).filter(b=>b&&b.status==='want'&&!S.sessions.some(x=>x.bookId===b.id)&&!(S.upNext||[]).includes(b.id)&&!S.challenges.some(o=>o!==c&&(o.titleIds||[]).includes(b.titleId))
+  const gone=ids.map(book).filter(b=>b&&b.status==='want'&&!S.sessions.some(x=>x.bookId===b.id)&&!(S.upNext||[]).includes(b.id)&&!S.challenges.some(o=>o!==c&&chHolds(o,b.titleId))
     &&!(S.battles||[]).some(bt=>{try{return bList(bt).some(x=>x.id===b.titleId)}catch(e){return false}})&&!S.copies.some(cp=>cp.titleId===b.titleId&&cp.owner==='me')&&!isFav(b.titleId)&&!(S.notes||{})[b.titleId]&&S.books.filter(x=>x.titleId===b.titleId).length===1);
   /* A book kept only because another plan still holds it passes to that plan, so whichever is deleted last takes it back
      (round 4, J3; James: "Yep"). */
-  ids.map(book).filter(b=>b&&!gone.includes(b)&&b.status==='want').forEach(b=>S.challenges.filter(o=>o!==c&&(o.titleIds||[]).includes(b.titleId)).forEach(o=>{const L=(S.chTbr=S.chTbr||{})[o.id]=S.chTbr[o.id]||[];if(!L.includes(b.id))L.push(b.id)}));
+  ids.map(book).filter(b=>b&&!gone.includes(b)&&b.status==='want').forEach(b=>S.challenges.filter(o=>o!==c&&chHolds(o,b.titleId)).forEach(o=>{const L=(S.chTbr=S.chTbr||{})[o.id]=S.chTbr[o.id]||[];if(!L.includes(b.id))L.push(b.id)}));
   S.books=S.books.filter(b=>!gone.includes(b));return gone.length}
 const tbrMissing=ids=>[...new Set(ids)].filter(id=>titleById(id)&&!myReading(id)&&!copiesOf(id).some(c=>c.owner==='me'));
 const tbrSaid=n=>n?`${n===1?'1 book':`${n} books`} added to your To Read list.`:'';
@@ -6648,16 +6680,16 @@ function listToQueue(ids){S.upNext=S.upNext||[];let n=0,full=0;
     if(!r){r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()};S.books.push(r)}
     S.upNext.push(r.id);n++}
   return {n,full}}
-const listQueueSaid=({n,full})=>n?`Added ${n} book${n===1?'':'s'} to your Reading Queue, in list order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:full?QUEUE_FULL:'';
+const listQueueSaid=({n,full},plan)=>n?`Added ${n} book${n===1?'':'s'} to your Reading Queue, in ${plan?'plan':'list'} order.${full?` ${full} didn’t fit: the Reading Queue holds ${QUEUE_MAX} books.`:''}`:full?QUEUE_FULL:'';
 /* The Book List search: books already here first, then Open Library, so any book can go on the list. */
 function cfResults(){const raw=cf.q.trim(),q=raw.toLowerCase();if(!q)return '';
-  const mine=S.titles.filter(t=>!cf.titleIds.includes(t.id)&&qHas(t.title+' '+t.author,q)).slice(0,6);
+  const have=cfIds(),mine=S.titles.filter(t=>!have.includes(t.id)&&qHas(t.title+' '+t.author,q)).slice(0,6);
   const here=mine.map(t=>`<button type="button" class="pick" data-act="cfAdd" data-id="${t.id}">${libCover(t)}<span><span class="pick-t">${esc(t.title)}</span><span class="xs muted">${esc(t.author)}</span></span></button>`).join('');
   const o=cf.ol;let ol='';
   if(raw.length<3)ol=here?'':'<span class="xs muted">Keep typing to search Open Library.</span>';
   else if(!o||o.q!==olKey(raw)||o.state==='loading')ol='<div class="pick-h">From Open Library</div><span class="xs muted" role="status">Searching Open Library…</span>';
   else if(o.state==='error')ol=`<div class="pick-h">From Open Library</div><span class="xs muted" role="status">${olDownMsg} ${olRetryBtn('cf')}</span>`;
-  else{const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||(!cf.titleIds.includes(t.id)&&!mine.includes(t))}).slice(0,6);
+  else{const items=o.items.map((x,i)=>({x,i})).filter(({x})=>{const t=olExisting(x);return !t||(!have.includes(t.id)&&!mine.includes(t))}).slice(0,6);
     ol=items.length?'<div class="pick-h">From Open Library</div>'+items.map(({x,i})=>`<button type="button" class="pick" data-act="cfAddOL" data-i="${i}">${libCover({title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,cover:x.coverId?`https://covers.openlibrary.org/b/id/${x.coverId}-S.jpg`:''})}<span><span class="pick-t">${esc(x.title)}</span><span class="xs muted">${[esc(x.author),x.year].filter(Boolean).join(' · ')}</span></span></button>`).join('')
       :here?'':'<span class="xs muted">No matches. Check the spelling, or try the author’s name.</span>'}
   return here+ol}
@@ -6684,13 +6716,13 @@ function saveCf(){
   if(cf.mode==='comp'&&(!cf.start||!cf.end))return er('Competitions need a start and end date.');
   if(cf.start&&cf.end&&cf.end<cf.start)return er('The end date must be after the start date.');
   if(cf.mode!=='personal'&&!cf.id&&cf.who==='invite'&&!cf.invite.length)return er('Choose at least one person to invite.');
-  const data={name:cf.name.trim(),desc:cf.desc.trim(),type:cf.type,target,titleIds:cf.type==='list'?cf.titleIds:undefined,ordered:cf.type==='list'&&!!cf.ordered||undefined,start:cf.start||null,end:cf.end||null,countPrior:cf.type==='list'&&!!cf.countPrior,rule:cf.type==='list'?'all':cf.rule,ruleVal:cf.ruleVal};
-  if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id);Object.assign(ex,data);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):0;save();openCh(cf.id);toast('Challenge updated.',null,tbrSaid(n));return}
+  const data={name:cf.name.trim(),desc:cf.desc.trim(),type:cf.type,target,titleIds:cf.type==='list'?cf.titleIds:undefined,ordered:cf.type==='list'&&!!cf.ordered||undefined,plan:cfPlanOn()&&cfIds().length?[...cfIds()]:undefined,start:cf.start||null,end:cf.end||null,countPrior:cf.type==='list'&&!!cf.countPrior,rule:cf.type==='list'?'all':cf.rule,ruleVal:cf.ruleVal};
+  if(cf.id){const ex=S.challenges.find(x=>x.id===cf.id),snap=snapshot();Object.assign(ex,data);const n=data.titleIds&&(ex.participants||[]).includes('me')?tbrAdd(data.titleIds,ex.id):data.plan?tbrAdd(data.plan,ex.id):0;save();openCh(cf.id);toast('Challenge updated.',restoreTo(snap),tbrSaid(n));return}   /* Undo after Save Changes (Dec 17, with My Plan) */
   const c={id:'ch'+uid(),mode:cf.mode,creator:'me',participants:['me'],sample:{},...data,...(cfTpl.pick?{tpl:cfTpl.pick}:cf.dupTpl?{tpl:cf.dupTpl}:{}),...(cfTpl.pick==='series'&&cfTpl.arg?{tplArg:cfTpl.arg}:{})};
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
-  S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):0,qd=c.type==='list'&&cf.toQueue?listToQueue(listOrder(c)):null;
+  S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):c.plan?tbrAdd(c.plan,c.id):0,qd=!cf.toQueue?null:c.type==='list'?listToQueue(listOrder(c)):c.plan?listToQueue(c.plan):null;
   if(c.mode!=='personal'){if(c.inviteOnly)post('invite',`invited ${c.invited.map(nameOf).join(' and ')} to a challenge:`,c.name,null,c.id);else post('challenge','started a group challenge:',c.name,null,c.id)}
-  chTab=c.mode==='personal'?'mine':'family';save();chDlg.close();view='challenges';render();toast(`Created ${c.name}.`,null,[c.inviteOnly?`Invitations sent to ${c.invited.map(nameOf).join(' and ')}.`:c.mode!=='personal'?`Everyone in ${GN()} was notified.`:'',tbrSaid(tbrN),qd?listQueueSaid(qd):''].filter(Boolean).join(' '));
+  chTab=c.mode==='personal'?'mine':'family';save();chDlg.close();view='challenges';render();toast(`Created ${c.name}.`,null,[c.inviteOnly?`Invitations sent to ${c.invited.map(nameOf).join(' and ')}.`:c.mode!=='personal'?`Everyone in ${GN()} was notified.`:'',tbrSaid(tbrN),qd?listQueueSaid(qd,c.type!=='list'):''].filter(Boolean).join(' '));
 }
 /* battles */
 /* Battles record who started them. The sample battles were started by other members; any other battle without a creator was started by you before this was recorded. */
@@ -7919,13 +7951,15 @@ render();window.scrollTo(0,0);break;
     case 'tplTickAll':{captureCf();const ids=ownChoices().map(t=>t.id),all=ids.every(id=>cf.titleIds.includes(id));cf.titleIds=all?cf.titleIds.filter(id=>!ids.includes(id)):[...new Set([...cf.titleIds,...ids])];renderChForm();document.querySelector('[data-act=tplTickAll]')?.focus({preventScroll:true});break}
     case 'serCh':{const sn=a.dataset.sn;openChForm(null,'personal');tplAttach(TPL_BY.series,0,true);tplSeriesSet(sn);break}   /* Make It a Challenge, from Series view */
     case 'tplTarget':captureCf();cf.target=+a.dataset.v;renderChForm();document.querySelector(`[data-act=tplTarget][data-v="${a.dataset.v}"]`)?.focus({preventScroll:true});break;
-    case 'cfAddOL':{const x=cf.ol?.items[+a.dataset.i];if(!x)break;captureCf();const t=olTitleFrom(x);if(!cf.titleIds.includes(t.id))cf.titleIds.push(t.id);save();cfKeepSearch();break}
-    case 'cfAdd':captureCf();cf.titleIds.push(a.dataset.id);cfKeepSearch();break;
-    case 'cfRm':captureCf();cf.titleIds=cf.titleIds.filter(x=>x!==a.dataset.id);renderChForm();break;
-    case 'cfMove':{captureCf();const i=+a.dataset.i,j=i+(+a.dataset.d),t=cf.titleIds;if(j<0||j>=t.length)break;[t[i],t[j]]=[t[j],t[i]];cf.ordered=true;renderChForm();setTimeout(()=>document.querySelector(`[data-act=cfMove][data-i="${j}"][data-d="${a.dataset.d}"]:not([disabled])`)?.focus()||document.querySelector(`[data-act=cfMove][data-i="${j}"]`)?.focus(),20);break}
+    case 'cfAddOL':{const x=cf.ol?.items[+a.dataset.i];if(!x)break;captureCf();const t=olTitleFrom(x);if(!cfIds().includes(t.id))cfIds().push(t.id);save();cfKeepSearch();break}
+    case 'cfAdd':captureCf();if(!cfIds().includes(a.dataset.id))cfIds().push(a.dataset.id);cfKeepSearch();break;
+    case 'cfRm':captureCf();cfSetIds(cfIds().filter(x=>x!==a.dataset.id));renderChForm();break;
+    case 'cfPlanQueue':{captureCf();const ids=cfIds();cfQueueNew().forEach(id=>ids.push(id));cf.planOpen=true;renderChForm();document.getElementById('cfQ')?.focus({preventScroll:true});break}   /* copies the queue once, in queue order */
+    case 'chPlan':{openChForm(a.dataset.id);cf.planOpen=true;renderChForm();setTimeout(()=>{const f=document.querySelector('.cf-plan>summary');if(f){f.scrollIntoView({block:'start'});f.focus({preventScroll:true})}},40);break}
+    case 'cfMove':{captureCf();const i=+a.dataset.i,j=i+(+a.dataset.d),t=cfIds();if(j<0||j>=t.length)break;[t[i],t[j]]=[t[j],t[i]];cfSetIds(t,true);renderChForm();setTimeout(()=>document.querySelector(`[data-act=cfMove][data-i="${j}"][data-d="${a.dataset.d}"]:not([disabled])`)?.focus()||document.querySelector(`[data-act=cfMove][data-i="${j}"]`)?.focus(),20);break}
     case 'cfSeries':{captureCf();cf.ordered=false;renderChForm();break}
     case 'cfSave':saveCf();break;
-    case 'chQueue':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c)break;const snap=snapshot(),r=listToQueue(listOrder(c));if(r.n){save();refreshLib()}toast(listQueueSaid(r),r.n?restoreTo(snap):null,'',false,!r.n&&r.full?QFULL_GO:null);break}
+    case 'chQueue':{const c=S.challenges.find(x=>x.id===a.dataset.id);if(!c)break;const pl=a.dataset.k==='plan',snap=snapshot(),r=listToQueue(pl?planIds(c):listOrder(c));if(r.n){save();refreshLib()}toast(listQueueSaid(r,pl),r.n?restoreTo(snap):null,'',false,!r.n&&r.full?QFULL_GO:null);break}
     case 'openBattle':openBattle(a.dataset.id);break;
     case 'bTab':bv.tab=a.dataset.v;bv.qEdit=null;renderBattle();break;
     case 'bqNew':bv.qEdit={titleId:a.dataset.id};renderBattle();setTimeout(()=>{const t=document.getElementById('bqText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},30);break;
@@ -8396,6 +8430,8 @@ css.textContent=`
 .cf-order li{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:10px;padding:4px 6px 4px 10px;background:var(--surface)}
 .cf-order .cf-n{color:var(--text-2);font-size:13px;min-width:1.6em}.cf-order .cf-t{flex:1;min-width:0;font-size:14px}
 .cf-order .cf-mv{width:32px;height:32px;font-size:16px}.cf-order .cf-mv[disabled]{opacity:.3}
+/* a details element's content doesn't inherit box-sizing through its shadow slot, so set it again (the arrows were 48 px wide) */
+.cf-plan>*{box-sizing:border-box}.cf-plan>.f{gap:8px}.cf-plan .cf-order{grid-template-columns:minmax(0,1fr)}.cf-plan .cf-t{overflow-wrap:break-word}@media (max-width:360px){.cf-plan{padding:0 6px}.cf-plan .cf-order li{padding-left:6px}.cf-plan .cf-grip{padding:8px 4px 8px 0}}.cf-plan .cf-order{margin:0}.cf-planq{justify-self:start}.cw-plan-n{margin:2px 0 0}
 .cf-order .cf-grip{cursor:grab;touch-action:none;user-select:none;color:var(--text-2);letter-spacing:-3px;padding:8px 8px 8px 2px;margin-left:-6px;font-size:15px;line-height:1}
 .cf-order li.cf-drag{box-shadow:0 6px 18px rgba(0,0,0,.18);border-color:var(--primary);position:relative;z-index:2}
 body.cf-dragging,body.cf-dragging *{cursor:grabbing!important;user-select:none}
