@@ -7285,11 +7285,6 @@ function render0(){
     m.innerHTML=libraryView();
   }else if(view==='history'){
     m.innerHTML=historyView();
-  }else{
-    const P={library:['library','Library','The Family Library is next on the build list.',['Shared catalog of titles, with each member’s own copies','Physical books, ebooks, and audiobooks','Search, filters, and My Collection','Open Library lookup, manual entry, and import','Recommended to Me']],
-      challenges:['trophy','Challenges','Challenges are next on the build list.',['My Challenges and Family Challenges','Battle of the Books','Trophy Wall']],
-      history:['chart','History','History is next on the build list.',['Finished Shelf','Reading Sessions','Simple statistics','Rereads']]}[view];
-    m.innerHTML=`<div class="ph">${ic(P[0])}<h1>${P[1]}</h1><p class="muted">${P[2]} It will hold:</p><ul>${P[3].map(x=>`<li>${x}</li>`).join('')}</ul><div><button class="btn btn-primary" data-go="dashboard">Back to Dashboard</button></div></div>`;
   }
   const pill=document.getElementById('pill');
   if(S.timer&&view!=='dashboard'){const b=book(S.timer.bookId);pill.innerHTML=`<div class="timer-pill">${ic('clock')}<span data-timer>${fmtClock(tElapsed())}</span><span class="tp-t">${esc(b?b.title:'')}</span><button class="btn btn-primary" data-act="stopTimer">${S.timer.stop?'Finish Logging':'Stop and Log'}</button></div>`}else pill.innerHTML='';
