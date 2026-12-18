@@ -550,6 +550,7 @@ button.cal-d{border:0;font:inherit;color:inherit;cursor:pointer;position:relativ
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .f-end{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;align-items:center}
 .lib-count{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:34px}
+.lib-count{flex-wrap:wrap}   /* 320 px: Group By moves under the count instead of running off the side (Dec 18) */
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
 .lcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
 /* Cards off screen aren't laid out until they scroll near (Dec 9: drawing the Library went from about 40 ms to 12 ms).
@@ -931,6 +932,15 @@ main section.card .card-h .ico{display:none}
 .flat{display:block;max-width:100%}.flat span{white-space:nowrap}
 .flat.lt-smcaps{font-variant-caps:small-caps;letter-spacing:.04em}.flat.lt-italic{font-style:italic}.flat.lt-cond{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .flat:hover,.flat:focus-visible{transform:translateX(6px)}
+/* Face-out covers: a fixed 2:3 box standing on the shelf; a small icon says why it faces out. */
+.board{--fw:120px}
+.face{flex:none;position:relative;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;border-radius:2px 5px 5px 2px;box-shadow:0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
+.face:hover,.face:focus-visible{transform:translateY(-6px)}
+.face .cover{width:100%!important;height:100%;border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18)}
+.face .cover .ct{font-size:14px;padding-right:24px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.face .cover .ca{font-size:10px}
+.fo-ic{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--surface);color:var(--text);border:1px solid var(--border);font:700 13px/1 Inter,system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.fo-ic svg.i{width:14px;height:14px}
+@media (max-width:720px){.board{--fw:104px}.face .cover .ct{font-size:12.5px;-webkit-line-clamp:5}}
 @media (max-width:1060px){.hero2-in{grid-template-columns:1fr}.hero2-img{min-height:160px}.pair{grid-template-columns:1fr}.pair>section.card+section.card{margin-top:36px}}
 @media (max-width:860px){.dgrid{grid-template-columns:1fr}.dside{border-left:0;padding-left:0;margin-top:36px}.dside section.card:first-child{border-top:1px solid var(--border);padding-top:22px}.lib-band{grid-template-columns:1fr}.lib-img{display:none}}
 @media (max-width:720px){.hero2{margin-top:-14px}.hero2-in{padding:24px 14px 22px;gap:18px}.hero2-img{display:none}.hero2-goal{gap:18px}.streak2{padding-left:18px}.hero2-acts .btn{flex:1;min-width:0}
@@ -3371,11 +3381,13 @@ function bookLook(t){
 function spine(t){
   const L=bookLook(t);
   const cls=['spine','lt-'+L.letter,'fn-'+L.finish,'dk-'+L.deco].filter(Boolean).join(' ');
-  return `<button class="${cls}" data-act="openTitle" data-id="${t.id}" data-w="${L.w}" data-k="${titleHash(String(t.title||''))}" style="--w:${L.w}px;--h:${L.h}px;--sb:${L.bg};--ink:${L.ink}" aria-label="${esc(t.title)} by ${esc(t.author)}" title="${esc(t.title)} — ${esc(t.author)}"><span class="sp-t" data-full="${esc(t.title)}"><span class="l">${esc(t.title)}</span></span><span class="sp-a">${esc(lastName(t.author))}</span></button>`;
+  const fo=foReason(t);
+  return `<button class="${cls}" data-act="openTitle" data-id="${t.id}"${fo?` data-fo="${fo}"`:''} data-w="${L.w}" data-k="${titleHash(String(t.title||''))}" style="--w:${L.w}px;--h:${L.h}px;--sb:${L.bg};--ink:${L.ink}" aria-label="${esc(t.title)} by ${esc(t.author)}" title="${esc(t.title)} — ${esc(t.author)}"><span class="sp-t" data-full="${esc(t.title)}"><span class="l">${esc(t.title)}</span></span><span class="sp-a">${esc(lastName(t.author))}</span></button>`;
 }
 /* After the shelf is drawn: on spines 36px or wider, a title that doesn't fit on one line wraps to two balanced lines.
    Anything still too long ends in "…". Runs again once fonts load, since fonts change the measurements. */
 function fitSpines(){
+  foReset();
   document.querySelectorAll('.board .spine').forEach(el=>{
     const t=el.querySelector('.sp-t'),full=t.dataset.full||'';
     t.innerHTML=`<span class="l">${esc(full)}</span>`;
@@ -3386,7 +3398,42 @@ function fitSpines(){
     for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' ').length,b=words.slice(i).join(' ').length,m=Math.max(a,b);if(m<bestLen){bestLen=m;best=i}}
     t.innerHTML=`<span class="l">${esc(words.slice(0,best).join(' '))}</span><span class="l">${esc(words.slice(best).join(' '))}</span>`;
   });
+  faceOut();
   leanSpines();
+}
+/* Face-out covers (James, Dec 18: "Build it on Beta"). A few books stand with the cover facing out, each for a reason the
+   reader gave it and shown as a small icon on the cover: a favorite (♥), Currently Reading (open book), then 5★ books to
+   fill. Desktop: two per row at most, never side by side (at least five books between). Phones: one every other row. Ties
+   go by the title hash, so the shelf looks the same each visit at the same width. A face-out book keeps its place in the
+   order, never lies in a flat stack and never leans. No cover art: the same made-up cover Grid shows, in the same fixed box,
+   so nothing moves when an image loads or fails. */
+const FO_RANK={fav:0,reading:1,five:2},FO_SAY={fav:'a favorite',reading:'Currently Reading',five:'rated 5 stars'};
+function foReason(t){if(!t||!t.id)return '';if(isFav(t.id))return 'fav';if(mbStatus(t)==='reading')return 'reading';return libRate(t)>=5?'five':''}
+function faceBook(t,why){
+  const icon=why==='fav'?'♥':why==='five'?'★':ic('book');
+  return `<button class="face" data-act="openTitle" data-id="${t.id}" data-fo="${why}" aria-label="${esc(t.title)} by ${esc(t.author)}, facing out: ${FO_SAY[why]}" title="${esc(t.title)} — ${esc(t.author)}">${libCover(t)}<span class="fo-ic fo-${why}" aria-hidden="true">${icon}</span></button>`;
+}
+function foReset(){document.querySelectorAll('.board .face').forEach(f=>{const t=titleById(f.dataset.id);if(t)f.outerHTML=spine(t);else f.remove()})}
+function faceOut(){
+  const board=document.querySelector('.board');if(!board)return;
+  const phone=matchMedia('(max-width:720px)').matches,max=phone?1:2,APART=6;
+  const bs=getComputedStyle(board),fw=parseFloat(bs.getPropertyValue('--fw'))||120;
+  const wall=board.getBoundingClientRect().right-parseFloat(bs.borderRightWidth)-parseFloat(bs.paddingRight);
+  const rowsNow=()=>{const rows=[];let prevLeft=Infinity;[...board.children].forEach(el=>{const r=el.getBoundingClientRect();if(!r.width)return;if(r.left<prevLeft-1)rows.push([]);rows[rows.length-1].push({el,r});prevLeft=r.left});return rows};
+  let r=0,prevHad=false;
+  for(let n=0;n<1000;n++){
+    const row=rowsNow()[r];if(!row)break;
+    const at=row.map((x,i)=>x.el.classList.contains('face')?i:-1).filter(i=>i>=0);
+    let pick=null;
+    if(!(phone&&prevHad)&&at.length<max){
+      const c=row.map((x,i)=>({x,i})).filter(({x,i})=>x.el.dataset.fo&&x.el.classList.contains('spine')&&at.every(j=>Math.abs(j-i)>=APART)&&x.r.left+fw<=wall+.5);
+      const tie=x=>hashPick(+x.el.dataset.k>>>0,30,1e6);
+      c.sort((a,b)=>FO_RANK[a.x.el.dataset.fo]-FO_RANK[b.x.el.dataset.fo]||tie(a.x)-tie(b.x));
+      pick=c[0];
+    }
+    if(pick){const t=titleById(pick.x.el.dataset.id);if(t)pick.x.el.outerHTML=faceBook(t,pick.x.el.dataset.fo);else delete pick.x.el.dataset.fo;continue}
+    prevHad=at.length>0;r++;
+  }
 }
 /* Books next to empty space lean: at the end of a row a book tips against its neighbor or slides over to lean on the wall,
    and a book beside a flat stack leans onto it. Angles come from the measured layout so a book touches what it leans on
@@ -3442,7 +3489,8 @@ function shelfItems(ts){
   while(i<ts.length){
     const run=6+hashStr((ts[i].title||'')+k)%5;
     out+=ts.slice(i,i+run).map(spine).join('');i+=run;k++;
-    if(i<ts.length&&ts.length-i>2){const n=2+hashStr((ts[i].title||'')+'s')%3,st=ts.slice(i,i+n);out+=`<div class="stack">${st.map(flatBook).join('')}</div>`;i+=st.length}
+    if(i<ts.length&&ts.length-i>2){const n=2+hashStr((ts[i].title||'')+'s')%3;let st=ts.slice(i,i+n);const f=st.findIndex(foReason);if(f>=0)st=st.slice(0,f);   /* a face-out book never lies flat */
+      if(st.length>=2){out+=`<div class="stack">${st.map(flatBook).join('')}</div>`;i+=st.length}}
   }
   return out;
 }
