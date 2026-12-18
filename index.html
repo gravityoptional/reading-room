@@ -938,11 +938,15 @@ main section.card .card-h .ico{display:none}
 .face{flex:none;display:flex;flex-direction:column;justify-content:flex-start;position:relative;isolation:isolate;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;overflow:visible}
 .face .cover{width:100%!important;height:calc(var(--fw) * 1.5);border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
 .face:hover .cover,.face:focus-visible .cover{transform:translateY(-6px)}
-.face.fo-fav{margin-left:6px;margin-right:6px;height:calc(var(--fw) * 1.5 + 13px);margin-top:calc(var(--row) - var(--fw) * 1.5 - 13px)}
-.fo-stand{position:absolute;left:-6px;right:-6px;bottom:0;height:13px;border-radius:2px 2px 1px 1px;display:grid;place-items:center;
-  background:linear-gradient(180deg,#9A6E42 0,#6E4A28 45%,#4E331B 100%);box-shadow:inset 0 1px 0 rgba(255,225,180,.35),0 2px 4px var(--plank-shadow)}
-.fo-stand::before{content:"";position:absolute;z-index:-1;left:50%;width:7px;margin-left:-3.5px;bottom:12px;height:calc(var(--fw) * 1.5 + 12px);border-radius:2px 2px 0 0;background:linear-gradient(90deg,#4E331B,#7C552F 50%,#4E331B)}
-.fo-stand span{font:700 10px/1 Inter,system-ui,sans-serif;color:#E2C47E;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+/* The easel (James's screenshot, Dec 18): a light wooden ledge on two short feet; the cover rests on it, tipped back a little. */
+.face.fo-fav{margin-left:6px;margin-right:6px;height:calc(var(--fw) * 1.5 + 17px);margin-top:calc(var(--row) - var(--fw) * 1.5 - 17px)}
+.face.fo-fav .cover{transform-origin:50% 100%;transform:perspective(700px) rotateX(7deg)}
+.face.fo-fav:hover .cover,.face.fo-fav:focus-visible .cover{transform:perspective(700px) translateY(-6px) rotateX(7deg)}
+.fo-stand{position:absolute;left:-6px;right:-6px;bottom:5px;height:12px;border-radius:3px;display:grid;place-items:center;
+  background:linear-gradient(180deg,#EACB98 0,#D2A66B 55%,#B4854D 100%);box-shadow:inset 0 1px 0 rgba(255,245,220,.6),inset 0 -1px 0 rgba(90,55,20,.35),0 2px 3px var(--plank-shadow)}
+.fo-stand::before,.fo-stand::after{content:"";position:absolute;bottom:-5px;width:12px;height:5px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#A5773F,#C79A60 50%,#A5773F)}
+.fo-stand::before{left:16%}.fo-stand::after{right:16%}
+.fo-stand span{font:700 10px/1 Inter,system-ui,sans-serif;color:#5A3A1C;text-shadow:0 1px 0 rgba(255,240,210,.5)}
 .fo-label{position:absolute;right:10px;bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
   background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
 .fo-label svg.i{width:11px;height:11px;stroke-width:2.4}
@@ -3420,7 +3424,8 @@ function foReason(t){if(!t||!t.id)return '';if(isFav(t.id))return 'fav';if(mbSta
    a small wooden easel with ♥ on its lip; Currently Reading and 5★ get a small brass label on the shelf edge below. The
    cover art itself is never marked. */
 function faceBook(t,why){
-  const mark=why==='fav'?`<span class="fo-stand" aria-hidden="true"><span>♥</span></span>`:`<span class="fo-label" aria-hidden="true">${why==='five'?'★':ic('book')}</span>`;
+  const say=FO_SAY[why][0].toUpperCase()+FO_SAY[why].slice(1);   /* shows on hover over the stand or label (a mouse); the cover keeps title and author */
+  const mark=why==='fav'?`<span class="fo-stand" aria-hidden="true" title="${say}"><span>♥</span></span>`:`<span class="fo-label" aria-hidden="true" title="${say}">${why==='five'?'★':ic('book')}</span>`;
   return `<button class="face fo-${why}" data-act="openTitle" data-id="${t.id}" data-fo="${why}" aria-label="${esc(t.title)} by ${esc(t.author)}, facing out: ${FO_SAY[why]}" title="${esc(t.title)} — ${esc(t.author)}">${libCover(t)}${mark}</button>`;
 }
 function foReset(){document.querySelectorAll('.board .face').forEach(f=>{const t=titleById(f.dataset.id);if(t)f.outerHTML=spine(t);else f.remove()})}
