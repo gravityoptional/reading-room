@@ -932,14 +932,21 @@ main section.card .card-h .ico{display:none}
 .flat{display:block;max-width:100%}.flat span{white-space:nowrap}
 .flat.lt-smcaps{font-variant-caps:small-caps;letter-spacing:.04em}.flat.lt-italic{font-style:italic}.flat.lt-cond{font-family:"Oswald","Arial Narrow",sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .flat:hover,.flat:focus-visible{transform:translateX(6px)}
-/* Face-out covers: a fixed 2:3 box standing on the shelf; a small icon says why it faces out. */
+/* Face-out covers: a fixed 2:3 box standing on the shelf. A favorite stands on a wooden easel (♥ on its lip); Currently
+   Reading and 5★ get a brass label on the shelf edge below, matching the bookends. */
 .board{--fw:120px}
-.face{flex:none;position:relative;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;border-radius:2px 5px 5px 2px;box-shadow:0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
-.face:hover,.face:focus-visible{transform:translateY(-6px)}
-.face .cover{width:100%!important;height:100%;border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18)}
-.face .cover .ct{font-size:14px;padding-right:24px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.face .cover .ca{font-size:10px}
-.fo-ic{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--surface);color:var(--text);border:1px solid var(--border);font:700 13px/1 Inter,system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.fo-ic svg.i{width:14px;height:14px}
+.face{flex:none;display:flex;flex-direction:column;justify-content:flex-start;position:relative;isolation:isolate;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;overflow:visible}
+.face .cover{width:100%!important;height:calc(var(--fw) * 1.5);border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
+.face:hover .cover,.face:focus-visible .cover{transform:translateY(-6px)}
+.face.fo-fav{margin-left:6px;margin-right:6px;height:calc(var(--fw) * 1.5 + 13px);margin-top:calc(var(--row) - var(--fw) * 1.5 - 13px)}
+.fo-stand{position:absolute;left:-6px;right:-6px;bottom:0;height:13px;border-radius:2px 2px 1px 1px;display:grid;place-items:center;
+  background:linear-gradient(180deg,#9A6E42 0,#6E4A28 45%,#4E331B 100%);box-shadow:inset 0 1px 0 rgba(255,225,180,.35),0 2px 4px var(--plank-shadow)}
+.fo-stand::before{content:"";position:absolute;z-index:-1;left:50%;width:7px;margin-left:-3.5px;bottom:12px;height:calc(var(--fw) * 1.5 + 12px);border-radius:2px 2px 0 0;background:linear-gradient(90deg,#4E331B,#7C552F 50%,#4E331B)}
+.fo-stand span{font:700 10px/1 Inter,system-ui,sans-serif;color:#E2C47E;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.fo-label{position:absolute;right:10px;bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
+  background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
+.fo-label svg.i{width:11px;height:11px;stroke-width:2.4}
+.face .cover .ct{font-size:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.face .cover .ca{font-size:10px}
 @media (max-width:720px){.board{--fw:104px}.face .cover .ct{font-size:12.5px;-webkit-line-clamp:5}}
 @media (max-width:1060px){.hero2-in{grid-template-columns:1fr}.hero2-img{min-height:160px}.pair{grid-template-columns:1fr}.pair>section.card+section.card{margin-top:36px}}
 @media (max-width:860px){.dgrid{grid-template-columns:1fr}.dside{border-left:0;padding-left:0;margin-top:36px}.dside section.card:first-child{border-top:1px solid var(--border);padding-top:22px}.lib-band{grid-template-columns:1fr}.lib-img{display:none}}
@@ -3409,9 +3416,12 @@ function fitSpines(){
    so nothing moves when an image loads or fails. */
 const FO_RANK={fav:0,reading:1,five:2},FO_SAY={fav:'a favorite',reading:'Currently Reading',five:'rated 5 stars'};
 function foReason(t){if(!t||!t.id)return '';if(isFav(t.id))return 'fav';if(mbStatus(t)==='reading')return 'reading';return libRate(t)>=5?'five':''}
+/* How it shows why (James, Dec 18: "Favorites on the stand; the reading and star get a shelf label."): a favorite stands on
+   a small wooden easel with ♥ on its lip; Currently Reading and 5★ get a small brass label on the shelf edge below. The
+   cover art itself is never marked. */
 function faceBook(t,why){
-  const icon=why==='fav'?'♥':why==='five'?'★':ic('book');
-  return `<button class="face" data-act="openTitle" data-id="${t.id}" data-fo="${why}" aria-label="${esc(t.title)} by ${esc(t.author)}, facing out: ${FO_SAY[why]}" title="${esc(t.title)} — ${esc(t.author)}">${libCover(t)}<span class="fo-ic fo-${why}" aria-hidden="true">${icon}</span></button>`;
+  const mark=why==='fav'?`<span class="fo-stand" aria-hidden="true"><span>♥</span></span>`:`<span class="fo-label" aria-hidden="true">${why==='five'?'★':ic('book')}</span>`;
+  return `<button class="face fo-${why}" data-act="openTitle" data-id="${t.id}" data-fo="${why}" aria-label="${esc(t.title)} by ${esc(t.author)}, facing out: ${FO_SAY[why]}" title="${esc(t.title)} — ${esc(t.author)}">${libCover(t)}${mark}</button>`;
 }
 function foReset(){document.querySelectorAll('.board .face').forEach(f=>{const t=titleById(f.dataset.id);if(t)f.outerHTML=spine(t);else f.remove()})}
 function faceOut(){
@@ -3426,7 +3436,7 @@ function faceOut(){
     const at=row.map((x,i)=>x.el.classList.contains('face')?i:-1).filter(i=>i>=0);
     let pick=null;
     if(!(phone&&prevHad)&&at.length<max){
-      const c=row.map((x,i)=>({x,i})).filter(({x,i})=>x.el.dataset.fo&&x.el.classList.contains('spine')&&at.every(j=>Math.abs(j-i)>=APART)&&x.r.left+fw<=wall+.5);
+      const c=row.map((x,i)=>({x,i})).filter(({x,i})=>x.el.dataset.fo&&x.el.classList.contains('spine')&&at.every(j=>Math.abs(j-i)>=APART)&&x.r.left+fw+(x.el.dataset.fo==='fav'?12:0)<=wall+.5);
       const tie=x=>hashPick(+x.el.dataset.k>>>0,30,1e6);
       c.sort((a,b)=>FO_RANK[a.x.el.dataset.fo]-FO_RANK[b.x.el.dataset.fo]||tie(a.x)-tie(b.x));
       pick=c[0];
