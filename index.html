@@ -936,7 +936,7 @@ main section.card .card-h .ico{display:none}
    Reading and 5★ get a brass label on the shelf edge below, matching the bookends. */
 .board{--fw:120px}
 .face{flex:none;display:flex;flex-direction:column;justify-content:flex-start;position:relative;isolation:isolate;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;overflow:visible}
-.face .cover{width:100%!important;height:calc(var(--fw) * 1.5);border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
+.face .cover{width:100%!important;height:calc(var(--fw) * 1.5);border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.28),4px 4px 6px -1px rgba(0,0,0,.3);transition:transform .15s}
 /* The easel (James's screenshot, Dec 18): a light wooden ledge on two short feet; the cover rests on it, tipped back a little. */
 .face.fo-fav{margin-left:6px;margin-right:6px;height:calc(var(--fw) * 1.5 + 17px);margin-top:calc(var(--row) - var(--fw) * 1.5 - 17px)}
 .face .cover{transform-origin:50% 100%;transform:perspective(700px) rotateX(12deg)}   /* every face-out cover leans back 12° (James, Dec 18) */
@@ -946,8 +946,8 @@ main section.card .card-h .ico{display:none}
 .fo-stand::before,.fo-stand::after{content:"";position:absolute;bottom:-5px;width:12px;height:5px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#A5773F,#C79A60 50%,#A5773F)}
 .fo-stand::before{left:16%}.fo-stand::after{right:16%}
 .fo-stand span{font:700 12px/1 Inter,system-ui,sans-serif;color:#E0B44C;text-shadow:0 0 1px #4A300C,0 0 1px #4A300C,0 1px 1px rgba(40,25,5,.5)}   /* gold heart (James, Dec 18: "bring back the gold heart, not black") */
-/* Depth for the tip (Dec 18): a soft shadow on the wall behind the cover's top. The easel's back post is gone ("Lose the stick"). */
-.face::before{content:"";position:absolute;z-index:-2;left:10%;right:-4px;top:-3px;height:38%;border-radius:6px;background:rgba(40,25,10,.32);filter:blur(7px)}
+/* Depth for the tip (Dec 18): a soft shadow on the wall down the cover's whole right side, starting just below its top (James: "Lower the shadow and have it on the entire right side of the book."). The easel's back post is gone ("Lose the stick"). */
+.face::before{content:"";position:absolute;z-index:-2;left:30%;right:-8px;top:26px;bottom:2px;border-radius:4px;background:rgba(40,25,10,.4);filter:blur(5px)}
 
 .fo-label{position:absolute;left:50%;transform:translateX(-50%);bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
   background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
