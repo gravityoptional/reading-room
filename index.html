@@ -946,7 +946,11 @@ main section.card .card-h .ico{display:none}
   background:linear-gradient(180deg,#EACB98 0,#D2A66B 55%,#B4854D 100%);box-shadow:inset 0 1px 0 rgba(255,245,220,.6),inset 0 -1px 0 rgba(90,55,20,.35),0 2px 3px var(--plank-shadow)}
 .fo-stand::before,.fo-stand::after{content:"";position:absolute;bottom:-5px;width:12px;height:5px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#A5773F,#C79A60 50%,#A5773F)}
 .fo-stand::before{left:16%}.fo-stand::after{right:16%}
-.fo-stand span{font:700 10px/1 Inter,system-ui,sans-serif;color:#5A3A1C;text-shadow:0 1px 0 rgba(255,240,210,.5)}
+.fo-stand span{font:700 12px/1 Inter,system-ui,sans-serif;color:#E0B44C;text-shadow:0 0 1px #4A300C,0 0 1px #4A300C,0 1px 1px rgba(40,25,5,.5)}   /* gold heart (James, Dec 18: "bring back the gold heart, not black") */
+/* Depth for the tip, not more angle (Dec 18): a soft shadow on the wall behind the cover's top, and the top of the easel's
+   back support showing above it. */
+.face.fo-fav::before{content:"";position:absolute;z-index:-2;left:10%;right:-4px;top:-3px;height:38%;border-radius:6px;background:rgba(40,25,10,.32);filter:blur(7px)}
+.face.fo-fav::after{content:"";position:absolute;z-index:-1;left:50%;width:6px;margin-left:-3px;top:-7px;height:30px;border-radius:2px 2px 0 0;background:linear-gradient(90deg,#A5773F,#D2A66B 50%,#A5773F)}
 .fo-label{position:absolute;right:10px;bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
   background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
 .fo-label svg.i{width:11px;height:11px;stroke-width:2.4}
