@@ -949,7 +949,7 @@ main section.card .card-h .ico{display:none}
 /* Depth for the tip (Dec 18): a soft shadow on the wall behind the cover's top. The easel's back post is gone ("Lose the stick"). */
 .face::before{content:"";position:absolute;z-index:-2;left:10%;right:-4px;top:-3px;height:38%;border-radius:6px;background:rgba(40,25,10,.32);filter:blur(7px)}
 
-.fo-label{position:absolute;right:10px;bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
+.fo-label{position:absolute;left:50%;transform:translateX(-50%);bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
   background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
 .fo-label svg.i{width:11px;height:11px;stroke-width:2.4}
 .face .cover .ct{font-size:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.face .cover .ca{font-size:10px}
@@ -2492,8 +2492,8 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
   const tt=document.getElementById('toast'),tIn=!!tt&&dl.contains(tt),tOn=tIn&&(tt.showPopover?tt.matches(':popover-open'):!tt.hidden);if(tIn)document.body.appendChild(tt);   /* keep the note (and its Undo) through a redraw */
   dl.innerHTML=`<div class="dlg yir"><div class="dlg-h"><div><h2 id="yirTitle">Your ${Y} in Books</h2><p class="small muted" style="margin:2px 0 0">${esc(S.me.name)}${Y===+today().slice(0,4)&&yirYear()!==Y?' · Preview':''}</p></div><button type="button" class="icon-btn x" data-act="yirClose" aria-label="Close">${ic('x')}</button></div>
   <div class="yir-tiles">${tiles}</div>
+  ${d.favs.length?`<section class="yir-sec"><h3>Your Favorite Books of ${d.Y}</h3><div class="yir-rated">${d.favs.map(b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span><span class="xs yir-fav" aria-label="Favorite">♥</span></button>`}).join('')}</div></section>`:''}
   ${d.top?`<section class="yir-sec"><h3>${d.best.length>3?'Books Finished Each Month':`Your Favorite Month${d.best.length>1?'s':''}`}</h3>${d.best.length>3?'':`<p class="small" style="margin:0 0 6px">${andList(d.best)}, with ${d.top} book${d.top===1?'':'s'} finished${d.best.length>1?' each':''}.</p>`}${yirChart(d)}${d.noMonth?`<p class="xs muted" style="margin:4px 0 0">${d.noMonth} book${d.noMonth===1?'':'s'} finished in ${d.Y} ${d.noMonth===1?'was':'were'} saved without a month.</p>`:''}</section>`:''}
-  ${d.favs.length?`<section class="yir-sec"><h3>Your Favorites of ${d.Y}</h3><div class="yir-rated">${d.favs.map(b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span><span class="xs yir-fav" aria-label="Favorite">♥</span></button>`}).join('')}</div></section>`:''}
   ${d.rated.length?`<section class="yir-sec"><h3>Your Highest Rated</h3><div class="yir-rated">${d.rated.map(b=>{const t=titleById(b.titleId)||b;return `<button type="button" class="yir-book" data-act="yirBook" data-id="${t.id}">${libCover(t,72)}<span class="small"><b>${esc(t.title)}</b></span><span class="xs" style="color:var(--orange);font-weight:600">${b.rating}★</span></button>`}).join('')}</div></section>`:''}
   ${yirChallenges(d.Y)}
   ${time?`<section class="yir-sec"><h3>Your Reading Habit</h3><div class="yir-tiles">${time}</div></section>`:''}
