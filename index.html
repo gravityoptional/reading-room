@@ -937,20 +937,18 @@ main section.card .card-h .ico{display:none}
 .board{--fw:120px}
 .face{flex:none;display:flex;flex-direction:column;justify-content:flex-start;position:relative;isolation:isolate;width:var(--fw);height:calc(var(--fw) * 1.5);margin-top:calc(var(--row) - var(--fw) * 1.5);padding:0;border:0;background:none;overflow:visible}
 .face .cover{width:100%!important;height:calc(var(--fw) * 1.5);border-radius:2px 5px 5px 2px;padding:12px 10px;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.28),2px 3px 8px rgba(0,0,0,.28);transition:transform .15s}
-.face:hover .cover,.face:focus-visible .cover{transform:translateY(-6px)}
 /* The easel (James's screenshot, Dec 18): a light wooden ledge on two short feet; the cover rests on it, tipped back a little. */
 .face.fo-fav{margin-left:6px;margin-right:6px;height:calc(var(--fw) * 1.5 + 17px);margin-top:calc(var(--row) - var(--fw) * 1.5 - 17px)}
-.face.fo-fav .cover{transform-origin:50% 100%;transform:perspective(700px) rotateX(7deg)}
-.face.fo-fav:hover .cover,.face.fo-fav:focus-visible .cover{transform:perspective(700px) translateY(-6px) rotateX(7deg)}
+.face .cover{transform-origin:50% 100%;transform:perspective(700px) rotateX(12deg)}   /* every face-out cover leans back 12° (James, Dec 18) */
+.face:hover .cover,.face:focus-visible .cover{transform:perspective(700px) translateY(-6px) rotateX(12deg)}
 .fo-stand{position:absolute;left:-6px;right:-6px;bottom:5px;height:12px;border-radius:3px;display:grid;place-items:center;
   background:linear-gradient(180deg,#EACB98 0,#D2A66B 55%,#B4854D 100%);box-shadow:inset 0 1px 0 rgba(255,245,220,.6),inset 0 -1px 0 rgba(90,55,20,.35),0 2px 3px var(--plank-shadow)}
 .fo-stand::before,.fo-stand::after{content:"";position:absolute;bottom:-5px;width:12px;height:5px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#A5773F,#C79A60 50%,#A5773F)}
 .fo-stand::before{left:16%}.fo-stand::after{right:16%}
 .fo-stand span{font:700 12px/1 Inter,system-ui,sans-serif;color:#E0B44C;text-shadow:0 0 1px #4A300C,0 0 1px #4A300C,0 1px 1px rgba(40,25,5,.5)}   /* gold heart (James, Dec 18: "bring back the gold heart, not black") */
-/* Depth for the tip, not more angle (Dec 18): a soft shadow on the wall behind the cover's top, and the top of the easel's
-   back support showing above it. */
-.face.fo-fav::before{content:"";position:absolute;z-index:-2;left:10%;right:-4px;top:-3px;height:38%;border-radius:6px;background:rgba(40,25,10,.32);filter:blur(7px)}
-.face.fo-fav::after{content:"";position:absolute;z-index:-1;left:50%;width:6px;margin-left:-3px;top:-7px;height:30px;border-radius:2px 2px 0 0;background:linear-gradient(90deg,#A5773F,#D2A66B 50%,#A5773F)}
+/* Depth for the tip (Dec 18): a soft shadow on the wall behind the cover's top. The easel's back post is gone ("Lose the stick"). */
+.face::before{content:"";position:absolute;z-index:-2;left:10%;right:-4px;top:-3px;height:38%;border-radius:6px;background:rgba(40,25,10,.32);filter:blur(7px)}
+
 .fo-label{position:absolute;right:10px;bottom:-15px;z-index:2;display:grid;place-items:center;min-width:26px;height:14px;padding:0 6px;border-radius:2px;color:#3B2A0C;font:700 10px/1 Inter,system-ui,sans-serif;
   background:linear-gradient(90deg,#8E6A2C 0%,#D9B66A 22%,#F1DB9F 42%,#C9A04F 62%,#8E6A2C 100%);box-shadow:inset 0 0 0 1px rgba(90,60,20,.45),0 1px 2px rgba(0,0,0,.35)}
 .fo-label svg.i{width:11px;height:11px;stroke-width:2.4}
@@ -1292,8 +1290,8 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .mbc-fav{position:absolute;top:-4px;right:-4px;border:0;background:none;font-size:24px;line-height:1;padding:4px;color:var(--text-2);cursor:pointer;border-radius:8px}
 .mbc-fav.on,.yir-fav{color:#C2185B}
 .yir-fav{font-size:14px;line-height:1}
-:root[data-theme="dark"] :is(.mbc-fav.on,.yir-fav){color:#F48FB1}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mbc-fav.on,.yir-fav){color:#F48FB1}}
+:root[data-theme="dark"] :is(.mbc-fav.on,.yir-fav,.fav-tog.on .fav-h){color:#F48FB1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mbc-fav.on,.yir-fav,.fav-tog.on .fav-h){color:#F48FB1}}
 .cr-bar{position:absolute;left:6px;right:6px;top:40%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 6px 18px rgba(15,23,42,.14);z-index:2}
 .cr-bar .hstars{flex:none}.cr-bar.cr-wide .hstar{font-size:34px}.cr-bar .hstar{font-size:min(28px,calc((100cqw - 34px)/5.3))}
 @media (max-width:360px){.mbc-top{grid-template-columns:1fr;gap:6px}.mbc-side{flex-direction:row;flex-wrap:wrap;align-items:center;padding-top:0;position:static}.mbc-fav{top:6px;right:6px;font-size:22px}.mb-al{padding-left:0}}
@@ -1410,6 +1408,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 #dnfDlg .chips{flex-wrap:wrap}
 .nx-share{display:grid;gap:10px;margin:-2px 0 20px;padding-bottom:18px;border-bottom:1px solid var(--border)}
 .nx-rate{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.fav-tog{gap:5px}.fav-tog .fav-h{font-size:15px;line-height:1;color:var(--text-2)}.fav-tog.on .fav-h{color:#C2185B}.rate-r{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.addb-fav{margin:-4px 0 4px}
 .nx-line{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
 .nx-line .link-btn{padding:2px 4px}
 .nx-line svg.i{width:15px;height:15px}
@@ -3280,6 +3279,9 @@ const MB_SHORT={reading:'Reading',paused:'Paused',want:'To Read',finished:'Finis
 /* Favorites (Nov 10): a per-member list of title ids, private reading data. Shared like ratings: the same Share with
    My Groups setting decides who sees them. */
 const isFav=id=>(S.favs||[]).includes(id);
+/* Hearting goes wherever rating does (James, Dec 18: "Hearting inside a window should probably be available anywhere ratings
+   is available."; Settled Decisions). One toggle, the same everywhere; tapping it again takes it off. */
+const favBtn=id=>{const on=isFav(id);return `<button type="button" class="btn btn-ghost sm fav-tog${on?' on':''}" data-act="favTog" data-id="${esc(id)}" aria-pressed="${on}" title="${on?'Favorite':'Add to Favorites'} (${rateWho()})"><span class="fav-h" aria-hidden="true">${on?'♥':'♡'}</span>Favorite</button>`};
 function mbCard(t){
   const st=mbStatus(t),r=myReading(t.id),cs=copiesOf(t.id),mine=cs.some(c=>c.owner==='me');
   const own=mine?'You own it':cs.length?`Owned by ${ownerNames(t.id)}`:'Not owned';
@@ -4411,8 +4413,7 @@ function readItBody(){const b=book(nextDone.bookId),t=titleById(nextDone.tid);if
     :`<span class="xs muted">Choose one. If you close without choosing, it’s saved as date unknown.</span>`;
   return `<div class="nx-when"><div class="small" style="font-weight:600">When did you finish?</div><div class="chips" role="group" aria-label="When did you finish?">${seg}</div>${pick}
     <label class="chk xs nx-post" ${nxRecent(b)?'':'hidden'}><input type="checkbox" data-nxpost ${nextDone.post!==false?'checked':''}> <span>Share with my group <span class="muted">(“finished ${esc(t.title)}” in Group Activity)</span></span></label></div>
-  <div class="nx-rate">${starsFor(b)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div>
-  <label class="chk xs nx-fav"><input type="checkbox" data-nxfav="${esc(t.id)}" ${isFav(t.id)?'checked':''}> <span>Favorite</span></label>
+  <div class="nx-rate">${starsFor(b)}${favBtn(t.id)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div>
   <label class="f nx-note"><span class="small" style="font-weight:600">My note <span class="sub">(optional, only you see it)</span></span><textarea class="inp" id="nxNote" rows="2" maxlength="5000" placeholder="What you remember about it">${esc(S.notes[t.id]||'')}</textarea></label>
   <label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`}
 /* After a finish with pages left unlogged (round 5, M3; James: "Asking to confirm is the right move"): "Did you read the last
@@ -4424,7 +4425,9 @@ function finAskText(){const n=finAsk?finAsk.to-finAsk.from:0;if(!n)return '';con
 const finAskExtra=()=>finAsk?{act:'finLog',label:'Log Them'}:null;
 function openNextDlg(b,undo){
   // Undo still works after rating in this window: the reading goes back to how it was when the window opened, then the finish is undone
-  const rec0=JSON.stringify(b),undo2=undo&&(()=>{const i=S.books.findIndex(x=>x.id===b.id);if(i>=0&&JSON.stringify(S.books[i])!==rec0){S.books[i]=JSON.parse(rec0);if(!save())return false}return undo()});
+  const rec0=JSON.stringify(b),fav0=isFav(b.titleId),undo2=undo&&(()=>{const i=S.books.findIndex(x=>x.id===b.id);if(i>=0&&JSON.stringify(S.books[i])!==rec0){S.books[i]=JSON.parse(rec0);if(!save())return false}
+    if(isFav(b.titleId)!==fav0){S.favs=fav0?[...(S.favs||[]),b.titleId]:S.favs.filter(x=>x!==b.titleId);if(!save())return false}   /* a heart set here comes off with Undo */
+    return undo()});
   nextDone={title:b.title,tid:b.titleId,bookId:b.id,undo:undo2,rec:false,sent:[]};renderNextDlg();if(!nextDlg.open)nextDlg.showModal();
   nextBody.querySelector('[autofocus]')?.focus();return true;
 }
@@ -4432,7 +4435,7 @@ function openNextDlg(b,undo){
    readers see only the rating. */
 function nxShare(noRate){
   const b=book(nextDone.bookId),t=titleById(nextDone.tid),solo=!!S.settings.solo;if(!b||!t)return '';
-  const rate=`<div class="nx-rate">${starsFor(b)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div><label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`;
+  const rate=`<div class="nx-rate">${starsFor(b)}${favBtn(t.id)}<span class="xs muted">My rating, optional · ${rateWho()}</span></div><label class="chk xs nx-ns"><input type="checkbox" data-nsone="${esc(t.id)}" ${noSug(t.id)?'checked':''}> <span>Leave out of my suggestions <span class="muted">(for books that don’t reflect what you like to read; it still counts everywhere else)</span></span></label>`;
   const froms=solo?[]:[...new Set(S.recs.filter(r=>r.titleId===t.id).map(r=>r.from))];
   const thanked=w=>(S.thanks||[]).some(x=>x.titleId===t.id&&x.to===w);
   const thank=froms.map(w=>`<div class="nx-line">${thanked(w)?`<span class="small muted nx-thanked" tabindex="-1">${ic('check')}Thanks sent to ${esc(nameOf(w))}</span>`:`<span class="small">${esc(nameOf(w))} recommended this.</span><button class="link-btn sm" data-act="nxThank" data-w="${w}">${ic('heart')}Thank ${esc(nameOf(w))}</button>`}</div>`).join('');
@@ -4858,7 +4861,7 @@ function renderBD0(){
         const row=x=>`<div class="bd-sess"><span class="small">${esc(sessLine(x,r))}${x.note?` <span class="muted">· “${esc(x.note.length>60?x.note.slice(0,60)+'…':x.note)}”</span>`:''}</span><button type="button" class="link-btn sm" data-act="sessEdit" data-id="${x.id}" aria-label="Edit the session on ${esc(fmtDate(x.date))}">Edit</button></div>`;
         return `<div class="bd-sessions"><div class="small" style="font-weight:600">My Sessions <span class="muted" style="font-weight:400">${ss.length}</span></div>${ss.map(row).join('')}</div>`})()}
       ${r.edition?`<div class="small" style="margin-top:10px">Edition: ${esc(r.edition)}</div>`:''}
-      ${r.status==='finished'?`<div class="rate"><span class="small">Your Rating <span class="muted">(${rateWho()})</span></span>${starsFor(r)}</div>`
+      ${r.status==='finished'?`<div class="rate"><span class="small">Your Rating <span class="muted">(${rateWho()})</span></span><span class="rate-r">${starsFor(r)}${favBtn(r.titleId)}</span></div>`
         :r.status==='dnf'?`<div class="rate dnf-why"><span class="small">${r.dnfWhy||r.dnfNote?`Why you stopped: <b>${esc(dnfWhyL(r.dnfWhy)||'')}</b>${r.dnfNote?` “${linky(r.dnfNote)}”`:''}`:'<span class="muted">No reason given for stopping.</span>'}</span><button class="link-btn sm" data-act="dnfEdit" data-book="${r.id}">${r.dnfWhy||r.dnfNote?'Change':'Add a Reason'}</button></div>`:''}`;
     }
   }else if(bd.tab==='activity'){
@@ -5235,7 +5238,7 @@ function adDetails(){const d=ad.detail,t=d.look,locked=d.existing&&!d.reread,aud
       ${d.status!=='want'&&d.format!=='unknown'&&(audio||!t.pages)?input('adTotal',`${audio?'Audiobook Length (h:mm)':'Number of Pages'} ${opt}`,d.total&&(audio?typeof d.total==='number'?fmtPos(d.total):d.total:d.total),'inputmode="'+(audio?'text':'numeric')+'" '+(audio?'placeholder="h:mm"':'')):''}
       ${progress&&d.format!=='unknown'?input('adPosition',`${d.status==='dnf'?'Stopped at':'Current'} ${audio?'Position (h:mm)':'Page'} ${opt}`,d.pos,'inputmode="'+(audio?'text':'numeric')+'" '+(audio?'placeholder="h:mm"':'')):''}
       ${active?input('adStarted',`Start Date ${opt}`,d.started,`type="date" max="${today()}"`):''}
-      ${d.status==='finished'?`${input('adFinished',`Finish Date ${opt}`,d.finished,`type="date" max="${today()}"`)}<p class="xs muted addb-help">Leave blank for Finished, date unknown.</p><label class="f"><span>My Rating ${opt}</span><select class="inp" id="adRating"><option value="">Not Rated</option>${Array.from({length:10},(_,i)=>(i+1)/2).map(n=>`<option value="${n}" ${+d.rating===n?'selected':''}>${n} ${n===1?'star':'stars'}</option>`).join('')}</select></label>`:''}
+      ${d.status==='finished'?`${input('adFinished',`Finish Date ${opt}`,d.finished,`type="date" max="${today()}"`)}<p class="xs muted addb-help">Leave blank for Finished, date unknown.</p><label class="f"><span>My Rating ${opt}</span><select class="inp" id="adRating"><option value="">Not Rated</option>${Array.from({length:10},(_,i)=>(i+1)/2).map(n=>`<option value="${n}" ${+d.rating===n?'selected':''}>${n} ${n===1?'star':'stars'}</option>`).join('')}</select></label><div class="addb-fav">${(()=>{const on=!!d.fav;return `<button type="button" class="btn btn-ghost sm fav-tog${on?' on':''}" data-act="adFav" aria-pressed="${on}"><span class="fav-h" aria-hidden="true">${on?'♥':'♡'}</span>Favorite</button>`})()}</div>`:''}
       ${d.status==='dnf'?`${input('adStopped',`Stopped Date ${opt}`,d.stopped,`type="date" max="${today()}"`)}<fieldset class="addb-reasons" id="adReasons"><legend class="small">Why I Stopped ${opt}</legend>${DNF_WHY.map(([k,l])=>`<label class="chk small"><input type="checkbox" value="${k}" ${d.reasons.includes(k)?'checked':''}> ${l}</label>`).join('')}</fieldset>`:''}
       ${d.status==='want'?`<label class="chk small"><input id="adQueue" type="checkbox" ${d.queue?'checked':''} ${queueFull()&&!d.queue?'disabled':''}> Add to Reading Queue${queueFull()&&!d.queue?' <span class="xs muted">(your Reading Queue is full)</span>':''}</label>`:''}
       ${readingEditionFields({titleId:d.t?.id,edition:d.readingEdition,editionCopyId:d.readingCopyId},'adReading',d.own)}${d.edFrom&&!d.own&&d.readingEdition===d.edFrom?'<p class="xs muted addb-help">Edition filled in from Open Library using the ISBN you searched. Change it if you like.</p>':''}
@@ -5282,6 +5285,7 @@ function adSave(){adCaptureDetail();const d=ad.detail;if(!d)return;const er=m=>{
     if(d.status==='want')r.wantSince=today();
     if(active&&d.started)r.started=d.started;
     if(d.status==='finished'){if(r.total>0)r.pos=r.total;if(d.finished)r.finished=d.finished;else{r.readIt=true;r.markedOn=today()}if(d.rating)r.rating=+d.rating}
+    if(d.status==='finished'&&d.fav&&!isFav(t.id))S.favs=[...(S.favs||[]),t.id];   /* hearting goes wherever rating does; the Added toast's Undo takes it off */
     if(d.status==='dnf'){if(d.stopped)r.dnfOn=d.stopped;if(d.reasons.length)r.dnfWhy=[...d.reasons]}
     if(pos!==null&&active)r.progressBase={pos:r.pos,date:today(),excluded:[]};
     S.books.push(r);if(d.status==='want'&&d.queue)(S.upNext=S.upNext||[]).push(r.id);ad.lastStatus=d.status;ad.lastFormat=d.format;
@@ -8379,7 +8383,9 @@ render();window.scrollTo(0,0);break;
     case 'srEdit':openTitleEdit(sr.tid);break;
     case 'srSearch':{const t=titleById(sr.tid),n=+a.dataset.n;openAdd();ad.q=`${t.series} ${n}`;ad.seriesHint={series:t.series,no:n};renderAdd();olQueue();break}
     case 'rmUndo':{clearTimeout(ghostT);const u=rmUndo;rmUndo=null;rmGhost=null;if(u)u();render();break}
-    case 'favTog':{const id=a.dataset.id;S.favs=isFav(id)?S.favs.filter(x=>x!==id):[...(S.favs||[]),id];save();refreshLib();document.querySelector(`#libResults [data-act=favTog][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});break}
+    case 'favTog':{const id=a.dataset.id;S.favs=isFav(id)?S.favs.filter(x=>x!==id):[...(S.favs||[]),id];save();
+      document.querySelectorAll(`dialog .fav-tog[data-id="${CSS.escape(id)}"]`).forEach(x=>x.outerHTML=favBtn(id));document.querySelector(`dialog[open] .fav-tog[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+      if(a.closest('dialog')){refreshLib();break}refreshLib();document.querySelector(`#libResults [data-act=favTog][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});break}
     case 'crOpen':crOpen(a);break;
     case 'crClose':crClose();break;
     case 'notesGo':{const d=a.dataset.v;hist.mode='month';hist.m=d.slice(0,7);hist.sel=d;render();setTimeout(()=>{const c=document.querySelector('.sess-day');(c||document.querySelector('.hgrid'))?.scrollIntoView({block:'start',behavior:'smooth'})},30);break}
@@ -8440,6 +8446,7 @@ render();window.scrollTo(0,0);break;
     case 'dnfClose':{const u=dnfSel?.undo,b=dnfSel&&book(dnfSel.id);dnfDlg.close();if(u&&b&&!dnfSel.edit)toast(`Moved ${b.title} to Did Not Finish.`,()=>{u();render();toast('Undone.')});break}
     case 'dnfUndo':{const u=dnfSel?.undo;dnfDlg.close();if(u){u();toast('Undone.')}break}
     case 'dnfEdit':{const b=book(a.dataset.book);if(b)openDnf(b);break}
+    case 'adFav':{const d=ad.detail;if(!d)break;adCaptureDetail();d.fav=!d.fav;renderAdd();addDlg.querySelector('[data-act=adFav]')?.focus();break}
     case 'nextUndo':{const u=nextDone?.undo;nextDlg.close();if(u&&u()!==false){render();toast('Undone.')}break}
     case 'toggleWant':toggleWant(a.dataset.id);break;
     case 'gWant':{const t=titleById(a.dataset.id);if(!t)break;toggleWant(t.id);if(myReading(t.id)?.status==='want'&&borrowable(t))openTitle(t.id,'about');break}   // added; the book opens with Borrow from [name] ready
