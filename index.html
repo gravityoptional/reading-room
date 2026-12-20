@@ -1953,7 +1953,7 @@ function showSaveFailure(){
   if(saveConflict){box.innerHTML='<div><b>Another tab saved changes to the same information.</b> Your changes are still here, and the other tab’s saved data is safe. Download your unsaved copy before loading the latest saved data.</div><button type="button" class="btn btn-ghost sm" data-act="downloadConflict">Download My Unsaved Copy</button><button type="button" class="btn btn-ghost sm" data-act="loadLatest">Load Latest Saved Data</button>';host.prepend(box);return;}
   box.innerHTML='<div><b>Changes haven’t been saved.</b> This browser could not save your data. Your changes are only in this open page. Keep it open and try again before refreshing or closing.</div><button type="button" class="btn btn-ghost sm" data-act="retrySave">Try Saving Again</button>';host.prepend(box);
 }
-function save(){try{actPrune()}catch(e){}try{
+function save(){try{actPrune()}catch(e){}try{discTag()}catch(e){}try{
   const raw=localStorage.getItem(KEY);let next=S;
   if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw),loc=JSON.parse(JSON.stringify(S));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];next=mergeSaved(savedBase,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);assertLoanMerge(remote,next);assertTimerMerge(remote,next);}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
   S=next;if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
@@ -3908,8 +3908,8 @@ async function discLoad(){
   if(discBusy||navigator.onLine===false)return;
   discCache.a=discCache.a||{};discCache.b=discCache.b||{};discCache.w=discCache.w||{};
   const todo=lovedAuthors().filter(a=>!(discCache.a[a.key]?.v===3&&discCache.a[a.key].ts>Date.now()-DISC_TTL)),todoB=byrSources().filter(x=>!byrFresh(x));
-  const todoW=()=>awardCands().slice(0,10).filter(c=>!awFresh(c));
-  if(!todo.length&&!todoB.length&&!todoW().length)return;
+  const todoW=()=>awardCands().slice(0,10).filter(c=>!awFresh(c)),todoZ=()=>czGenres().filter(k=>!czFresh(k));discCache.z=discCache.z||{};
+  if(!todo.length&&!todoB.length&&!todoW().length&&!todoZ().length)return;
   discBusy=true;const keep=()=>{try{localStorage.setItem(DISC_KEY,JSON.stringify(discCache))}catch(e){}if(view==='discover'||view==='dashboard')coverRedraw()};
   try{for(const a of todo){
     let items;try{items=await discAuthor(a.key)}catch(e){break}
@@ -3918,6 +3918,7 @@ async function discLoad(){
   }
   for(let n=0;n<6;n++){const x=byrSources().find(y=>!byrFresh(y));if(!x)break;let items;try{items=await discBecause(titleById(x.id))}catch(e){break}discCache.b[x.id]={ts:Date.now(),v:BYR_V,items};keep()}   // an empty book hands its slot to the next candidate
   for(const c of todoW()){let item;try{item=await discAward(c)}catch(e){break}discCache.w[c.slug]={ts:Date.now(),item};keep();await new Promise(r=>setTimeout(r,1000))}   // award winners: covers and where to get them, from Open Library
+  for(const k of todoZ()){let items;try{items=await discComfort(k)}catch(e){break}discCache.z[czKey(k)]={ts:Date.now(),v:CZ_V,items};keep();await new Promise(r=>setTimeout(r,1000))}   // Out of Your Comfort Zone
   if(view==='discover'&&!document.querySelector('dialog[open]'))render()
   }finally{discBusy=false}
 }
@@ -4230,6 +4231,100 @@ function ruleToRead(){
   return wantList().filter(b=>!q.has(b.id)&&!onShelf.has(b.titleId)&&!hiddenT(titleById(b.titleId))).sort((a,b)=>(a.wantSince||'').localeCompare(b.wantSince||'')||added(a)-added(b)).slice(0,6)
     .map(b=>({rule:'toread',reason:b.wantSince?`On your To Read since ${fmtMonY(b.wantSince)}`:'On your To Read',t:titleById(b.titleId)}));
 }
+/* ---------- Discover release 2 (James, Dec 20: "Build Discover Release 2 on Beta") ----------
+   Row order (James, Dec 20): Recommended to You, More by This Author, Because You Read, Award Winners for You, Quick Reads,
+   Out of Your Comfort Zone, Free to Read Now; then Choose From What You Have: For Your Challenges, Surprise Me, Continue a
+   Series, Already on Your Shelf, Available in Your Group, From Your To Read. */
+/* Reading profile (James, Dec 9; "officially part of Discover", Dec 20): built only from what the reader has recorded, never
+   shown as a sentence about them. Genres you finish (favorites count most, then 4+), fiction or nonfiction, the page range
+   you usually finish (the middle half of your finished print and ebook lengths, once there are five), how long a book
+   usually takes you, and whether you mostly read children's or young adult books. Discover uses it to pick and rank. */
+function readProfile(){
+  const fin=S.books.filter(b=>b.status==='finished'&&titleById(b.titleId)&&!noSug(b.titleId)),g={},loved={};let fic=0,nf=0;
+  fin.forEach(b=>{const t=titleById(b.titleId),k=genreKey(t.genre);if(!k)return;g[k]=(g[k]||0)+1;const w=isFav(t.id)?2:b.rating>=4?1:0;if(w)loved[k]=(loved[k]||0)+w;
+    const c=genreClass(t.genre);if(c==='fiction')fic++;else if(c==='nonfiction')nf++});
+  const pages=fin.filter(b=>b.format!=='audio'&&!isPct(b)&&b.total>0).map(b=>b.total).sort((a,b)=>a-b),q=f=>pages[Math.floor((pages.length-1)*f)];
+  const days=fin.filter(b=>b.started&&b.finished&&b.finished>=b.started&&!b.finPrec).map(b=>daysBetween(b.started,b.finished)).sort((a,b)=>a-b);
+  const nLoved=fin.filter(b=>isFav(b.titleId)||b.rating>=4).length,lovedSum=Object.values(loved).reduce((a,v)=>a+v,0);
+  const aud=lovedSum?((loved["children's"]||0)*2>lovedSum?'kid':(loved['young adult']||0)*2>lovedSum?'ya':'adult'):'adult';
+  return {n:fin.length,nGenre:Object.values(g).reduce((a,v)=>a+v,0),genres:g,loved,nLoved,fic,nf,aud,
+    top:Object.keys(g).sort((a,b)=>((loved[b]||0)*2+g[b])-((loved[a]||0)*2+g[a])||a.localeCompare(b)),
+    favG:Object.keys(loved).sort((a,b)=>loved[b]-loved[a]||(g[b]||0)-(g[a]||0)||a.localeCompare(b)),
+    len:pages.length>=5?[q(.25),q(.75)]:null,days:days.length>=5?days[Math.floor(days.length/2)]:null}}
+let profC=null,profAt=0;const prof=()=>{if(!profC||Date.now()-profAt>2000){profC=readProfile();profAt=Date.now()}return profC};
+const genreName=k=>GENRES.find(g=>genreKey(g)===k)||k.replace(/\b\w/g,c=>c.toUpperCase());
+/* Your usual length: a book inside the page range you usually finish. */
+function usualLen(t,x){const p=prof(),pages=+(t?.pages||x?.pages||0);return p.len&&pages&&pages>=p.len[0]&&pages<=p.len[1]?`Your usual length · ${pages} pages`:''}
+const byUsual=items=>items.map((it,i)=>({it,i,u:usualLen(it.t,it.x)?0:1})).sort((a,b)=>a.u-b.u||a.i-b.i).map(o=>o.it);
+const mineIds=()=>{const m=new Set(S.books.map(b=>b.titleId));S.copies.forEach(c=>{if(c.owner==='me')m.add(c.titleId)});return m};
+/* Out of Your Comfort Zone: well-rated books (Open Library readers' ratings) in a genre you rarely read, so a change of pace
+   is a good one. Needs five finished books with a genre; "rarely" is one or none. Three such genres at a time, taking turns
+   week by week, two books each; for the age you mostly read (from favorites first, then 4+), as Because You Read does. */
+const CZ_SUBJ={'science fiction':'science fiction',fantasy:'fantasy',mystery:'detective and mystery stories',thriller:'suspense fiction','historical fiction':'historical fiction',
+  romance:'love stories',horror:'horror tales',humor:'humorous stories',poetry:'poetry','graphic novel':'graphic novels',biography:'biography',history:'history',science:'science',memoir:'autobiography'};
+const CZ_NF=new Set(['biography','history','science','memoir']),CZ_V=1;
+function czGenres(){const p=prof();if(p.nGenre<5)return [];const wk=Math.floor((Date.now()/864e5+4)/7);
+  return Object.keys(CZ_SUBJ).filter(k=>(p.genres[k]||0)<=1&&!(p.aud!=='adult'&&k==='romance')).sort((a,b)=>hashStr(a+wk)-hashStr(b+wk)).slice(0,3)}
+const czKey=k=>k+'|'+prof().aud,czFresh=k=>{const c=discCache.z?.[czKey(k)];return c&&c.v===CZ_V&&c.ts>Date.now()-(c.items?.length?DISC_TTL:864e5)};
+async function discComfort(k){const p=prof(),nf=CZ_NF.has(k);
+  const aud=p.aud==='kid'?` AND subject:"${nf?'Juvenile literature':'Juvenile fiction'}"`:p.aud==='ya'?' AND subject:"Young adult fiction"':' NOT subject:"Juvenile fiction" NOT subject:"Juvenile literature" NOT subject:"Children\'s fiction"';
+  const q=`subject:"${CZ_SUBJ[k]}"${nf?' NOT subject:"fiction"':''}${aud}`;
+  const r=await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=${DISC_FIELDS},ratings_average,ratings_count&sort=rating&limit=40&lang=en`,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw new Error('Open Library '+r.status);const out=[],seen=new Set();
+  for(const d of (await r.json()).docs||[]){const nt=normT(d.title);
+    if(!d.title||!nt||seen.has(nt)||DISC_JUNK.test(d.title)||/[\/;\[]/.test(d.title)||discForeign(d.title)||/[^\u0000-\u024f’‘“”–—…]/.test(d.title)||(d.ratings_count||0)<25||(d.ratings_average||0)<3.9)continue;
+    if(!d.language?.includes('eng'))continue;seen.add(nt);
+    out.push({key:d.key,title:d.title,author:(d.author_name||[]).slice(0,2).join(', ')||'Unknown author',authorKeys:(d.author_key||[]).slice(0,2),ebook:olEbook(d),...olFree(d),year:d.first_publish_year||'',pages:d.number_of_pages_median||0,coverId:d.cover_i||0,kid:p.aud!=='adult'});
+    if(out.length>=12)break}
+  return out}
+function ruleComfort(taken){const mine=mineIds(),out=[],seen=new Set(taken||[]),lists=czGenres().map(k=>(discCache.z?.[czKey(k)]?.v===CZ_V?discCache.z[czKey(k)].items||[]:[])
+    .map(x=>({rule:'comfort',reason:`A change of pace: ${esc(genreName(k))}`,x,t:discMatch(x)})).filter(it=>!(it.t&&mine.has(it.t.id))&&!hiddenIt(it)&&!seen.has(discKey(it))))
+    .map(l=>byUsual(l).slice(0,2));
+  for(let i=0;i<2;i++)lists.forEach(l=>{const it=l[i];if(it&&!seen.has(discKey(it))){seen.add(discKey(it));out.push(it)}});
+  return out}
+/* Free to Read Now as its own row: books you can read (or listen to) free online right now, from Project Gutenberg, Open
+   Library's free scans or LibriVox; never Open Library loans, which are free to borrow, not free to read now. Your To Read
+   first, then books from the suggestion lists that the rows above had no room for, each with its own reason. */
+const freeNow=(t,x)=>!!(t?.gut||x?.gut||t?.lvx||x?.lvx||(t?.ebook||x?.ebook)?.access==='public');
+function ruleFree(shown){const mine=mineIds(),seen=new Set(shown||[]),out=[],add=it=>{const k=discKey(it);if(out.length>=6||seen.has(k)||!freeNow(it.t,it.x)||hiddenIt(it))return;seen.add(k);out.push(it)};
+  const queued=new Set((S.upNext||[]).map(id=>book(id)?.titleId).filter(Boolean)),mineTR=[];
+  wantList().forEach(b=>{const t=titleById(b.titleId);if(t&&!queued.has(t.id)&&!copiesOf(t.id).some(c=>c.owner==='me'))mineTR.push({rule:'toread',reason:b.wantSince?`On your To Read since ${fmtMonY(b.wantSince)}`:'On your To Read',t})});
+  mineTR.slice(0,12).forEach(it=>{if(out.length<3)add(it)});
+  const fresh=[];
+  lovedAuthors().forEach(a=>(discCache.a[a.key]?.v===3?discCache.a[a.key].items||[]:[]).forEach(x=>fresh.push({rule:'author',reason:x.isNew?`New in ${x.year} · ${a.why}`:a.why,x,t:discMatch(x),kid:a.kid})));
+  byrSources().forEach(s=>byrItems(s).forEach(x=>fresh.push({rule:'because',reason:s.why,x,t:discMatch(x)})));
+  czGenres().forEach(k=>(discCache.z?.[czKey(k)]?.items||[]).forEach(x=>fresh.push({rule:'comfort',reason:`A change of pace: ${esc(genreName(k))}`,x,t:discMatch(x)})));
+  byUsual(fresh.filter(it=>!(it.t&&mine.has(it.t.id)))).forEach(add);
+  mineTR.forEach(add);
+  return out}
+/* Available in Your Group: a book in one of your favorite genres (favorites first, then books rated 4+) that someone in your
+   group owns and isn't lending. Needs three books you loved or rated 4+. Reason: "Mystery, like your top-rated books ·
+   Riley has a copy". Books you've read, are reading or have on To Read are left out (To Read has its own row). */
+function ruleGroupHave(){if(S.settings.solo)return [];const p=prof();if(p.nLoved<3)return [];const favG=p.favG.slice(0,4);if(!favG.length)return [];
+  const out=[],per={};
+  S.titles.filter(t=>favG.includes(genreKey(t.genre))&&!S.books.some(b=>b.titleId===t.id)&&!hiddenT(t)).forEach(t=>{
+    const c=copiesOf(t.id).find(c=>c.owner!=='me'&&!c.private&&c.format==='physical'&&copyFree(c));if(!c)return;
+    const k=genreKey(t.genre),fav=S.titles.some(x=>isFav(x.id)&&genreKey(x.genre)===k&&S.books.some(b=>b.titleId===x.id&&b.status==='finished'));
+    out.push({rule:'group',reason:`${esc(genreName(k))}, like your ${fav?'favorite':'top-rated'} books · ${esc(nameOf(c.owner))} has a copy`,t,g:favG.indexOf(k)})});
+  return byUsual(out.sort((a,b)=>a.g-b.g||sortKey(a.t.title).localeCompare(sortKey(b.t.title)))).filter(it=>(per[it.g]=(per[it.g]||0)+1)<=3).slice(0,6)}
+/* For Your Challenges (James, Nov 15; limited Dec 20 to Book List challenges and battles, since a plan beside a goal already
+   shows its own books): unread books from your running or upcoming Book List challenges and the battles you've joined, in
+   list order, taking turns between lists. Books you're reading or have queued are left out (already chosen). */
+function ruleForCh(){const fin=new Set(S.books.filter(b=>['finished','reading','paused'].includes(b.status)).map(b=>b.titleId)),queued=new Set((S.upNext||[]).map(id=>book(id)?.titleId).filter(Boolean));
+  const lists=[];
+  S.challenges.filter(c=>isMine(c)&&c.type==='list').forEach(c=>{const st=chStatus(c,chProg(c)).k;if(st!=='active'&&st!=='up')return;lists.push({ids:c.titleIds||[],why:`On your list: ${esc(c.name)}`})});
+  (S.battles||[]).filter(b=>b.readers?.me&&bStatus(b)!=='completed').forEach(b=>{const ids=[...new Set(bList(b).map(x=>x.id))],n=ids.length;if(n)lists.push({ids,why:`${esc(b.name)} · ${readerDone(b,'me')} of ${n} read`})});
+  const ok=id=>{const t=titleById(id);return t&&!fin.has(id)&&!queued.has(id)},out=[],seen=new Set(),ls=lists.map(l=>l.ids.filter(ok));
+  for(let i=0;out.length<6&&ls.some(l=>l[i]);i++)ls.forEach((l,j)=>{const id=l[i];if(id&&out.length<6&&!seen.has(id)){seen.add(id);out.push({rule:'toread',reason:lists[j].why,t:titleById(id)})}});
+  return out}
+/* Measure which rows lead to reading (James, Dec 9): a book added to To Read or started from a Discover card (or from the book
+   window a card opened) keeps the row's name on that reading ("from": "More by This Author"), so starts and finishes show
+   which rows lead to books that get read. Only what the reader does on purpose; nothing about browsing is kept. */
+let discFrom=null;
+function discMark(tid,row){if(!tid||!row)return;discFrom={tid,row,ts:Date.now(),st:Object.fromEntries(S.books.filter(b=>b.titleId===tid).map(b=>[b.id,b.status]))}}
+function discTag(){const f=discFrom;if(!f)return;if(Date.now()-f.ts>30*60e3){discFrom=null;return}
+  S.books.forEach(b=>{if(b.titleId!==f.tid||b.from||b.readIt)return;const was=f.st[b.id];
+    if(was===undefined||was==='want'&&['reading','paused','finished'].includes(b.status)){b.from=f.row;b.fromOn=today()}})}
 /* Get This Book options in order: Borrow from a member, Read Free Online, Borrow Free on Open Library, Find at
    Your Library. None when you own the book. */
 /* Your library's catalog (Dec 2): the address of a search for readingember, with the book swapped in. A catalog may also
@@ -4303,7 +4398,7 @@ function dcard(it){
   const onTR=it.rule==='rec'&&r&&r.status==='want'?`<div class="dc-state xs">On your To Read</div>`:'';
   const ari=!r&&it.rule!=='toread'?`<button class="dc-nfm dc-ari" data-act="discRead" data-k="${esc(k)}" aria-label="Mark as read: ${esc(look.title)}">I’ve Read It</button>`:'';   // James, Dec 2: below Not for Me, and just "Read It" on the card
   return `<div class="dc-card"><div class="dc-top"><button class="lc-open" ${open}>${libCover(look)}<span class="lc-t" title="${esc(dispT(look.title))}">${esc(dispT(look.title))}</span><span class="bk-a">${esc(look.author)}</span></button>
-  <div class="dc-why">${it.reason}</div>${onTR}${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
+  <div class="dc-why">${it.reason}</div>${onTR}${(q=>q?`<div class="dc-quick xs">${q}</div>`:'')(quickRead(t,x,it.kid)||(['comfort','group','free'].includes(it.rule)||it.free?usualLen(t,x):''))}${nfm||ari?`<div class="dc-quiet">${nfm}${ari}</div>`:''}</div>${wa?wa.line:getBest(t,x)}<div class="dc-acts">${main}</div></div>`;
 }
 /* Compact row (finish window, and Your Next Read on phones): small cover, title and reason, one small button. */
 function drow(it){
@@ -4314,7 +4409,8 @@ function drow(it){
     :`<button class="btn btn-ghost sm" data-act="discWant" data-k="${esc(k)}" aria-label="Add ${esc(look.title)} to To Read">${ic('plus')}To Read</button>`;
   return `<div class="dc-line"><button class="dl-cover" ${open} tabindex="-1" aria-hidden="true">${libCover(look,40)}</button><div class="dl-txt"><button class="dl-t" ${open}>${esc(dispT(look.title))}</button><div class="dc-why">${it.reason}</div></div>${btn}</div>`;
 }
-const dcRow=(id,h,items,extra='')=>items.length?`<section class="dc-row" aria-labelledby="${id}"><div class="dc-rh"><h3 class="dc-h" id="${id}">${h}</h3>${extra}</div><div class="dc-scroll">${items.map(dcard).join('')}</div></section>`:'';
+const dcRowTag=(h,html)=>html.replace(/data-act="(discWant|bdLog|openTitle|discOpen|startTitle)"/g,`$& data-row="${esc(h)}"`);   // which row a book was added or started from (measured, Dec 9)
+const dcRow=(id,h,items,extra='')=>items.length?`<section class="dc-row" aria-labelledby="${id}"><div class="dc-rh"><h3 class="dc-h" id="${id}">${h}</h3>${extra}</div><div class="dc-scroll">${items.map(it=>dcRowTag(h,dcard(it))).join('')}</div></section>`:'';
 /* Recommended to You: up to six books people in your group suggested, each with who and their note.
    The full list, From Me, and Recommend a Book live in the Library. */
 function ruleRecs(max=6){
@@ -4349,16 +4445,16 @@ function discoverBody(){
     return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Past Recommendations</h2></div><p class="small muted" style="margin:0 0 12px">Recommendations you’ve read, cleared, or said weren’t for you.</p>${ps.length?`<div class="past-recs">${ps.map(t=>{const rs=S.recs.filter(r=>r.titleId===t.id),[h,a]=how(t);return `<div class="past-rec"><button class="dl-cover" data-act="openTitle" data-id="${t.id}" data-tab="about" tabindex="-1" aria-hidden="true">${libCover(t,48)}</button><div class="past-t"><button class="link-btn past-n" data-act="openTitle" data-id="${t.id}" data-tab="about">${esc(dispT(t.title))}</button><span class="xs muted">${esc(t.author)}</span><span class="xs">${rs.map(r=>esc(`${nameOf(r.from)}${r.note?`: “${r.note}”`:''}`)).join(' · ')}</span><span class="xs muted">${esc(h)} ${a}</span></div></div>`}).join('')}</div>`:`<p class="small muted">Nothing here yet.</p>`}</div>`}
   if(lib.rv==='to'&&!S.settings.solo){const ids=[...new Set(myRecs().map(r=>r.titleId))],items=ruleRecs(99);
     return `<div class="disc dc-sub">${back}<div class="dc-sec-h dc-sub-h"><h2>Recommended to You</h2>${recTools(fromN)}</div>${items.length?`<div class="dc-scroll dc-wrap">${items.map(dcard).join('')}</div>`:`<div class="empty">${ic('send')}<h3>No Recommendations Yet</h3><p>When someone in your group recommends a book to you, it shows up here.</p></div>`}</div>`}
-  const because=ruleBecause(),award=ruleAward(),shelf=ruleShelf(),recs=ruleRecs(),nRecs=S.settings.solo?0:new Set(recsShown().map(r=>r.titleId)).size,author=ruleAuthor(),series=ruleSeries(),toRead=ruleToRead(),want=wantList().filter(b=>!hiddenT(titleById(b.titleId))),quick=ruleQuick([...recs,...author,...because,...award]);
+  const because=ruleBecause(),award=ruleAward(),shelf=ruleShelf(),recs=ruleRecs(),nRecs=S.settings.solo?0:new Set(recsShown().map(r=>r.titleId)).size,author=ruleAuthor(),series=ruleSeries(),toRead=ruleToRead(),want=wantList().filter(b=>!hiddenT(titleById(b.titleId))),comfort=ruleComfort([...recs,...author,...because,...award].map(discKey)),quick=ruleQuick([...recs,...author,...because,...award,...comfort]),free=ruleFree([...recs,...author,...because,...award,...comfort,...quick].map(discKey)).map(it=>({...it,free:1})),forCh=ruleForCh(),grp=ruleGroupHave().filter(it=>!recs.some(r=>r.t?.id===it.t.id)),fcIds=new Set(forCh.map(it=>it.t.id)),shelfS=shelf.filter(it=>!fcIds.has(it.t.id)),toReadS=toRead.filter(it=>!fcIds.has(it.t.id));   // a book shows once in Choose From What You Have
   if(surprise&&!want.some(b=>b.id===surprise))surprise=null;
   const loading=!author.length&&discBusy?`<p class="xs muted" role="status">Looking for more books by authors you rated highly…</p>`:'';
   const sb=surprise&&book(surprise),sp=sb?[{rule:'toread',reason:'Picked at random from your To Read',t:titleById(sb.titleId)}]:[];
-  const have=series.length||want.length||shelf.length?`<section class="dc-have" aria-labelledby="haveH"><div class="dc-sec-h"><h2 id="haveH">Choose From What You Have</h2>${want.length?`<button class="btn btn-ghost sm" data-act="surprise">${ic('compass')}${sb?'Surprise Me Again':'Surprise Me'}</button>`:''}</div>
-    ${dcRow('dcSurprise','Surprise Me',sp,`<button class="link-btn sm" data-act="surpriseClear">${ic('x')}Clear</button>`)}${dcRow('dcSeries','Continue a Series',series)}${dcRow('dcShelf','Already on Your Shelf',shelf)}${dcRow('dcToRead','From Your To Read',toRead)}</section>`:'';
+  const have=forCh.length||series.length||want.length||shelf.length||grp.length?`<section class="dc-have" aria-labelledby="haveH"><div class="dc-sec-h"><h2 id="haveH">Choose From What You Have</h2>${want.length?`<button class="btn btn-ghost sm" data-act="surprise">${ic('compass')}${sb?'Surprise Me Again':'Surprise Me'}</button>`:''}</div>
+    ${dcRow('dcForCh','For Your Challenges',forCh)}${dcRow('dcSurprise','Surprise Me',sp,`<button class="link-btn sm" data-act="surpriseClear">${ic('x')}Clear</button>`)}${dcRow('dcSeries','Continue a Series',series)}${dcRow('dcShelf','Already on Your Shelf',shelfS)}${dcRow('dcGroup','Available in Your Group',grp)}${dcRow('dcToRead','From Your To Read',toReadS)}</section>`:'';
   const recRow=recs.length?dcRow('dcRecs','Recommended to You',recs,`${nRecs>recs.length?`<button class="link-btn sm" data-act="goRecs">See All ${nRecs}</button>`:''}${recTools(fromN)}`)
     :S.settings.solo?'':`<div class="dc-rh dc-rh-only">${recTools(fromN)}</div>`;
-  const rows=recRow+dcRow('dcAuthor','More by This Author',author)+dcRow('dcBecause','Because You Read',because)+dcRow('dcAward','Award Winners for You',award)+dcRow('dcQuick','Quick Reads',quick);
-  const none=!recs.length&&!author.length&&!because.length&&!award.length&&!quick.length&&!have&&!loading?`<div class="empty">${ic('compass')}<h3>Suggestions Will Show Up Here</h3><p>Rate the books you finish and add a few to To Read. Discover uses them to suggest what to read next.</p></div>`:'';
+  const rows=recRow+dcRow('dcAuthor','More by This Author',author)+dcRow('dcBecause','Because You Read',because)+dcRow('dcAward','Award Winners for You',award)+dcRow('dcQuick','Quick Reads',quick)+dcRow('dcComfort','Out of Your Comfort Zone',comfort)+dcRow('dcFree','Free to Read Now',free);
+  const none=!recs.length&&!author.length&&!because.length&&!award.length&&!quick.length&&!comfort.length&&!free.length&&!have&&!loading?`<div class="empty">${ic('compass')}<h3>Suggestions Will Show Up Here</h3><p>Rate the books you finish and add a few to To Read. Discover uses them to suggest what to read next.</p></div>`:'';
   const nsN=(S.noSug||[]).length,nsLine=S.books.some(b=>b.status!=='want')?`<p class="xs muted dc-ns">Read some books that don’t reflect your taste? <button type="button" class="link-btn sm" data-act="nsOpen" style="padding:0 2px">Leave books out of your suggestions</button>${nsN?` (${nsN} left out)`:''}</p>`:'';
   return `<div class="disc">${rows||loading?`<section class="dc-find" aria-label="Suggestions">${rows}${loading}</section>`:''}${have}${none}${nsLine}</div>`;
 }
@@ -4853,7 +4949,7 @@ function renderBD0(){
       body=`<div class="bd-st"><div class="chips st-btns" role="group" aria-label="Move to">${[['reading','Reading','Currently Reading'],['paused','Paused'],['want','To Read'],['queue','Queued','Reading Queue'],['finished','Finished'],['dnf','DNF','Did Not Finish']].map(([k,l,full])=>`<button type="button" class="tab sm" aria-pressed="${cur===k}" ${cur===k?'disabled':''} data-act="setStatus" data-v="${k}" data-book="${r.id}"${full?` aria-label="${full}" title="${full}"`:''}>${cur===k?ic('check'):''}${l}</button>`).join('')}</div>
         <button class="link-btn sm" data-act="editBook" data-book="${r.id}">${ic('pencil')}Edit Reading</button></div>
       ${r.status!=='want'&&r.format!=='unknown'?(hasLen(r)?`<div class="bar" style="margin-top:12px"><span style="width:${pct(r)}%"></span></div><div class="xs muted">${prog} · ${pct(r)}%</div>`:`<div class="len-box"><div class="small">${prog}</div><div class="xs muted">${addLenLink(r)}</div></div>`):''}
-      <div class="xs muted" style="margin-top:6px">${[r.started?`Started ${fmtDateY(r.started)}`:'',r.finished?`Finished ${finText(r)}`:r.status==='finished'?finUnknown(r):'',r.dnfOn?`Set aside ${fmtDateY(r.dnfOn)}`:''].filter(Boolean).join(' · ')}</div>${(r.with||[]).length?`<div class="xs muted">Read with ${esc((n=>n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0])(r.with.map(nameOf)))}</div>`:''}
+      <div class="xs muted" style="margin-top:6px">${[r.started?`Started ${fmtDateY(r.started)}`:'',r.finished?`Finished ${finText(r)}`:r.status==='finished'?finUnknown(r):'',r.dnfOn?`Set aside ${fmtDateY(r.dnfOn)}`:''].filter(Boolean).join(' · ')}</div>${(r.with||[]).length?`<div class="xs muted">Read with ${esc((n=>n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0])(r.with.map(nameOf)))}</div>`:''}${r.from?`<div class="xs muted">Found in Discover · ${esc(r.from)}</div>`:''}
       ${lastNoteBox(r)}
       ${(()=>{const rt=readThroughs(t.id);if(rt.length<2)return '';const times=readTimes(t.id);
         return `<div class="bd-sessions bd-rts"><div class="small" style="font-weight:600">My Read-Throughs <span class="muted" style="font-weight:400">${times||rt.length}</span></div>${rt.map((b,i)=>`<div class="bd-sess"><span class="small"><b>${i+1}.</b> ${rtLine(b)}${b.fromImport?` <span class="xs muted">· from your ${esc(b.fromImport)} import</span>`:''}${b===r?' <span class="xs muted">· latest</span>':''}</span><button type="button" class="link-btn sm" data-act="editBook" data-book="${b.id}" aria-label="Edit read-through ${i+1}">Edit</button></div>`).join('')}</div>`})()}
@@ -8393,14 +8489,14 @@ render();window.scrollTo(0,0);break;
     case 'histPanel':{hist.panel=hist.panel===a.dataset.v?null:a.dataset.v;const y=window.scrollY;render();window.scrollTo(0,y);break}
     case 'recYear':{hist.recYear=!hist.recYear;const y=window.scrollY;render();window.scrollTo(0,y);break}
     case 'actMore':{actLimit=a.dataset.v==='1'?actLimit+10:6;const y=window.scrollY;render();window.scrollTo(0,y);break}
-    case 'startTitle':{const t=titleById(a.dataset.id);pendingNew={id:'n'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'new',c:t.c};drawLog(pendingNew);logDlg.showModal();setTimeout(()=>logForm.querySelector('[name=end]')?.focus(),30);break}
+    case 'startTitle':{const t=titleById(a.dataset.id);if(a.dataset.row)discMark(t?.id,a.dataset.row);pendingNew={id:'n'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'new',c:t.c};drawLog(pendingNew);logDlg.showModal();setTimeout(()=>logForm.querySelector('[name=end]')?.focus(),30);break}
     case 'libFilters':lib.open=!lib.open;refreshLib();break;
     case 'libF':lib.f[a.dataset.k]=a.dataset.v;refreshLib();break;
     case 'libClear':lib.f={...LIB0};lib.q='';refreshLib();break;
     case 'libView':S.settings.libView=a.dataset.v;save();refreshLib();break;
-    case 'openTitle':openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
+    case 'openTitle':if(a.dataset.row)discMark(a.dataset.id,a.dataset.row);openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
     case 'bdDescMore':bd.descOpen=!bd.descOpen;renderBD();break;
-    case 'discWant':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x),r=myReading(t.id);
+    case 'discWant':{const it=discIdx[a.dataset.k];if(!it)break;const snap=snapshot(),t=it.t||olTitleFrom(it.x),r=myReading(t.id);if(a.dataset.row)discMark(t.id,a.dataset.row);
       if(!r||r.status==='finished'||r.status==='dnf')S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});
       save();refreshLib();toast(`Added ${t.title} to your To Read list.`,restoreTo(snap));break}
     case 'discHide':{const card=a.closest('.dc-card'),k=a.dataset.k;
@@ -8409,7 +8505,7 @@ render();window.scrollTo(0,0);break;
       ghostCard(card,k,'',e.detail===0);break}
     case 'ghostUndo':{clearTimeout(ghostT);S.discHide=(S.discHide||[]).filter(x=>x!==a.dataset.k);save();refreshLib();break}
     case 'discUnhide':{const t=titleById(a.dataset.id),ks=[t&&'t:'+t.id,t?.olKey].filter(Boolean);S.discHide=(S.discHide||[]).filter(k=>!ks.includes(k));save();refreshLib();break}
-    case 'discOpen':{const it=discIdx[a.dataset.k];if(!it)break;let t=it.t;if(!t){const n=S.titles.length;t=olTitleFrom(it.x);if(S.titles.length>n)t.fromDisc=true}openTitle(t.id,'about');break}
+    case 'discOpen':{const it=discIdx[a.dataset.k];if(!it)break;let t=it.t;if(!t){const n=S.titles.length;t=olTitleFrom(it.x);if(S.titles.length>n)t.fromDisc=true}if(a.dataset.row)discMark(t.id,a.dataset.row);openTitle(t.id,'about');break}
     // Quiet, like Not for Me: the line in the window confirms it and offers Undo.
     case 'readIt':{const t=titleById(a.dataset.id);if(!t||myReading(t.id))break;const snap=snapshot(),r={id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'finished',c:t.c,readIt:true,markedOn:today()};S.books.push(r);save();renderBD();openReadIt(r,restoreTo(snap));break}
     case 'readItUndo':{const b=undoableQuickRead(a.dataset.id);if(!b){toast('This reading has been saved or changed. Use Edit Reading to update it.');break;}S.books=S.books.filter(x=>x.id!==b.id);quickReadUndo.delete(a.dataset.id);save();refreshLib();break;}
@@ -8530,7 +8626,7 @@ render();window.scrollTo(0,0);break;
     case 'rate':{const r=book(a.dataset.id),v=+a.dataset.v;r.rating=r.rating===v?0:v;save();
       if(a.closest('.cr-bar')){crClose(true);break}
       const rb=a.closest('[data-rbox]');if(rb){const id=rb.dataset.rbox;rb.outerHTML=recRateOpt(titleById(r.titleId),id);document.getElementById(id)?.focus();break}renderBD();if(nextDlg.open){renderNextDlg();nextBody.querySelector(`[data-act=rate][data-v="${v}"]`)?.focus()}break}
-    case 'bdLog':openLog(a.dataset.id);break;   /* windows stack (Dec 17): Log Reading opens over the window it's started from. From a book, Save Reading comes back to the book, then the window under it; from the challenge window itself, straight back to it (round 5, M4) */
+    case 'bdLog':if(a.dataset.row)discMark(book(a.dataset.id)?.titleId,a.dataset.row);openLog(a.dataset.id);break;   /* windows stack (Dec 17): Log Reading opens over the window it's started from. From a book, Save Reading comes back to the book, then the window under it; from the challenge window itself, straight back to it (round 5, M4) */
     case 'startTimer':startTimer(id);break;
     case 'stopTimer':stopTimer();break;
     case 'logYes':logForm.dataset.ok='1';logForm.requestSubmit();break;
