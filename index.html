@@ -3019,6 +3019,9 @@ const openInline=(id,title)=>id&&titleById(id)?`<button type="button" class="t-o
 const auKey=a=>String(a||'').toLowerCase().replace(/[\s.]+/g,'');
 const qHas=(s,q)=>{s=String(s||'').toLowerCase();if(s.includes(q))return true;const k=auKey(q);return !!k&&auKey(s).includes(k)};
 const hashStr=x=>[...x].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+/* A book finished before that's lined up to read again (on To Read or the Reading Queue, being read or paused): a list
+   challenge counts the reread when it's finished, so the earlier finish isn't "won't count" (James, Dec 20: Animal Farm). */
+const rereadOn=tid=>S.books.some(b=>b.titleId===tid&&b.status==='finished')&&S.books.some(b=>b.titleId===tid&&['want','reading','paused'].includes(b.status));
 function myReading(tid){const rs=S.books.filter(b=>b.titleId===tid);return rs.find(b=>['reading','paused','want'].includes(b.status))||rs[rs.length-1]||null}
 /* Request to Borrow. A request goes pending -> approved (awaiting pickup; the copy is on hold) -> loaned (the owner
    handed it over, using the existing lending) -> returned. The borrower can cancel while it's pending or awaiting pickup;
@@ -6521,7 +6524,7 @@ function renderCh(){
   else if(c.mode==='comp'){sec=`<h3 class="sec-h">Everyone’s Progress</h3><p class="xs muted" style="margin:0 0 6px">Counts ${c.type==='goaldays'?'days each person meets their own daily goal':'days each person reads'}, so every reader has a fair shot. A rest day never counts against anyone.</p>${p.ranked.map((r,i)=>{const priv=r.w!=='me'&&S.members[r.w]?.share===false;return `<div class="contrib"><span class="avatar" style="background:${avBg(r.w)}">${avInit(r.w)}</span><span class="small"><b>${esc(nameOf(r.w))}</b></span><span class="small muted">${priv?'Private':r.v+unitOf(c,r.v)}</span><div class="bar"><span style="width:${priv?0:Math.min(100,r.v/Math.max(1,p.soFar||p.t)*100)}%"></span></div></div>`}).join('')}`}
   else if(c.type==='list'&&chWall(c)){   /* Nov 24: the cover wall replaces the Books rows; status shows on the covers, and one Up Next line replaces the Start Reading buttons. A finished book that doesn't count yet keeps its row and Count It button. */
     const done=new Set(chCovers(c).map(i=>i.titleId)),rds=listOrder(c).map(id=>!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused'))).filter(Boolean),
-      act=rds.some(b=>b.status==='reading'),nx=!act&&listOrder(c).find(id=>!done.has(id)&&!S.books.some(b=>b.titleId===id&&['finished','reading','paused'].includes(b.status)));   /* round 4, J4: a paused book says Paused, and Up Next still shows beside it */
+      act=rds.some(b=>b.status==='reading'),nx=!act&&listOrder(c).find(id=>!done.has(id)&&!S.books.some(b=>b.titleId===id&&['reading','paused'].includes(b.status))&&(!S.books.some(b=>b.titleId===id&&b.status==='finished')||rereadOn(id)));   /* a book finished before and lined up to read again can be next (Dec 20) */   /* round 4, J4: a paused book says Paused, and Up Next still shows beside it */
     const line=(lab,t,btn,id)=>`<div class="cw-up"><span class="small"><span class="muted">${lab}</span> ${openInline(id,t.title)}</span>${btn}</div>`;
     const nxOn=!!(nx&&titleById(nx)),up=rds.map(b=>line(b.status==='paused'?`Paused${hasLen(b)?` at ${pct(b)}%`:''}:`:'Reading:',titleById(b.titleId)||b,`<button class="btn ${b.status==='reading'||(!nxOn&&!act&&b===rds[0])?'btn-primary':'btn-ghost'} sm" data-act="log" data-book="${b.id}">${ic('book')}Log Reading</button>`,b.titleId)).join('')+(nxOn?line('Up Next:',titleById(nx),bookAct(nx).replace('btn btn-ghost','btn btn-primary'),nx):'');   // the window's one filled button is the next step (Nov 24)
     const miss=listOrder(c).filter(id=>listMissR(c,id)).map(id=>{const t=titleById(id);return t?`<div class="b-row">${openCover(id,t)}<div class="cp-main">${openName(id,t.title)}${listMiss(c,id)}</div>${listMissR(c,id)}</div>`:''}).join('');
@@ -6752,9 +6755,9 @@ function renderCbPicker(){
 document.addEventListener('input',e=>{if(e.target.id==='cbQ'){const c=S.challenges.find(x=>x.id===cv.id);document.getElementById('cbRes').innerHTML=cbPicker(c,e.target.value)}});
 /* A list book you finished that this challenge doesn't count (finished before it started, or removed): say so, and offer Count It. */
 function listMissB(c,id){const r=S.books.filter(b=>b.titleId===id&&b.status==='finished').sort((a,b)=>(b.finished||'').localeCompare(a.finished||''))[0];if(!r)return null;
-  const C=contrib(c);return C.live.some(i=>i.titleId===id)?null:{r,removed:C.removed.some(i=>i.titleId===id)}}
+  const C=contrib(c);if(C.live.some(i=>i.titleId===id))return null;const removed=C.removed.some(i=>i.titleId===id);return {r,removed,reread:!removed&&rereadOn(id)}}
 function listMiss(c,id){const m=c.mode!=='comp'&&listMissB(c,id);if(!m)return '';
-  return `<div class="xs muted">${m.r.finished?`Finished ${fmtDateY(m.r.finished)}`:'Finished, date unknown'} · ${m.removed?'removed from this challenge':c.start&&m.r.finished&&m.r.finished<c.start?'before this challenge started':'not counted'}</div>`}
+  return `<div class="xs muted">${m.r.finished?`Finished ${fmtDateY(m.r.finished)}`:'Finished, date unknown'} · ${m.removed?'removed from this challenge':m.reread?'counts when you finish this reread':c.start&&m.r.finished&&m.r.finished<c.start?'before this challenge started':'not counted'}</div>`}
 /* After adding a book, the search keeps its words and results (the added book leaves the results), the window keeps its
    place, and the cursor goes back to the end of the search. The X clears it. (James, Nov 25) */
 function cfKeepSearch(){const q=document.getElementById('cfQ'),sc=q&&cfScroller(q),top=sc?.scrollTop;renderChForm();
@@ -6777,7 +6780,7 @@ function seriesOrder(ids){if((ids||[]).length<2)return null;const ts=ids.map(tit
   const k=t=>String(t.series).trim().toLowerCase();if(ts.some(t=>k(t)!==k(ts[0])))return null;
   return ids.map((id,i)=>({id,i,n:ts[i].seriesNo})).sort((a,b)=>(a.n==null)-(b.n==null)||(a.n??0)-(b.n??0)||a.i-b.i).map(x=>x.id)}
 function listOrder(c){const ids=c.titleIds||[];return c.ordered?ids:(seriesOrder(ids)||ids)}
-function listMissR(c,id){const m=c.mode!=='comp'&&(c.mode==='personal'||(c.participants||[]).includes('me'))&&listMissB(c,id);return m?`<button class="btn btn-ghost sm" data-act="chCount" data-k="books" data-id="${m.r.id}">${ic('plus')}Count It</button>`:''}
+function listMissR(c,id){const m=c.mode!=='comp'&&(c.mode==='personal'||(c.participants||[]).includes('me'))&&listMissB(c,id);return m&&!m.reread?`<button class="btn btn-ghost sm" data-act="chCount" data-k="books" data-id="${m.r.id}">${ic('plus')}Count It</button>`:''}
 function bookAct(id){const r=myReading(id);
   if(r&&(r.status==='reading'||r.status==='paused'))return `<button class="btn btn-primary sm" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`;
   if(r&&r.status==='finished')return `<span class="st st-finished">${ic('check')}Finished</span>`;
@@ -6912,7 +6915,7 @@ document.addEventListener('input',e=>{if(chMode!=='form'||!['cfStart','cfEnd','c
   if(e.target.id==='cfTarget'){const v=e.target.value.trim();document.querySelectorAll('[data-act=tplTarget]').forEach(b=>b.setAttribute('aria-pressed',String(v!==''&&+v===+b.dataset.v)))}});   /* reader trial F1: 24 stayed picked while 19 was typed */
 /* A start date after books on the list were finished: they won't count unless "Also count books finished before the start date" is on. */
 function cfWarn(){if(cf.mode==='comp'||!cf.start||(cf.type==='list'&&cf.countPrior)||!['list','books'].includes(cf.type))return '';
-  const inc=(cf.id&&S.challenges.find(x=>x.id===cf.id)?.inc?.books)||[],early=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished<cf.start&&!inc.includes(b.id)&&(cf.type!=='list'||cf.titleIds.includes(b.titleId)));
+  const inc=(cf.id&&S.challenges.find(x=>x.id===cf.id)?.inc?.books)||[],early=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished<cf.start&&!inc.includes(b.id)&&(cf.type!=='list'||cf.titleIds.includes(b.titleId))&&!rereadOn(b.titleId)).filter((b,i,a)=>a.findIndex(x=>x.titleId===b.titleId)===i);   /* a book lined up to read again counts when the reread is finished; one line per book, however often it was read */
   if(cf.type==='list'&&early.length)return `${early.length===1?`You finished ${esc(early[0].title)} before ${fmtDateY(cf.start)}, so it won’t count`:`You finished ${early.length} books on this list before ${fmtDateY(cf.start)}, so they won’t count`}. Change the start date, or turn on “Also count books finished before the start date.”`;
   if(cf.start>today())return `This starts ${fmtDateY(cf.start)}. Books you finish before then won’t count.`;return ''}
 document.addEventListener('input',e=>{if(chMode==='form'&&['cfStart','cfPrior','cfEnd'].includes(e.target.id)){captureCf();const w=document.getElementById('cfWarn');if(w)w.innerHTML=cfWarn()}});
