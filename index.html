@@ -2429,7 +2429,7 @@ function monthCard(){const t=today();if(+t.slice(8,10)>7)return '';const ym=mont
   <p class="small" style="margin:0 0 10px">${bits.join(', ')}. See your month at a glance.</p><button class="btn btn-ghost" data-act="monthOpen" data-v="${ym}">See My Month</button></section>`}
 /* Where a challenge stood when a month ended (round 5, R1; James: "Yes"): a November finish doesn't change October's summary. */
 function chValAt(c,d){const base=c.mode==='coop'?(c.participants||[]).filter(w=>w!=='me').reduce((a,w)=>a+valOf(c,w),0):0,live=contrib(c).live.filter(i=>i.date&&i.date<=d);
-  return Math.round(base+(c.type==='list'?new Set(live.map(i=>i.titleId)).size:chEvery(c)?everyYears(c,live).size:live.reduce((a,i)=>a+i.amt,0)))}
+  return Math.round(base+chSum(c,live))}
 function compDaysAt(c,d){const ok=x=>(!c.start||x>=c.start)&&(!c.end||x<=c.end)&&x<=d,ds=[...new Set(S.sessions.filter(x=>ok(x.date)&&!isCU(x)).map(x=>x.date))];return c.type==='goaldays'?ds.filter(x=>goalState(x).met).length:ds.length}
 function monthChallenges(ym){const a=ym+'-01',z=lastOfMonth(ym),T=today(),by=` by ${fmtDate(z)}`;
   const list=S.challenges.filter(c=>isMine(c)&&c.mode!=='comp'&&(c.start||'0000')<=z&&(c.end||'9999')>=a&&(c.start||'0000')<=T).map(c=>{const r=chResult(c),k=chStatus(c,chProg(c)).k,ok=!!(r.done&&r.dd&&r.dd<=z),t=chProg(c).t;
@@ -5930,7 +5930,21 @@ const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:
 const ordinal=n=>{const x=['th','st','nd','rd'],v=n%100;return n+(x[(v-20)%10]||x[v]||x[0])};
 function ruleOk(c,tid){const r=c.rule||'all';if(r==='none')return false;if(r==='all')return true;const t=titleById(tid);if(!t)return false;
   if(r==='pub'){const [a,b]=pubRange(c.ruleVal);return !!t.year&&t.year>=a&&t.year<=b}
-  if(r==='author')return auKey(t.author).includes(auKey(c.ruleVal));if(r==='genre')return !!genreKey(c.ruleVal)&&genreKey(t.genre)===genreKey(c.ruleVal);return true}
+  if(r==='author')return auKey(t.author).includes(auKey(c.ruleVal));if(r==='genre')return !!genreKey(c.ruleVal)&&genreKey(t.genre)===genreKey(c.ruleVal);
+  if(r==='genres')return !!genreKey(t.genre);if(r==='newau')return !!firstAu(t.author);return true}   /* together: decided per reading or session (contrib0) */
+/* The three challenges agreed Dec 20 (Requirements → Phase 5 → Need a new counting rule). Genre Explorer (rule genres) and
+   New-to-Me Authors (rule newau) count genres or authors, not books: one finished book fills one, as the Every Year Challenge's
+   years do. An author is new when you hadn't finished a book by them before the challenge's start date; a book finished on an
+   unknown date counts as read, a book set aside doesn't. Read Together (rule together) counts books whose read-through names
+   who you read with, and sessions with someone named. */
+const firstAu=a=>auKey(String(a||'').split(/,|;| & | and /)[0]);
+function chGroupKey(c){if(chEvery(c))return i=>titleById(i.titleId)?.year||'';if(c.type!=='books')return null;
+  if(c.rule==='genres')return i=>genreKey(titleById(i.titleId)?.genre);
+  if(c.rule==='newau'){const before=new Set(S.books.filter(b=>b.status==='finished'&&(!b.finished||(c.start&&b.finished<c.start))).map(b=>firstAu(titleById(b.titleId)?.author||b.author)).filter(Boolean));
+    return i=>{const k=firstAu(titleById(i.titleId)?.author);return k&&!before.has(k)?k:''}}
+  return null}
+function chGroups(c,live){const f=chGroupKey(c),m=new Map();if(!f)return null;if(chEvery(c))return everyYears(c,live);live.forEach(i=>{const k=f(i);if(k)(m.get(k)||m.set(k,[]).get(k)).push(i)});return m}
+const chSum=(c,live)=>c.type==='list'?new Set(live.map(i=>i.titleId)).size:chGroupKey(c)?chGroups(c,live).size:live.reduce((a,i)=>a+i.amt,0);
 /* Counting books finished before the start date is for Book List challenges only (decided Nov 8); every other kind counts its dates. */
 const chPrior=c=>c.type==='list'&&!!c.countPrior;
 /* Published In (James, Dec 9; prep for templates 14, 15 and 17): a Books challenge can count only books first published
@@ -5945,6 +5959,20 @@ function pubNeed(c){if(c.rule!=='pub'||c.type!=='books')return '';
     <p class="xs muted" style="margin:2px 0 6px">These books you finished during the challenge have no first-published year, so they can’t count yet. Add the year, or look it up.</p>
     ${ids.map(id=>{const t=titleById(id);return `<div class="pub-row"><span class="small pub-t"><b>${esc(dispT(t.title))}</b> <span class="xs muted">${esc(t.author||'')}</span></span><span class="pub-ctl"><input type="number" class="inp sm" data-pubyear="${id}" min="1" max="${new Date().getFullYear()+1}" placeholder="Year" inputmode="numeric" aria-label="Year ${esc(t.title)} was first published"><button type="button" class="btn btn-ghost sm" data-act="pubYearSave" data-id="${id}">Save</button></span></div>`}).join('')}
     <div class="err" id="pubErr" role="alert"></div></div>`}
+/* Genre Explorer: books finished during the challenge with no genre can't fill one, so they're listed with a genre to choose
+   (Open Library's suggestions first), as Publication Year Needed does for years (James, Dec 20). */
+function genreNeed(c){if(c.rule!=='genres'||c.type!=='books')return '';
+  const ids=[...new Set(S.books.filter(b=>b.status==='finished'&&b.finished&&inWin(c,b.finished)).map(b=>b.titleId))].filter(id=>{const t=titleById(id);return t&&!genreKey(t.genre)});
+  if(!ids.length)return '';
+  return `<div class="pub-need" role="group" aria-labelledby="gnNeedH"><h4 id="gnNeedH" class="small" style="margin:0">Genre Needed (${ids.length})</h4>
+    <p class="xs muted" style="margin:2px 0 6px">These books you finished during the challenge have no genre, so they can’t fill one yet. Choose a genre for each.</p>
+    ${ids.map(id=>{const t=titleById(id),sug=gsOk(t),opts=[...sug,...GENRES.filter(g=>!sug.includes(g)&&!genreConflict(t.type,g))];return `<div class="pub-row"><span class="small pub-t"><b>${esc(dispT(t.title))}</b> <span class="xs muted">${esc(t.author||'')}</span></span><span class="pub-ctl"><select class="inp sm" data-gnneed="${id}" aria-label="Genre for ${esc(t.title)}"><option value="">Choose a Genre</option>${opts.map((g,i)=>`<option value="${esc(g)}">${esc(g)}${i<sug.length?' (suggested)':''}</option>`).join('')}</select><button type="button" class="btn btn-ghost sm" data-act="gnNeedSave" data-id="${id}">Save</button></span></div>`}).join('')}
+    <div class="err" id="gnNeedErr" role="alert"></div></div>`}
+/* Which genres or authors a Genre Explorer or New-to-Me Authors challenge has filled, in the order they were filled. */
+function chFilled(c){if(c.type!=='books'||!['genres','newau'].includes(c.rule))return '';const m=chGroups(c,contrib(c).live);if(!m.size)return '';
+  const first=[...m.entries()].map(([k,is])=>({k,i:[...is].sort((a,b)=>a.date.localeCompare(b.date))[0]})).sort((a,b)=>a.i.date.localeCompare(b.i.date));
+  const name=x=>c.rule==='genres'?genreName(x.k):String(titleById(x.i.titleId)?.author||'').split(/,|;| & | and /)[0].trim();
+  return `<p class="small" style="margin:0 0 8px"><b>${c.rule==='genres'?'My Genres':'My New Authors'}</b> <span class="muted">${first.map(x=>esc(name(x))).join(' · ')}</span></p>`}
 const inWin=(c,d)=>!!d&&d<=today()&&(!c.end||d<=c.end)&&(chPrior(c)||!c.start||d>=c.start);
 const titleOfSession=x=>book(x.bookId)?.titleId;
 /* Drawing a screen asked for each challenge's progress three to five times (Dec 9: 81 and 135 calls for 26
@@ -5961,10 +5989,10 @@ function contrib0(c){
   const has=(arr,k)=>(arr||[]).includes(k);
   if(c.type==='books'||c.type==='list'){
     const fit=b=>b.status==='finished'&&(c.type!=='list'||c.titleIds.includes(b.titleId));
-    S.books.forEach(b=>{if(!fit(b))return;const auto=(c.type==='list'||(c.rule||'all')!=='none')&&inWin(c,b.finished)&&(c.type==='list'||ruleOk(c,b.titleId)),man=has(I.books,b.id);
+    S.books.forEach(b=>{if(!fit(b))return;const auto=(c.type==='list'||(c.rule||'all')!=='none')&&inWin(c,b.finished)&&(c.type==='list'||ruleOk(c,b.titleId)&&(c.rule!=='together'||(b.with||[]).length>0)),man=has(I.books,b.id);
       if(!auto&&!man)return;items.push({kind:'books',key:b.id,auto:auto&&!man,removed:has(X.books,b.id),date:b.finished||'',titleId:b.titleId,label:b.title,sub:`${esc(b.author)}${b.finished?` · Finished ${fmtDateY(b.finished)}`:''}`,amt:1})});
   }else{
-    const sesAuto=x=>(c.rule||'all')!=='none'&&inWin(c,x.date)&&(!isCU(x)||inWin(c,x.from))&&ruleOk(c,titleOfSession(x));
+    const sesAuto=x=>(c.rule||'all')!=='none'&&inWin(c,x.date)&&(!isCU(x)||inWin(c,x.from))&&ruleOk(c,titleOfSession(x))&&(c.rule!=='together'||(x.with||[]).length>0);
     if(c.type==='days'||c.type==='goaldays'){
       const dates={};S.sessions.forEach(x=>{if(x.date>T||isCU(x))return;const a=sesAuto(x),m=has(I.days,x.date);if(a||m){const d=dates[x.date]||(dates[x.date]={auto:false,man:m,books:new Set()});if(a)d.auto=true;d.books.add(book(x.bookId)?.title||'')}});
       Object.entries(dates).forEach(([d,o])=>{if(c.type==='goaldays'&&!goalState(d).met)return;items.push({kind:'days',key:d,auto:o.auto&&!o.man,removed:has(X.days,d),date:d,label:fmtDateY(d),sub:esc([...o.books].filter(Boolean).join(', ')),amt:1})});
@@ -5974,7 +6002,7 @@ function contrib0(c){
   }
   items.sort((a,b)=>b.date.localeCompare(a.date));
   const live=items.filter(i=>!i.removed);
-  const v=c.type==='list'?new Set(live.map(i=>i.titleId)).size:chEvery(c)?everyYears(c,live).size:live.reduce((a,i)=>a+i.amt,0);
+  const v=chSum(c,live);
   return {items,live,removed:items.filter(i=>i.removed),v:Math.round(v),est:Math.round(live.reduce((a,i)=>a+(i.est||0),0))};
 }
 function myVal(c){
@@ -5985,7 +6013,7 @@ const valOf=(c,w)=>w==='me'?myVal(c):(c.sample?.[w]||0);
 const finInC=(c,b)=>b.status==='finished'&&inWin(c,b.finished);
 function myEst(c){if(c.type!=='minutes'||!(c.participants||[]).includes('me'))return 0;return contrib(c).est}
 const fmtV=(c,n)=>c.type==='minutes'?fmtMin(n):Number(n).toLocaleString();
-const unitOf=(c,n)=>c.type==='minutes'?'':chEvery(c)?(n===1?' year':' years'):' '+({books:'book',pages:'page',days:'day',goaldays:'goal day',list:'book'})[c.type]+(n===1?'':'s');
+const unitOf=(c,n)=>c.type==='minutes'?'':chEvery(c)?(n===1?' year':' years'):c.type==='books'&&c.rule==='genres'?(n===1?' genre':' genres'):c.type==='books'&&c.rule==='newau'?(n===1?' author':' authors'):' '+({books:'book',pages:'page',days:'day',goaldays:'goal day',list:'book'})[c.type]+(n===1?'':'s');
 function chProg0(c){
   if(c.mode==='comp'){
     const t=c.start&&c.end?daysBetween(c.start,c.end)+1:30,ranked=(c.participants||[]).map(w=>({w,v:valOf(c,w)})).sort((a,b)=>b.v-a.v);
@@ -6269,7 +6297,7 @@ function chDoneDate(c){
      it was reached (round 4, K4: it used today's date, so a finished goal's date moved every day). */
   const base=c.mode==='coop'?(c.participants||[]).filter(w=>w!=='me').reduce((a,w)=>a+valOf(c,w),0):0;if(c.mode==='coop'&&base>=p.t)return c.start||today();
   const live=[...contrib(c).live].sort((a,b)=>a.date.localeCompare(b.date));let sum=base;const seen=new Set();
-  for(const i of live){if(c.type==='list'){if(seen.has(i.titleId))continue;seen.add(i.titleId);sum++}else if(chEvery(c)){const y=titleById(i.titleId)?.year;if(!y||seen.has(y))continue;seen.add(y);sum++}else sum+=i.amt;if(sum>=p.t)return i.date||today()}
+  for(const i of live){if(c.type==='list'){if(seen.has(i.titleId))continue;seen.add(i.titleId);sum++}else if(chGroupKey(c)){const y=chGroupKey(c)(i);if(!y||seen.has(y))continue;seen.add(y);sum++}else sum+=i.amt;if(sum>=p.t)return i.date||today()}
   return today();
 }
 function battleWins(){return S.battles.filter(b=>b.winner==='me'||(b.cowinners||[]).includes('me')).map(b=>({id:'win_'+b.id,name:`${b.name} Champion`,desc:'Won the Battle of the Books',date:b.event,tier:'trophy',icon:'trophy',hue:'orange'}))}
@@ -6474,13 +6502,18 @@ function ruleText(c){
   if(c.type==='list')return `Books on this list you finish${chPrior(c)?`${c.end?` by ${chDay(c,c.end)}`:''}, including those you finished before ${c.start?chDay(c,c.start):'the challenge started'}`:c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:''}.`;
   const r=c.rule||'all',what={books:'Books you finish',pages:'Pages from your reading sessions',minutes:'Minutes from your reading sessions',days:'Days you read'}[c.type];
   if(r==='none')return 'Only what you add. Nothing is counted automatically.';
-  const filt=r==='author'?` by ${esc(c.ruleVal||'')}`:r==='genre'?` in ${esc(c.ruleVal||'')}`:r==='pub'?` ${pubLabel(c.ruleVal)}`:'';
+  if(r==='genres'&&c.type==='books')return `One book for each genre you finish${c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:''}: more books in a genre you’ve filled don’t add to the count. Plus anything you add.`;
+  if(r==='newau'&&c.type==='books')return `One book for each author you hadn’t finished before${c.start?` ${chDay(c,c.start)}`:''}, finished${c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:''}: a second book by the same author doesn’t add to the count. Plus anything you add.`;
+  const filt=r==='author'?` by ${esc(c.ruleVal||'')}`:r==='genre'?` in ${esc(c.ruleVal||'')}`:r==='pub'?` ${pubLabel(c.ruleVal)}`:r==='together'?(c.type==='books'?' that you marked as read with someone':' read with someone'):'';
   const win=c.start?` from ${chDay(c,c.start)}${c.end?` to ${chDay(c,c.end)}`:''}`:'';
   return `${what}${filt}${win}, plus anything you add.`;
 }
 /* Cover walls (Nov 23): seeing what you've read. Goodreads readers missed the grid of finished covers. */
 function chCovers(c){if(!(c.type==='books'||c.type==='list'))return [];const seen=new Set();
-  return contrib(c).live.filter(i=>i.titleId&&!seen.has(i.titleId)&&seen.add(i.titleId)).sort((a,b)=>(a.date||'').localeCompare(b.date||''))}
+  const all=contrib(c).live.filter(i=>i.titleId&&!seen.has(i.titleId)&&seen.add(i.titleId)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  /* Genre Explorer and New-to-Me Authors: one cover for each genre or author filled, the first book that filled it, so the covers match the count (Dec 20). */
+  if(c.type==='books'&&['genres','newau'].includes(c.rule)){const f=chGroupKey(c),got=new Set();return all.filter(i=>{const k=f(i);return k&&!got.has(k)&&got.add(k)})}
+  return all}
 function chStrip(c){
   if(c.type==='list'){const ids=listOrder(c);if(!ids.length)return '';const done=new Set(chCovers(c).map(i=>i.titleId)),rd=id=>S.books.some(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),ord=[...ids.filter(id=>done.has(id)),...ids.filter(id=>!done.has(id)&&rd(id)),...ids.filter(id=>!done.has(id)&&!rd(id))];   // a list shows its books from the start: finished in color, the rest faded (Nov 24)
     return `<div class="cw-strip" aria-label="${done.size} of ${ids.length} finished">${ord.slice(0,5).map(id=>`<span class="${done.has(id)||S.books.some(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused'))?'':'cw-faded'}">${libCover(titleById(id)||{title:'Book'},34)}</span>`).join('')}${ids.length>5?`<span class="cw-more">+${ids.length-5} more</span>`:''}</div>`}
@@ -6634,7 +6667,7 @@ function contribSection(c){
   const C=contrib(c),open=chStatus(c,chProg(c)).k!=='ended',shown=cv.all?C.live:C.live.slice(0,8);
   const row=i=>`<div class="b-row">${i.kind==='books'?openCover(i.titleId,titleById(i.titleId)||{title:i.label,author:'',c:0}):`<span class="chc-ic sm">${ic(i.kind==='days'?'cal':'book')}</span>`}<div class="cp-main"><div class="small">${i.kind==='books'?openInline(i.titleId,i.label):`<b>${esc(i.label)}</b>`} <span class="cb-tag ${i.auto?'':'man'}">${i.auto?'Automatic':'Added'}</span></div><div class="xs muted">${i.sub}</div></div><button class="link-btn sm" data-act="cbRemove" data-k="${i.kind}" data-id="${i.key}" data-auto="${i.auto}">Remove</button></div>`;
   const wallUp=!!chWall(c);
-  return `${chWall(c)}${wallUp?`<div class="chc-row" style="margin-top:14px"><h3 class="sec-h" style="margin:0">What Counts</h3>${open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:''}</div>`:`<h3 class="sec-h" style="margin-top:14px">What Counts</h3>`}<p class="xs muted" style="margin:0 0 8px">${ruleText(c)} Adding or removing something here never changes your reading history.</p>${pubNeed(c)}
+  return `${chWall(c)}${wallUp?`<div class="chc-row" style="margin-top:14px"><h3 class="sec-h" style="margin:0">What Counts</h3>${open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:''}</div>`:`<h3 class="sec-h" style="margin-top:14px">What Counts</h3>`}<p class="xs muted" style="margin:0 0 8px">${ruleText(c)} Adding or removing something here never changes your reading history.</p>${chFilled(c)}${pubNeed(c)}${genreNeed(c)}
   ${(()=>{const n=`${C.live.length} ${KIND_L[c.type==='list'||c.type==='books'?'books':c.type==='days'?'days':'sessions']}`,add=open?`<button class="btn btn-ghost sm" data-act="cbAdd">${ic('plus')}Add Progress</button>`:'';
     const rows=`${C.live.length?shown.map(row).join(''):`<p class="small muted">Nothing counted yet.</p>`}
   ${C.live.length>8?`<button class="link-btn sm" data-act="cbAll">${cv.all?'Show Fewer':`Show All ${C.live.length}`}</button>`:''}
@@ -6791,10 +6824,10 @@ function renderChForm(){
     ${cfEvery()?`<p class="xs muted" style="margin:0" id="cfEveryNote">${cfEveryNote()}</p>`:''}
     ${cf.mode!=='comp'&&cf.type!=='list'&&!cfEvery()?`<label class="f">Goal (${unit})<input class="inp" id="cfTarget" inputmode="numeric" value="${esc(cf.target)}" aria-describedby="cfTargetNote"><span class="xs cf-warn" id="cfTargetNote" aria-live="polite">${cfTargetNote()}</span></label>`:''}
     ${listPick}
-    ${cf.mode!=='comp'&&cf.type!=='list'?`<div class="f"><label class="fl" for="cfRule" style="margin:0">Count Automatically</label><select class="inp" id="cfRule" data-cfrule>${[['all',{books:'All books I finish',pages:'Pages from all my reading',minutes:'Minutes from all my reading',days:'Every day I read',goaldays:'Every day I meet my daily goal'}[cf.type]],...(cf.type==='goaldays'?[]:[['author','Only books by an author'],['genre','Only books in a genre']]),...(cf.type==='books'?[['pub','Only books first published in…']]:[]),['none','Nothing. I’ll add progress myself.']].map(([v,l])=>`<option value="${v}" ${cf.rule===v?'selected':''}>${l}</option>`).join('')}</select>
+    ${cf.mode!=='comp'&&cf.type!=='list'?`<div class="f"><label class="fl" for="cfRule" style="margin:0">Count Automatically</label><select class="inp" id="cfRule" data-cfrule>${[['all',{books:'All books I finish',pages:'Pages from all my reading',minutes:'Minutes from all my reading',days:'Every day I read',goaldays:'Every day I meet my daily goal'}[cf.type]],...(cf.type==='goaldays'?[]:[['author','Only books by an author'],['genre','Only books in a genre']]),...(cf.type==='books'?[['pub','Only books first published in…'],['genres','One book per genre (Genre Explorer)'],['newau','Only authors new to me, one book each']]:[]),...(cf.type!=='goaldays'&&!S.settings.solo?[['together','Only reading with someone']]:[]),['none','Nothing. I’ll add progress myself.']].map(([v,l])=>`<option value="${v}" ${cf.rule===v?'selected':''}>${l}</option>`).join('')}</select>
       ${cf.rule==='pub'&&cf.type==='books'?(()=>{const [a,b]=pubRange(cf.ruleVal),has=!!String(cf.ruleVal||'').match(/^\d/);return `<div class="f2"><label class="f"><span>From Year</span><input class="inp" id="cfPubFrom" inputmode="numeric" maxlength="4" placeholder="2008" value="${has?a:''}"></label><label class="f"><span>To Year <span class="sub">(optional)</span></span><input class="inp" id="cfPubTo" inputmode="numeric" maxlength="4" placeholder="Same year" value="${has&&b!==a?b:''}"></label></div>`})():''}
       ${cf.rule==='author'?`<input class="inp" id="cfRuleVal" placeholder="Author name, for example Stephen King" value="${esc(cf.ruleVal)}" autocomplete="off" aria-label="Author">`:cf.rule==='genre'?`<select class="inp" id="cfRuleVal" aria-label="Genre"><option value="">Choose a Genre</option>${[...new Set(S.titles.map(t=>t.genre).filter(Boolean))].sort().map(g=>`<option ${cf.ruleVal===g?'selected':''}>${esc(g)}</option>`).join('')}</select>`:''}
-      <span class="xs muted">${cf.type==='goaldays'&&cf.rule!=='none'?'A goal day is a day you reach your daily reading goal (Edit Goal on the Dashboard). ':''}${cf.rule==='none'?'Good for things only you know, like books by women or reading on vacation. Use Add Progress on the challenge to choose them.':cf.rule==='pub'?'Uses each book’s first-published year (from Open Library, your import, or Edit Book). Books without a year are listed on the challenge so you can add it.':'You can still add or remove individual items later with Add Progress.'}</span></div>`:''}
+      <span class="xs muted">${cf.type==='goaldays'&&cf.rule!=='none'?'A goal day is a day you reach your daily reading goal (Edit Goal on the Dashboard). ':''}${cf.rule==='none'?'Good for things only you know, like books by women or reading on vacation. Use Add Progress on the challenge to choose them.':cf.rule==='pub'?'Uses each book’s first-published year (from Open Library, your import, or Edit Book). Books without a year are listed on the challenge so you can add it.':cf.rule==='genres'?'Each genre counts once, Fiction, Nonfiction, Children’s and Young Adult included. Books without a genre are listed on the challenge so you can add one.':cf.rule==='newau'?'An author counts once, if you hadn’t finished a book by them before the start date. Books you finished on a date you don’t know count as read; books you set aside don’t.':cf.rule==='together'?(cf.type==='books'?'Counts books whose reading says who you read it with (Edit Reading → Read Together).':'Counts reading sessions you marked as read with someone.'):'You can still add or remove individual items later with Add Progress.'}</span></div>`:''}
     ${cf.mode!=='comp'&&cf.type==='list'?`<label class="chk"><input type="checkbox" id="cfPrior" ${cf.countPrior?'checked':''}> Also count books finished before the start date</label>`:''}
     ${cf.mode!=='personal'&&!cf.id?`<div class="f"><span class="fl" style="margin:0">Who Can Join</span><div class="vseg addb-tabs" role="group" aria-label="Who can join">${[['all',`Anyone in ${esc(GN())}`],['invite','Only People I Invite']].map(([k,l])=>`<button aria-pressed="${cf.who===k}" data-act="cfWho" data-v="${k}">${l}</button>`).join('')}</div>
       ${cf.who==='invite'?`<div class="chips">${Object.entries(S.members).map(([k,m])=>`<label class="chk"><input type="checkbox" name="cfInv" value="${k}" ${cf.invite.includes(k)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div><span class="xs muted">Only the people you invite see this challenge. Each gets a notification and can accept or decline.</span>`:`<span class="xs muted">Everyone in the group gets a notification and can join.</span>`}</div>`:''}
@@ -6846,6 +6879,9 @@ const TPL=[
   {k:'age',n:'Read My Age in Books',mode:'personal',type:'books',g:'This Year',hint:'One book for each year of your age.',when:'age',name:()=>'Read My Age in Books'},   // part 3 (Dec 17)
   {k:'pubyou',n:'A Book Published the Year You…',mode:'personal',type:'books',g:'Published In',hint:'A year that matters to you.',when:'year',target:1,rule:'pub',ask:'one',name:()=>'A Book Published the Year I…'},
   {k:'every',n:'Every Year Challenge',mode:'personal',type:'books',g:'Published In',hint:'A book from every year since then.',when:'year',rule:'pub',ask:'every',name:()=>'A Book From Every Year Since I…'},
+  {k:'genres',n:'Genre Explorer',mode:'personal',type:'books',g:'This Year',hint:'One book in each of five genres.',when:'year',target:5,rule:'genres',name:y=>`Genre Explorer ${y}`},   // Dec 20 (Phase 5 → Need a new counting rule)
+  {k:'newau',n:'New-to-Me Authors',mode:'personal',type:'books',g:'This Year',hint:'Authors you haven’t read before.',when:'year',target:10,rule:'newau',name:y=>`New Authors in ${y}`},
+  {k:'together',n:'Read Together',mode:'personal',type:'books',g:'This Year',hint:'Books you read with someone.',when:'year',target:12,rule:'together',group:true,name:y=>`Read Together in ${y}`},
   {k:'pub2',n:'Two Books Published This Year',mode:'personal',type:'books',g:'Published In',hint:'Count two books first published this year.',when:'year',target:2,rule:'pub',name:y=>`Two Books Published in ${y}`},
   {k:'fam100',n:'Family 100 Books',mode:'coop',type:'books',g:'This Year',hint:'Every finished book adds to one total.',when:'year',target:100,name:y=>`Family 100 Books in ${y}`},
   {k:'famtime',n:'Family Reading Time',mode:'coop',type:'minutes',g:'This Month',hint:'Read 50 hours together.',when:'month',target:50,name:m=>`Family Reading Time in ${m}`},
@@ -6879,7 +6915,7 @@ const tplName=t=>t.k==='tbr'?`To Be Read (TBR) ${cfTpl.pick==='tbr'&&cfTpl.y?cfT
    with a series free; Read What You Own only with books to pick. With everything in use, the timely ones stay, saying You have one. */
 function tplFeatured(mode,items){if(mode!=='personal')return items;const n=tplNow();
   const lead=(n.m===12&&n.d>=20)||n.m===1?['books','tbr']:n.m>=11?['holiday','books']:n.m===5||n.m===6?['summer','everyday']:['books','everyday'];
-  const next=['tbr','books','everyday','goal20','hours','pages','own','series','age','pubyou','every','pub2',...(n.m>=4&&n.m<=8?['summer']:[]),...(n.m>=11||n.m===1?['holiday']:[])];
+  const next=['tbr','books','everyday','goal20','hours','pages','own','series','age','genres','newau',...(S.settings.solo?[]:['together']),'pubyou','every','pub2',...(n.m>=4&&n.m<=8?['summer']:[]),...(n.m>=11||n.m===1?['holiday']:[])];
   const free=k=>{const t=TPL_BY[k];if(!t||tplHave(t,tplDefYear(t)))return false;if(k==='series')return serChoices().some(x=>!serHave(x.sn,x));if(k==='own')return ownChoices().length>0;return true};
   const pick=[...new Set([...lead,...next])].filter(free).slice(0,2);
   for(const k of lead)if(pick.length<2&&!pick.includes(k))pick.push(k);
@@ -6941,7 +6977,7 @@ function tplHaveBox(){const h=cfTpl.have,t=TPL_BY[h.k],c=S.challenges.find(x=>x.
   const late=n.m===12||tplDefYear(t)>n.y,   /* round 4, J6: Read What You Own moves to next year in November, like TBR */other=t.when==='year'&&late?[n.y+1,n.y].find(y=>y!==h.y&&!tplHave(t,y)):undefined,   /* reader trial G1: having 2027 hid 2026 */
     back=cfTpl.back&&!(other!==undefined&&cfTpl.back.tpl.y===other);   /* round 4, I6 and J2: a duplicate you switched to leaves your draft one tap away */
   return `<div class="tpl-have" role="status"><span><b>${t.mode==='personal'?'You already have this challenge':`${esc(GN())} already has this challenge`}</b><span class="xs muted">${esc(c.name)}</span></span><span class="tpl-have-b"><button type="button" class="btn btn-ghost sm" data-act="tplView" data-id="${c.id}">View Challenge</button>${back?`<button type="button" class="btn btn-ghost sm" data-act="tplBack">Back to My Draft</button>`:''}${other!==undefined?`<button type="button" class="btn btn-ghost sm" data-act="tplNext" data-y="${other}">${other===n.y+1?'Set Up Next Year':'Set Up This Year'}</button>`:''}<button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>`}
-function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode);if(!items.length)return '';
+function tplPanel(){const items=TPL.filter(t=>t.mode===cf.mode&&!(t.group&&S.settings.solo));   /* Read Together only for readers in a group */if(!items.length)return '';
   const t=cfTpl.pick&&!cfTpl.browse?TPL_BY[cfTpl.pick]:null;
   if(t)return `<section class="tpl-sec" aria-label="Template"><div class="tpl-sel"><span><span class="xs muted">Starting From</span><b>${esc(tplName(t))}</b></span><span class="tpl-sel-b"><button type="button" class="link-btn sm" data-act="tplMore">Change Template</button><button type="button" class="link-btn sm" data-act="tplBlank">Start Blank</button></span></div>${tplExtras(t)}</section>`;
   const top=tplFeatured(cf.mode,items),more=items.length>top.length,all=cfTpl.browse&&more,groups=[...new Set(items.map(x=>x.g))];
@@ -8246,6 +8282,10 @@ render();window.scrollTo(0,0);break;
     case 'pubYearSave':{const id=a.dataset.id,t=titleById(id),i=document.querySelector(`[data-pubyear="${id}"]`),y=+(i?.value||0),cy=new Date().getFullYear(),er=document.getElementById('pubErr');
       if(!t||!Number.isInteger(y)||y<1||y>cy+1){if(er)er.textContent=`Enter the year ${t?t.title:'it'} was first published, as a number up to ${cy+1}.`;i?.focus();break}
       const snap=snapshot();t.year=y;if(canEditTitle(t)){if(window.RR_TITLE_SAVED)RR_TITLE_SAVED(t)}else if(window.RR_FILL_TITLE)RR_FILL_TITLE(t,{year:y});save();renderCh();toast(`Saved ${t.title} as first published in ${y}.`,restoreTo(snap));break}   /* round 5, L5: Undo */
+    case 'gnNeedSave':{const id=a.dataset.id,t=titleById(id),s=document.querySelector(`[data-gnneed="${id}"]`),g=s?.value||'',er=document.getElementById('gnNeedErr');
+      if(!t||!g){if(er)er.textContent=`Choose a genre for ${t?t.title:'the book'}.`;s?.focus();break}if(genreConflict(t.type,g)){if(er)er.textContent=`${g} doesn’t fit a book set as ${t.type}. Change it in Edit Book.`;break}
+      const snap=snapshot(),fill={genre:genreValue(g)},k=genreClass(fill.genre);if(!t.type&&(k==='fiction'||k==='nonfiction'))fill.type=k;Object.assign(t,fill);delete t.genreSug;
+      if(canEditTitle(t)){if(window.RR_TITLE_SAVED)RR_TITLE_SAVED(t)}else if(window.RR_FILL_TITLE)RR_FILL_TITLE(t,fill);save();renderCh();toast(`Saved ${t.title} as ${fill.genre}.`,restoreTo(snap));break}
     case 'pubLookup':{const c=S.challenges.find(x=>x.id===cv.id);if(!c)break;const ids=[...new Set(S.books.filter(b=>b.status==='finished'&&b.finished&&inWin(c,b.finished)).map(b=>b.titleId))].filter(id=>titleById(id)&&!titleById(id).year);
       a.disabled=true;a.textContent='Looking Up…';ids.forEach(id=>{const t=titleById(id);if(t)delete yearAsk[t.id]});yearsWant(ids).then(()=>{if(chDlg.open)renderCh();const left=ids.filter(id=>!titleById(id)?.year).length;toast(left?`Found ${ids.length-left} of ${ids.length}. Add the rest by hand.`:`Found all ${ids.length}.`)});break}
     case 'cbAll':cv.all=!cv.all;renderCh();break;
