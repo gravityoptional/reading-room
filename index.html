@@ -688,7 +688,7 @@ button.cal-d{border:0;font:inherit;color:inherit;cursor:pointer;position:relativ
 .gt-msg{color:var(--red-ink)}.gt-msg:empty{display:none}.gt-bad .gt-combo .inp{border-color:var(--red,#B42318)}
 /* Placeholder text (examples and prompts inside boxes) is quieter than what people type: italic, 14 px, secondary color. */
 .inp::placeholder,input.search::placeholder,.search input::placeholder{font-style:italic;font-size:14px;color:var(--text-2);opacity:1}
-.min-hint{margin:-2px 0 -10px;line-height:1.2}.min-hint:empty{display:none}.f3:has(.min-hint){align-items:start}.cf-warn{color:var(--warn,#9a5b00)}.cf-warn:empty{display:none}.log-ask{border:1px solid var(--border);background:var(--surface-2,var(--surface));border-radius:12px;padding:10px 12px;display:grid;gap:8px}.log-ask p{margin:0}.log-ask-b{display:flex;flex-wrap:wrap;gap:8px}.cu-dates{margin-bottom:6px}.timer-actions{align-items:flex-start}.timer-actions>.btn,.hero2-acts .timer-actions>.btn{flex:0 0 auto}.timer-redo .link-btn{white-space:nowrap}.ta-main{flex:1;min-width:0;display:grid;gap:4px}.ta-main .btn-primary{width:100%}.timer-redo{display:flex;gap:6px;align-items:center;justify-content:center}
+.min-hint{margin:-2px 0 -10px;line-height:1.2}.min-hint:empty{display:none}.f3:has(.min-hint){align-items:start}.cf-warn{color:var(--warn,#9a5b00)}.cf-warn .link-btn{padding:4px 0}.cf-rr .link-btn{margin-left:8px}.cf-warn .cf-note{color:var(--text);display:grid;gap:2px}.cf-warn:empty{display:none}.log-ask{border:1px solid var(--border);background:var(--surface-2,var(--surface));border-radius:12px;padding:10px 12px;display:grid;gap:8px}.log-ask p{margin:0}.log-ask-b{display:flex;flex-wrap:wrap;gap:8px}.cu-dates{margin-bottom:6px}.timer-actions{align-items:flex-start}.timer-actions>.btn,.hero2-acts .timer-actions>.btn{flex:0 0 auto}.timer-redo .link-btn{white-space:nowrap}.ta-main{flex:1;min-width:0;display:grid;gap:4px}.ta-main .btn-primary{width:100%}.timer-redo{display:flex;gap:6px;align-items:center;justify-content:center}
 .timer-pill{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px rgba(15,23,42,.18);font-variant-numeric:tabular-nums;font-weight:600}
 .timer-pill .tp-t{font-weight:400;color:var(--text-2);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer-pill .btn{padding:6px 12px;border-radius:999px}
@@ -6780,7 +6780,7 @@ function seriesOrder(ids){if((ids||[]).length<2)return null;const ts=ids.map(tit
   const k=t=>String(t.series).trim().toLowerCase();if(ts.some(t=>k(t)!==k(ts[0])))return null;
   return ids.map((id,i)=>({id,i,n:ts[i].seriesNo})).sort((a,b)=>(a.n==null)-(b.n==null)||(a.n??0)-(b.n??0)||a.i-b.i).map(x=>x.id)}
 function listOrder(c){const ids=c.titleIds||[];return c.ordered?ids:(seriesOrder(ids)||ids)}
-function listMissR(c,id){const m=c.mode!=='comp'&&(c.mode==='personal'||(c.participants||[]).includes('me'))&&listMissB(c,id);return m&&!m.reread?`<button class="btn btn-ghost sm" data-act="chCount" data-k="books" data-id="${m.r.id}">${ic('plus')}Count It</button>`:''}
+function listMissR(c,id){const m=c.mode!=='comp'&&(c.mode==='personal'||(c.participants||[]).includes('me'))&&listMissB(c,id);return m&&!m.reread?`${!m.removed&&c.start&&m.r.finished&&m.r.finished<c.start&&(!c.end||c.end>=today())?`<button class="btn btn-ghost sm" data-act="chReread" data-id="${id}">${ic('play')}Read It Again</button>`:''}<button class="btn btn-ghost sm" data-act="chCount" data-k="books" data-id="${m.r.id}">${ic('plus')}Count It</button>`:''}
 function bookAct(id){const r=myReading(id);
   if(r&&(r.status==='reading'||r.status==='paused'))return `<button class="btn btn-primary sm" data-act="bdLog" data-id="${r.id}">${ic('book')}Log Reading</button>`;
   if(r&&r.status==='finished')return `<span class="st st-finished">${ic('check')}Finished</span>`;
@@ -6915,9 +6915,26 @@ document.addEventListener('input',e=>{if(chMode!=='form'||!['cfStart','cfEnd','c
   if(e.target.id==='cfTarget'){const v=e.target.value.trim();document.querySelectorAll('[data-act=tplTarget]').forEach(b=>b.setAttribute('aria-pressed',String(v!==''&&+v===+b.dataset.v)))}});   /* reader trial F1: 24 stayed picked while 19 was typed */
 /* A start date after books on the list were finished: they won't count unless "Also count books finished before the start date" is on. */
 function cfWarn(){if(cf.mode==='comp'||!cf.start||(cf.type==='list'&&cf.countPrior)||!['list','books'].includes(cf.type))return '';
-  const inc=(cf.id&&S.challenges.find(x=>x.id===cf.id)?.inc?.books)||[],early=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished<cf.start&&!inc.includes(b.id)&&(cf.type!=='list'||cf.titleIds.includes(b.titleId))&&!rereadOn(b.titleId)).filter((b,i,a)=>a.findIndex(x=>x.titleId===b.titleId)===i);   /* a book lined up to read again counts when the reread is finished; one line per book, however often it was read */
-  if(cf.type==='list'&&early.length)return `${early.length===1?`You finished ${esc(early[0].title)} before ${fmtDateY(cf.start)}, so it won’t count`:`You finished ${early.length} books on this list before ${fmtDateY(cf.start)}, so they won’t count`}. Change the start date, or turn on “Also count books finished before the start date.”`;
+  const inc=(cf.id&&S.challenges.find(x=>x.id===cf.id)?.inc?.books)||[],before=S.books.filter(b=>b.status==='finished'&&b.finished&&b.finished<cf.start&&!inc.includes(b.id)&&(cf.type!=='list'||cf.titleIds.includes(b.titleId))).sort((x,y)=>y.finished.localeCompare(x.finished)).filter((b,i,a)=>a.findIndex(x=>x.titleId===b.titleId)===i).sort((x,y)=>cf.titleIds.indexOf(x.titleId)-cf.titleIds.indexOf(y.titleId));   /* one line per book, however often it was read, with its latest read, in list order */
+  const early=before.filter(b=>!rereadOn(b.titleId)),again=before.filter(b=>rereadOn(b.titleId));   /* a book lined up to read again counts when the reread is finished */
+  /* Notices inform and invite, never block (James, Dec 20): the note says what we noticed and offers the reread in place;
+     it isn't a warning and never stops Create. */
+  if(cf.type==='list'&&before.length){const when=b=>b.finished.slice(0,4)===cf.start.slice(0,4)?`on ${fmtDate(b.finished)}`:`in ${b.finished.slice(0,4)}`,
+      btn=b=>`<button type="button" class="link-btn sm" data-act="cfReread" data-id="${b.titleId}">Read It Again</button>`,
+      prior='or turn on “Also count books finished before the start date.”';
+    return `<div class="cf-note">${early.length===1?`<div>You read ${esc(early[0].title)} ${when(early[0])}. ${btn(early[0])} to count a reread in this challenge, ${prior}</div>`
+      :early.length?`<div>You’ve read ${early.length} books on this list before:</div>${early.map(b=>`<div class="cf-rr">${esc(b.title)} <span class="muted">(${when(b).replace(/^(on|in) /,'')})</span>${btn(b)}</div>`).join('')}<div><button type="button" class="link-btn sm" data-act="cfReread" data-id="${early.map(b=>b.titleId).join(',')}">Read All Again</button> to count rereads in this challenge, ${prior}</div>`:''}`
+      +again.map(b=>`<div class="muted">${esc(b.title)} · counts when you finish this reread.</div>`).join('')+'</div>'}
   if(cf.start>today())return `This starts ${fmtDateY(cf.start)}. Books you finish before then won’t count.`;return ''}
+/* Read It Again (James, Dec 20: "Yes"): a list book finished before the start date can be lined up to read again from the
+   Create or Edit form's note, or from the challenge window: a To Read read-through, as Read Again → To Read makes, with Undo.
+   Nothing is added until it's pressed. */
+function raRedraw(){if(!chDlg.open)return;if(chMode==='form'){const w=document.getElementById('cfWarn');if(w)w.innerHTML=cfWarn()}else if(chMode==='ch')renderCh()}
+function readItAgain(ids){const snap=snapshot(),done=[];
+  ids.forEach(id=>{const t=titleById(id);if(!t||!S.books.some(b=>b.titleId===id&&b.status==='finished')||S.books.some(b=>b.titleId===id&&['want','reading','paused'].includes(b.status)))return;
+    S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});done.push(t)});
+  if(!done.length)return;save();raRedraw();const u=restoreTo(snap);
+  toast(done.length===1?`Added ${done[0].title} to your To Read list to read again.`:`Added ${done.length} books to your To Read list to read again.`,()=>{const ok=u();raRedraw();return ok})}
 document.addEventListener('input',e=>{if(chMode==='form'&&['cfStart','cfPrior','cfEnd'].includes(e.target.id)){captureCf();const w=document.getElementById('cfWarn');if(w)w.innerHTML=cfWarn()}});
 /* ---------- Premade challenges: Start From a Template (part 1, Dec 15; Requirements → Phase 5 → Premade challenges) ----------
    A template fills in the Create form (name, type, dates, goal); everything stays editable before saving. Yearly templates
@@ -8347,6 +8364,8 @@ render();window.scrollTo(0,0);break;
       a.disabled=true;a.textContent='Looking Up…';ids.forEach(id=>{const t=titleById(id);if(t)delete yearAsk[t.id]});yearsWant(ids).then(()=>{if(chDlg.open)renderCh();const left=ids.filter(id=>!titleById(id)?.year).length;toast(left?`Found ${ids.length-left} of ${ids.length}. Add the rest by hand.`:`Found all ${ids.length}.`)});break}
     case 'cbAll':cv.all=!cv.all;renderCh();break;
     case 'chYr':{const y=+a.dataset.y,sc=chDlg.scrollTop;cv.yr=cv.yr===y?null:y;renderCh();chDlg.scrollTop=sc;chDlg.querySelector(`[data-act=chYr][data-y="${y}"]`)?.focus({preventScroll:true});break}
+    case 'cfReread':{captureCf();readItAgain(a.dataset.id.split(','));break}
+    case 'chReread':{readItAgain([a.dataset.id]);break}
     case 'chCount':{const c=S.challenges.find(x=>x.id===cv.id),k=a.dataset.k,id=a.dataset.id;if(!c)break;c.inc=c.inc||{};c.exc=c.exc||{};c.exc[k]=(c.exc[k]||[]).filter(x=>x!==id);
       if(!contrib(c).live.some(i=>i.key===id))c.inc[k]=[...new Set([...(c.inc[k]||[]),id])];save();openCh(c.id);render();toast('Counted.',null,chProg(c).label);break}
     case 'cbInc':{const c=S.challenges.find(x=>x.id===cv.id),k=a.dataset.k,id=a.dataset.id;c.inc=c.inc||{};c.exc=c.exc||{};c.exc[k]=(c.exc[k]||[]).filter(x=>x!==id);
