@@ -5073,6 +5073,7 @@ function renderBD0(){
   else if(r&&r.status==='dnf')prim=`<button class="btn btn-primary" data-act="pickup" data-book="${r.id}">${ic('play')}Pick Up Again</button>`;
   else prim=`<button class="btn btn-primary" data-act="toggleWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`;
   if(!S.settings.solo)prim+=`<button class="btn btn-ghost" data-act="bdRec" aria-expanded="${bd.rec}">${ic('send')}Recommend</button>`;
+  if(mbStatus(t)){const n=mshOf(t.id).length;prim+=`<button class="btn btn-ghost${n?' on':''}" data-act="mshBook" data-id="${t.id}" aria-haspopup="dialog"${n?` title="${esc(mshNames(mshOf(t.id).map(s=>s.name)))}"`:''}>${ic(n?'check':'shelf')}${n?`On ${n} Shel${n===1?'f':'ves'}`:'Add to Shelf'}</button>`}   /* My Shelves on the main part of the window (James, Dec 21: "I think the obvious place is on the main part of the book window.") */
   if(canEditTitle(t)||inMyBooks(t.id))prim+=`<button class="btn btn-ghost" data-act="teOpen" data-id="${t.id}">${ic('pencil')}Edit Book</button>`;
   const tabs=[['about','About'],['copies',bd.tab==='copies'?`Copies (${cs.length})`:'Copies'],['mine','My Reading'],['activity','Activity'],['notes','Notes']].filter(x=>!(S.settings.solo&&x[0]==='activity'));
   let body='';
@@ -5110,7 +5111,6 @@ function renderBD0(){
       ${r.status==='finished'?`<div class="rate"><span class="small">Your Rating <span class="muted">(${rateWho()})</span></span><span class="rate-r">${starsFor(r)}${favBtn(r.titleId)}</span></div>`
         :r.status==='dnf'?`<div class="rate dnf-why"><span class="small">${r.dnfWhy||r.dnfNote?`Why you stopped: <b>${esc(dnfWhyL(r.dnfWhy)||'')}</b>${r.dnfNote?` “${linky(r.dnfNote)}”`:''}`:'<span class="muted">No reason given for stopping.</span>'}</span><button class="link-btn sm" data-act="dnfEdit" data-book="${r.id}">${r.dnfWhy||r.dnfNote?'Change':'Add a Reason'}</button></div>`:''}`;
     }
-    if(mbStatus(t))body+=mshLine(mshOf(t.id).map(s=>s.name),'mshBook',t.id);
   }else if(bd.tab==='activity'){
     const items=S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
     body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
