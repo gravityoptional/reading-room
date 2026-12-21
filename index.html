@@ -1049,6 +1049,12 @@ main section.card .card-h .ico{display:none}
 .nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
 .imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
 .ser-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 8px}
+.msh-btn.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}.msh-btn-l{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msh-btn svg.i:last-child{width:14px;height:14px}
+@media (max-width:720px){.lib-tools:has(.msh-btn)>[data-act=libFilters],.lib-tools .msh-btn{flex:1 1 calc(50% - 5px);min-width:0}.lib-tools .msh-btn-l{max-width:none;min-width:0}.lib-tools:has(.msh-btn) .sortl{flex:1 1 auto}.lib-tools:has(.msh-btn) .sortl select{flex:1 1 auto;width:0;min-width:120px}}
+.msh-opts{display:grid;gap:8px}.msh-opts .bk-opt{min-height:44px}.msh-n{min-width:0;overflow-wrap:anywhere}.msh-c{display:inline-flex;align-items:center;gap:6px;flex:none}
+.msh-list{display:grid}.msh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-top:1px solid var(--border)}.msh-row:first-child{border-top:0}
+.msh-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.msh-man{display:grid}.msh-mrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:6px 0;border-top:1px solid var(--border)}.msh-mrow:first-child{border-top:0}.msh-mt{display:grid;min-width:0}.msh-macts{display:inline-flex;align-items:center;gap:2px}.msh-macts .icon-btn{width:44px;height:44px}.msh-macts .icon-btn[disabled]{opacity:.35;cursor:default}.msh-macts .icon-btn[disabled]:hover{background:none;color:inherit}
 .lib-sel-hint{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.bk-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bk-opt{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.bk-opt:hover{border-color:var(--primary)}.bk-opt[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-light);font-weight:600}.bk-opt svg.i{width:16px;height:16px;color:var(--primary);flex:none}.bk-prev{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface-alt)}
 .sel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding-bottom:80px}
 .selc{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
@@ -3094,6 +3100,7 @@ function baseList(){
 function libTitles(){
   let list=baseList();
   if(lib.tab==='mybooks'&&lib.only)list=list.filter(t=>lib.only.has(t.id));   // Review These Books: just this import's books
+  if(lib.tab==='mybooks'&&lib.shelf){const s=mshCur();if(!s)lib.shelf=null;else list=list.filter(t=>s.ids.includes(t.id))}   /* My Shelves: one shelf, with the chips, search and filters */
   if(lib.tab==='mybooks'&&lib.mb!=='all')list=list.filter(t=>lib.mb==='fav'?isFav(t.id):lib.mb==='own'?copiesOf(t.id).some(c=>c.owner==='me'):lib.mb==='owned'?ownNotStarted(t):lib.mb==='finished'?everFinished(t):mbStatus(t)===lib.mb);   // Owned: every book I own a copy of, whatever its status
   const q=lib.q.trim().toLowerCase(),f=lib.f;
   list=list.filter(t=>{
@@ -3376,6 +3383,7 @@ function shareNudge(){if(S.settings.solo||S.settings.shareNudgeOff||Date.now()-(
   return `<div class="sh-nudge" role="region" aria-label="Share your books"><div class="t"><b>Your ${n} book${n===1?' is':'s are'} private</b><span>Share a few so your family has something to browse and borrow. You choose which.</span></div><div class="a"><button class="btn btn-primary" data-act="shareStart">Choose Books to Share</button><button class="btn btn-ghost" data-act="shNudge" data-v="later">Not Now</button><button class="link-btn sm" data-act="shNudge" data-v="off">Don’t Show Again</button></div></div>`}
 function libEmpty(){
   if(lib.q.trim()||nFilters())return `<div class="empty">${ic('search')}<h3>No Books Found</h3><p>Try a different search or clear your filters.</p><button class="btn btn-ghost" data-act="libClear">Clear Filters</button></div>`;
+  if(lib.tab==='mybooks'&&mshCur())return `<div class="empty">${ic('shelf')}<h3>${lib.mb==='all'?`Nothing on ${esc(mshCur().name)} Yet`:'No Books Here Yet'}</h3><p>${lib.mb==='all'?'Put a book on this shelf from My Reading in its details, or tick books with Select and choose Add to Shelf.':`None of the books on ${esc(mshCur().name)} have this status.`}</p><button class="btn btn-ghost" data-act="mshUse" data-v="">All Shelves</button></div>`;
   if(lib.tab==='mybooks'&&lib.mb!=='all')return `<div class="empty">${ic('book')}<h3>No Books Here Yet</h3><p>Books with this status will show up here.</p></div>`;
   if(lib.tab==='family'&&!S.settings.solo&&S.copies.some(c=>c.owner==='me'))return `<div class="empty">${ic('library')}<h3>The ${esc(GN())} Library Is Empty</h3><p>When people share books they own, they show up here for everyone to browse and borrow.</p><button class="btn btn-ghost" data-act="shareStart">Share Books I Own</button></div>`;
   const E={family:['library','Your Library Is Empty','Add your first book to get started. Search for it, add it yourself, or import a list.'],
@@ -3528,6 +3536,7 @@ function shelfView(list,given){
   let sets;
   if(given)sets=given;
   else if(PER[g])sets=periodGroups(list,g).map(([k,ts])=>[perLabel(g,k),ts]);
+  else if(g==='shelves'&&lib.tab==='mybooks')sets=mshGroups(list);
   else{
     const rng=k=>{const c=(k[0]||'#').toUpperCase();return c<='C'?'A–C':c<='F'?'D–F':c<='I'?'G–I':c<='L'?'J–L':c<='O'?'M–O':c<='R'?'P–R':c<='U'?'S–U':'V–Z'};
     list.forEach(t=>{const k=g==='status'?mbStatus(t):g==='genre'?(t.genre||'Other'):g==='author'?rng(lastName(t.author)):rng(sortKey(t.title));(groups[k]=groups[k]||[]).push(t)});
@@ -3536,6 +3545,88 @@ function shelfView(list,given){
   const jump=sets.length>2?`<div class="jump" role="group" aria-label="Jump to a section of the shelf">${sets.map(([l],i)=>`<button class="tab sm" data-act="jumpShelf" data-v="sh${i}">${esc(l)}</button>`).join('')}</div>`:'';
   return jump+`<div class="board">${sets.map(([l,ts],i)=>plate('sh'+i,l,ts.length)+shelfItems(ts)).join('')}</div>`;
 }
+/* ---------- My Shelves (James, Dec 21: "Build it on Beta", from ChatGPT's mockup, its function in the site's own look).
+   Shelves the reader names and fills; a book can be on several; private to the reader. One My Shelves button beside
+   Filters picks a shelf (it narrows My Books together with the status chips, search and filters); My Reading and Add a
+   Book have one My Shelves line; Select has Add to Shelf; Manage Shelves renames, reorders and deletes (a shelf's books
+   stay in My Books); Shelf view can Group by My Shelves; a Goodreads import brings its custom shelves. Every change has
+   Undo. Windows: the shelf list and Manage Shelves are look-only (LOOK_DLGS); the checklist and the name form are forms. */
+const mshAll=()=>S.shelves||[],mshById=id=>mshAll().find(s=>s.id===id),mshOf=tid=>mshAll().filter(s=>s.ids.includes(tid));
+const mshBooks=s=>s.ids.map(titleById).filter(t=>t&&mbStatus(t));
+const mshCur=()=>lib.shelf&&mshById(lib.shelf)||null;
+const mshName=n=>String(n||'').replace(/\s+/g,' ').trim();
+const mshNum=n=>`${n} book${n===1?'':'s'}`;
+const mshNames=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
+function mshFind(name){const k=mshName(name).toLowerCase();return mshAll().find(s=>s.name.toLowerCase()===k)}
+function mshMake(name){const s={id:'sh'+uid(),name:mshName(name),ids:[]};(S.shelves=S.shelves||[]).push(s);return s}
+function mshDlg(id){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.setAttribute('aria-labelledby',id+'T');document.body.appendChild(d)}return d}
+const mshHead=(id,title,sub,close)=>`<div class="dlg-h"><div style="flex:1;min-width:0"><h2 id="${id}T">${title}</h2>${sub?`<div class="small muted">${sub}</div>`:''}</div><button type="button" class="icon-btn x" data-act="${close}" aria-label="Close">${ic('x')}</button></div>`;
+function mshBtn(){const s=mshCur();return `<button class="btn btn-ghost msh-btn${s?' on':''}" data-act="mshPick" aria-haspopup="dialog">${ic('shelf')}<span class="msh-btn-l">${s?esc(s.name):'My Shelves'}</span>${ic('chev')}</button>`}
+/* The shelf list: pick one, or All Shelves */
+function mshPickDraw(){const d=document.getElementById('mshPickDlg');if(!d)return;const ss=mshAll(),cur=mshCur()?.id||'';
+  d.innerHTML=`<div class="dlg">${mshHead('mshPickDlg','My Shelves',ss.length?'Show the books on one of your shelves.':'Shelves you name and fill yourself.','mshPickClose')}
+  <div class="form">${ss.length?`<div class="msh-opts" role="group" aria-label="My Shelves"><button type="button" class="bk-opt" data-act="mshUse" data-v="" aria-pressed="${!cur}"><span>All Shelves</span>${!cur?ic('check'):''}</button>${ss.map(s=>{const on=cur===s.id;return `<button type="button" class="bk-opt" data-act="mshUse" data-v="${s.id}" aria-pressed="${on}"><span class="msh-n">${esc(s.name)}</span><span class="msh-c"><span class="xs muted">${mshNum(mshBooks(s).length)}</span>${on?ic('check'):''}</span></button>`}).join('')}</div>`
+    :`<p class="small" style="margin:0">Make a shelf for any set of books, such as Comfort Reads or Read Aloud With the Kids. A book can be on more than one shelf, and only you see your shelves.</p>`}</div>
+  <div class="dlg-f">${ss.length?`<button type="button" class="btn btn-ghost" data-act="mshManOpen">Manage Shelves</button>`:''}<button type="button" class="btn btn-primary" data-act="mshNew" data-v="pick">${ic('plus')}New Shelf</button></div></div>`}
+function mshPickOpen(){const d=mshDlg('mshPickDlg');mshPickDraw();if(!d.open)d.showModal()}
+/* New Shelf and Rename: a small form on top of the window it came from */
+let mshN=null;   // {id?: shelf to rename, from:'pick'|'set'|'man'}
+function mshNameOpen(o){mshN=o;const d=mshDlg('mshNameDlg'),s=o.id&&mshById(o.id);
+  d.innerHTML=`<div class="dlg">${mshHead('mshNameDlg',s?'Rename Shelf':'New Shelf','','mshNameClose')}
+  <form class="form" id="mshNameF" novalidate><label class="f">Shelf Name<input class="inp" id="mshNameIn" maxlength="40" autocomplete="off" value="${s?esc(s.name):''}" placeholder="For example, Comfort Reads"></label><div class="err" id="mshNameErr" role="alert"></div></form>
+  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="mshNameClose">Cancel</button><button type="button" class="btn btn-primary" data-act="mshNameSave">${s?'Save Name':'Make Shelf'}</button></div></div>`;
+  if(!d.open)d.showModal();d.querySelector('#mshNameIn')?.focus()}
+function mshNameSave(){if(!mshN)return;const inp=document.getElementById('mshNameIn'),name=mshName(inp?.value),er=t=>{const e=document.getElementById('mshNameErr');if(e)e.textContent=t};
+  const s=mshN.id&&mshById(mshN.id);if(mshN.id&&!s)return document.getElementById('mshNameDlg')?.close();
+  if(!name)return er('Enter a name for the shelf.');const same=mshFind(name);if(same&&same!==s)return er(`You already have a shelf called ${same.name}.`);
+  const snap=snapshot();let msg;
+  if(s){if(s.name===name)return document.getElementById('mshNameDlg')?.close();s.name=name;msg=`Renamed the shelf to ${name}.`}
+  else{const n=mshMake(name);msg=`Made the shelf ${name}.`;if(mshN.from==='set'&&mshSet)mshSet.pick.add(n.id)}
+  if(!save())return;document.getElementById('mshNameDlg')?.close();refreshLib();toast(msg,restoreTo(snap))}
+document.addEventListener('submit',e=>{if(e.target.id==='mshNameF'){e.preventDefault();mshNameSave()}});
+/* The checklist: one book (My Reading), several (Select's Add to Shelf), or Add a Book's choice before it's saved */
+let mshSet=null;   // {mode:'book'|'bulk'|'add', ids:[title ids], pick:Set of shelf ids}
+function mshSetOpen(o){mshSet=o;const d=mshDlg('mshSetDlg');mshSetDraw();if(!d.open)d.showModal()}
+function mshSetDraw(){const d=document.getElementById('mshSetDlg');if(!d||!mshSet)return;const m=mshSet,ss=mshAll(),bulk=m.mode==='bulk',t=!bulk&&(m.mode==='add'?ad.detail?.look:titleById(m.ids[0]));
+  [...m.pick].forEach(id=>{if(!mshById(id))m.pick.delete(id)});   /* a shelf deleted (or a New Shelf undone) meanwhile */
+  const fo=document.activeElement&&d.contains(document.activeElement)?document.activeElement.dataset?.mshtick:null,k=m.pick.size;
+  const row=s=>{const on=m.pick.has(s.id),have=bulk?m.ids.filter(id=>s.ids.includes(id)).length:0;return `<label class="chk msh-row"><input type="checkbox" data-mshtick="${s.id}" ${on?'checked':''}><span class="msh-n">${esc(s.name)}</span><span class="xs muted">${bulk?(have?`${have} of ${m.ids.length} already on it`:''):mshNum(mshBooks(s).length)}</span></label>`};
+  const go=bulk?`<button type="button" class="btn btn-primary" data-act="mshSetGo" ${k?'':'disabled'}>${k>1?`Add to ${k} Shelves`:'Add to Shelf'}</button>`:`<button type="button" class="btn btn-primary" data-act="mshSetGo">${m.mode==='add'?'Done':'Save Changes'}</button>`;
+  d.innerHTML=`<div class="dlg">${mshHead('mshSetDlg',bulk?'Add to Shelf':'My Shelves',bulk?`${m.ids.length} selected`:esc(t?.title||''),'mshSetClose')}
+  <div class="form">${ss.length?`<p class="xs muted" style="margin:0">${bulk?'Tick the shelves to put these books on. Books already on a shelf stay there.':'Tick every shelf this book belongs on.'}</p><div class="msh-list" role="group" aria-label="My Shelves">${ss.map(row).join('')}</div>`:`<p class="small" style="margin:0">You don’t have any shelves yet. Make one for any set of books, such as Comfort Reads.</p>`}
+  <div><button type="button" class="link-btn sm" data-act="mshNew" data-v="set">${ic('plus')}New Shelf</button></div></div>
+  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="mshSetClose">Cancel</button>${go}</div></div>`;
+  if(fo)d.querySelector(`[data-mshtick="${CSS.escape(fo)}"]`)?.focus({preventScroll:true})}
+document.addEventListener('change',e=>{const id=e.target.dataset?.mshtick;if(!id||!mshSet)return;if(e.target.checked)mshSet.pick.add(id);else mshSet.pick.delete(id);mshSetDraw()});
+function mshSetGo(){const m=mshSet,d=document.getElementById('mshSetDlg');if(!m)return;
+  if(m.mode==='add'){if(ad.detail){adCaptureDetail();ad.detail.shelves=[...m.pick]}d?.close();renderAdd(true);return}
+  const snap=snapshot();let msg='';
+  if(m.mode==='book'){const tid=m.ids[0],t=titleById(tid);let ch=0;mshAll().forEach(s=>{const on=s.ids.includes(tid),want=m.pick.has(s.id);if(on&&!want){s.ids=s.ids.filter(x=>x!==tid);ch++}else if(!on&&want){s.ids.push(tid);ch++}});
+    if(!ch){d?.close();return}const now=mshOf(tid).map(s=>s.name);msg=now.length?`${t?.title||'This book'} is on ${mshNames(now)}.`:`Took ${t?.title||'this book'} off your shelves.`}
+  else{let n=0;const names=[];mshAll().filter(s=>m.pick.has(s.id)).forEach(s=>{const add=m.ids.filter(id=>titleById(id)&&!s.ids.includes(id));if(add.length){s.ids.push(...add);n=Math.max(n,add.length)}names.push(s.name)});
+    lib.selActed=true;msg=n?`Added ${mshNum(m.ids.length)} to ${mshNames(names)}.`:`Those books were already on ${mshNames(names)}.`}
+  if(!save())return;d?.close();refreshLib();toast(msg,restoreTo(snap))}
+/* Manage Shelves: reorder, rename, delete (the books stay in My Books) */
+function mshManDraw(){const d=document.getElementById('mshManDlg');if(!d)return;const ss=mshAll();
+  d.innerHTML=`<div class="dlg">${mshHead('mshManDlg','Manage Shelves',ss.length?'Deleting a shelf keeps its books in My Books.':'','mshManClose')}
+  <div class="form">${ss.length?`<div class="msh-man">${ss.map((s,i)=>`<div class="msh-mrow"><span class="msh-mt"><span class="small"><b>${esc(s.name)}</b></span><span class="xs muted">${mshNum(mshBooks(s).length)}</span></span><span class="msh-macts"><button type="button" class="icon-btn" data-act="mshMove" data-id="${s.id}" data-v="-1" aria-label="Move ${esc(s.name)} up" ${i?'':'disabled'}>${ic('chevUp')}</button><button type="button" class="icon-btn" data-act="mshMove" data-id="${s.id}" data-v="1" aria-label="Move ${esc(s.name)} down" ${i<ss.length-1?'':'disabled'}>${ic('chev')}</button><button type="button" class="link-btn sm" data-act="mshRen" data-id="${s.id}">Rename</button><button type="button" class="link-btn sm" data-act="mshDel" data-id="${s.id}">Delete</button></span></div>`).join('')}</div>`:`<p class="small" style="margin:0">You don’t have any shelves yet.</p>`}</div>
+  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="mshManClose">Done</button><button type="button" class="btn btn-primary" data-act="mshNew" data-v="man">${ic('plus')}New Shelf</button></div></div>`}
+function mshManOpen(){const d=mshDlg('mshManDlg');mshManDraw();if(!d.open)d.showModal()}
+function mshMove(id,dir){const ss=mshAll(),i=ss.findIndex(s=>s.id===id),j=i+dir;if(i<0||j<0||j>=ss.length)return;const snap=snapshot();[ss[i],ss[j]]=[ss[j],ss[i]];
+  if(!save())return;refreshLib();(document.querySelector(`#mshManDlg [data-act=mshMove][data-id="${id}"][data-v="${dir}"]:not([disabled])`)||document.querySelector(`#mshManDlg [data-act=mshMove][data-id="${id}"]:not([disabled])`))?.focus();toast(`Moved ${ss[j].name} ${dir<0?'up':'down'}.`,restoreTo(snap))}
+function mshDel(id){const s=mshById(id);if(!s)return;const snap=snapshot(),was=lib.shelf===id;S.shelves=mshAll().filter(x=>x!==s);if(was)lib.shelf=null;if(!save())return;refreshLib();
+  const u=restoreTo(snap);toast(`Deleted the shelf ${s.name}. Its books stay in My Books.`,()=>{const ok=u();if(ok&&was&&mshById(id)){lib.shelf=id;refreshLib()}return ok})}
+function mshRefresh(){if(document.getElementById('mshPickDlg')?.open)mshPickDraw();if(document.getElementById('mshManDlg')?.open)mshManDraw();if(document.getElementById('mshSetDlg')?.open)mshSetDraw();
+  const n=document.getElementById('mshNameDlg');if(n?.open&&mshN?.id&&!mshById(mshN.id))n.close()}
+/* One line in My Reading and in Add a Book */
+function mshLine(names,act,id){return `<div class="msh-line"><span class="small"><b>My Shelves</b> <span class="muted">${names.length?esc(mshNames(names)):'Not on a shelf'}</span></span><button type="button" class="link-btn sm" data-act="${act}"${id?` data-id="${id}"`:''}>${names.length?'Change':'Add to a Shelf'}</button></div>`}
+/* Group by My Shelves in Shelf view: a bookend for each shelf, in the reader's order; a book on two shelves stands on both */
+function mshGroups(list){const out=mshAll().map(s=>[s.name,list.filter(t=>s.ids.includes(t.id))]).filter(([,ts])=>ts.length),rest=list.filter(t=>!mshOf(t.id).length);
+  if(rest.length)out.push(['Not on a Shelf',rest]);return out}
+/* A Goodreads export's Bookshelves column: the custom shelves (not to-read, currently-reading or read) */
+const GR_OWN_SHELVES=/^(to-read|currently-reading|read|did-not-finish|dnf|abandoned|paused|currently-reading)$/;
+function grShelves(raw,exclusive){return [...new Set(String(raw||'').split(',').map(x=>x.trim().toLowerCase()).filter(x=>x&&x!==exclusive&&!GR_OWN_SHELVES.test(x)))]}
+const grShelfName=k=>k.split(/[-_]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
 /* Select in My Books (bulk actions; Less Friction, agreed Nov 25; built Dec 2). Works on what My Books shows (chip,
    search, filters). Move To, Own & Share, More (Leave Out of My Suggestions, Remove). Each previews what changes and
    names what's skipped and why; Undo after each. Rules (James, Dec 2): a read-through in progress isn't moved to To
@@ -3548,7 +3639,7 @@ function bulkView(list){
   return `<div class="sel-head"><div><h3 class="shelf-l" style="margin:0">Select Books</h3><p class="small muted" style="margin:2px 0 0">Tick books, then choose what to do with them. Showing ${list.length} book${list.length===1?'':'s'}; change the shelf, search or filters to see others.</p></div></div>
   ${list.length?`<div class="sel-grid" style="padding-bottom:150px">${list.map(t=>{const on=lib.sel.has(t.id);return `<label class="selc ${on?'on':''}"><input type="checkbox" data-sel="${t.id}" ${on?'checked':''}>${libCover(t,46)}<span class="selc-t"><span class="small"><b>${esc(t.title)}</b></span><span class="xs muted">${esc(t.author)}</span>${tag(t)}</span></label>`}).join('')}</div>`:libEmpty()}
   <div class="sel-bar" role="region" aria-label="Selected books"><span class="small"><b>${n}</b> selected</span>${list.length&&!all?`<button class="link-btn sm" data-act="shareAll" data-v="1">Select All Shown</button>`:''}${n?`<button class="link-btn sm" data-act="shareAll" data-v="0">Clear</button>`:''}
-    <span class="sel-acts"><button class="btn btn-primary sm" data-act="bkOpen" data-v="move" ${n?'':'disabled'}>Move To</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="own" ${n?'':'disabled'}>${ic('users')}Own &amp; Share</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="more" ${n?'':'disabled'}>More</button><button class="btn btn-ghost sm" data-act="shareSel">${lib.selActed?'Done':'Cancel'}</button></span></div>`;
+    <span class="sel-acts"><button class="btn btn-primary sm" data-act="bkOpen" data-v="move" ${n?'':'disabled'}>Move To</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="own" ${n?'':'disabled'}>${ic('users')}Own &amp; Share</button><button class="btn btn-ghost sm" data-act="mshBulk" ${n?'':'disabled'}>${ic('shelf')}Add to Shelf</button><button class="btn btn-ghost sm" data-act="bkOpen" data-v="more" ${n?'':'disabled'}>More</button><button class="btn btn-ghost sm" data-act="shareSel">${lib.selActed?'Done':'Cancel'}</button></span></div>`;
 }
 let bk=null;   // {kind:'move'|'own'|'more', v, dates, only?: a Set of books when opened from Add Dates rather than Select}
 const bkSel=()=>bk&&bk.only||lib.sel||new Set();
@@ -3775,11 +3866,12 @@ function libResults0(){
   if(lib.tab==='recs'&&lib.rv==='from')return fromMe();
   if(lib.tab==='mybooks'&&lib.mb==='series')return seriesView();
   const list=libTitles(),shelf=S.settings.libView==='shelf';
-  const gs=(lib.tab==='mybooks'?[['status','Status'],['year','Year Finished'],['month','Month Finished'],['week','Week Finished']]:[]).concat([['alpha','Title'],['author','Author'],['genre','Genre']]);
+  const gs=(lib.tab==='mybooks'?[['status','Status'],['year','Year Finished'],['month','Month Finished'],['week','Week Finished']]:[]).concat([['alpha','Title'],['author','Author'],['genre','Genre']]).concat(lib.tab==='mybooks'&&mshAll().length?[['shelves','My Shelves']]:[]);
+  if(lib.group==='shelves'&&!gs.some(x=>x[0]==='shelves'))lib.group=lib.tab==='mybooks'?'status':'alpha';
   const fgrid=!shelf&&lib.tab==='mybooks'&&lib.sort==='finished';
   if(lib.sel&&lib.tab==='mybooks'&&lib.mb!=='series')return bulkView(list);
   if(lib.gsel&&lib.tab==='family'&&!S.settings.solo)return groupSelView(list);
-  const head=`<div class="lib-count"><span class="small muted">${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&list.length?`<span class="lib-sel-hint"><span class="xs muted">Share or edit multiple books</span><button class="btn btn-ghost sm" data-act="shareSel">Select</button></span>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
+  const head=`<div class="lib-count"><span class="small muted">${lib.tab==='mybooks'&&mshCur()?`<b class="msh-on">${esc(mshCur().name)}</b> · `:''}${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&list.length?`<span class="lib-sel-hint"><span class="xs muted">Share or edit multiple books</span><button class="btn btn-ghost sm" data-act="shareSel">Select</button></span>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
   const upTop=lib.tab==='mybooks'&&lib.mb==='want'&&!lib.q.trim()&&!nFilters()?upNextPanel():'';
   if(!list.length)return upTop+head+libEmpty();
   if(lib.tab==='family'){const nd=shareNudge();if(nd)return nd+head+(shelf?shelfView(list):`<div class="lib-grid">${list.map(t=>lcard(t,'')).join('')}</div>`)}
@@ -3801,7 +3893,7 @@ function libraryView(){
   ${lib.tab==='mybooks'?mbChips():''}
   ${tools?`<div class="lib-tools">
     <label class="search">${ic('search')}<input id="libQ" type="search" placeholder="${lib.tab==='family'&&!S.settings.solo?'Search by title, author, or owner':'Search by title or author'}" value="${esc(lib.q)}" aria-label="Search the library" autocomplete="off"></label>
-${lib.tab==='mybooks'&&lib.mb==='series'?'':`    <button class="btn btn-ghost" data-act="libFilters" aria-expanded="${lib.open}" aria-controls="libFilters">${ic('filter')}Filters${n?` (${n})`:''}</button>
+${lib.tab==='mybooks'&&lib.mb==='series'?'':`    <button class="btn btn-ghost" data-act="libFilters" aria-expanded="${lib.open}" aria-controls="libFilters">${ic('filter')}Filters${n?` (${n})`:''}</button>${lib.tab==='mybooks'?mshBtn():''}
     <label class="sortl"><span class="small muted">Sort</span><select class="inp sm" data-lsel="sort">${(o=>[['title','Title A–Z'],['titleza','Title Z–A'],['author','Author'],['added','Recently Added'],['read','Recently Read']].concat(lib.tab==='mybooks'?[['finished','Date Finished']]:[]).map(o).join('')+`<optgroup label="Rating, Length & Series">${(lib.tab==='mybooks'?[['rating','Rating']]:[]).concat([['pagesup','Pages · Shortest First'],['pagesdown','Pages · Longest First'],['series','Series Order']]).map(o).join('')}</optgroup>`)(([v,l])=>`<option value="${v}" ${lib.sort===v?'selected':''}>${l}</option>`)}</select></label>
     <span class="vseg" role="group" aria-label="View"><button aria-pressed="${!shelf}" data-act="libView" data-v="grid">${ic('grid')}Grid</button><button aria-pressed="${shelf}" data-act="libView" data-v="shelf">${ic('shelf')}Shelf</button></span>`}
   </div>
@@ -3821,6 +3913,7 @@ function refreshLib(){
   if(bookDlg.open)renderBD();
   if(nextDlg.open)renderNextDlg();
   if(addDlg.open)renderAdd(true);
+  mshRefresh();
   if(chDlg.open&&chMode==='battle')renderBattle();
   if(chDlg.open&&chMode==='ch')renderCh();
   {const yd=document.getElementById('yirDlg');if(yd?.open){const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc}}
@@ -4648,7 +4741,7 @@ function ghostCard(card,k,sub,kb,opt={}){
    battle windows. */
 let downOut=null;
 const outsideOf=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-const LOOK_DLGS=['bookDlg','yirDlg','monthDlg','trashDlg','srDlg','pgvDlg'];
+const LOOK_DLGS=['bookDlg','yirDlg','monthDlg','trashDlg','srDlg','pgvDlg','mshPickDlg','mshManDlg'];
 const closesOutside=d=>LOOK_DLGS.includes(d.id)||d===chDlg&&(chMode==='ch'||chMode==='battle');
 // Whether a text box is in use is read when the button goes down, before the browser moves focus away from it.
 const typingIn=d=>{const a=document.activeElement;return a&&d.contains(a)&&a.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])')?a:null};
@@ -5017,6 +5110,7 @@ function renderBD0(){
       ${r.status==='finished'?`<div class="rate"><span class="small">Your Rating <span class="muted">(${rateWho()})</span></span><span class="rate-r">${starsFor(r)}${favBtn(r.titleId)}</span></div>`
         :r.status==='dnf'?`<div class="rate dnf-why"><span class="small">${r.dnfWhy||r.dnfNote?`Why you stopped: <b>${esc(dnfWhyL(r.dnfWhy)||'')}</b>${r.dnfNote?` “${linky(r.dnfNote)}”`:''}`:'<span class="muted">No reason given for stopping.</span>'}</span><button class="link-btn sm" data-act="dnfEdit" data-book="${r.id}">${r.dnfWhy||r.dnfNote?'Change':'Add a Reason'}</button></div>`:''}`;
     }
+    if(mbStatus(t))body+=mshLine(mshOf(t.id).map(s=>s.name),'mshBook',t.id);
   }else if(bd.tab==='activity'){
     const items=S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
     body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
@@ -5100,6 +5194,7 @@ function rwbReplace(){const from=titleById(rwb.from),er=m=>{document.getElementB
   cs.forEach(c=>c.titleId=to.id);
   if(S.notes[rwb.from]){S.notes[to.id]=S.notes[to.id]?S.notes[to.id]+'\n\n'+S.notes[rwb.from]:S.notes[rwb.from];delete S.notes[rwb.from]}
   if(isFav(rwb.from)){S.favs=S.favs.filter(x=>x!==rwb.from);if(!isFav(to.id))S.favs.push(to.id)}
+  mshAll().forEach(s=>{if(s.ids.includes(rwb.from))s.ids=[...new Set(s.ids.map(x=>x===rwb.from?to.id:x))]});
   if(S.myEd?.[rwb.from]){if(!S.myEd[to.id])S.myEd[to.id]=S.myEd[rwb.from];delete S.myEd[rwb.from]}
   S.challenges.filter(c=>c.mode==='personal'&&(c.titleIds||[]).includes(rwb.from)).forEach(c=>c.titleIds=[...new Set(c.titleIds.map(x=>x===rwb.from?to.id:x))]);
   S.challenges.filter(c=>(c.plan||[]).includes(rwb.from)).forEach(c=>c.plan=[...new Set(c.plan.map(x=>x===rwb.from?to.id:x))]);   /* and My Plan */
@@ -5398,6 +5493,7 @@ function adDetails(){const d=ad.detail,t=d.look,locked=d.existing&&!d.reread,aud
       <p class="xs muted addb-help">This adds your reading status, not a reading session.</p></div>`:''}
     <section class="addb-ownership"><label class="chk"><input id="adOwnCopy" type="checkbox" ${d.own?'checked':''}> <b>${owned.length?'I Own Another Copy':'I Own a Copy'}</b></label>${owned.length?`<p class="xs muted addb-help">You already own: ${[...new Set(owned.map(c=>FMT[c.format]))].map(esc).join(', ')}.</p>`:''}
       ${d.own?`<div class="addb-copy-options"><label class="f">Copy Format<select class="inp" id="adCopyFormat">${Object.entries(FMT).map(([k,l])=>`<option value="${k}" ${d.copyFormat===k?'selected':''}>${l}</option>`).join('')}</select></label>${input('adCopyEdition',`Edition ${opt}`,d.edition,'placeholder="e.g. Anniversary edition"')}${d.edFrom&&d.edition===d.edFrom?'<p class="xs muted addb-help">Edition filled in from Open Library using the ISBN you searched. Change it if you like.</p>':''}${S.settings.solo?'':`<label class="chk small"><input id="adShare" type="checkbox" ${d.share?'checked':''}> Show this copy in the ${esc(GN())} Library</label>`}</div>`:'<p class="xs muted addb-help">You can track your reading without owning the book.</p>'}</section>
+    ${!locked&&(d.status!=='none'||d.own)?mshLine((d.shelves||[]).map(mshById).filter(Boolean).map(s=>s.name),'mshAdd'):''}
     ${S.settings.share&&!S.settings.solo?`<label class="chk small ns-chk addb-np"><input id="adNoPost" type="checkbox" ${(d.noPost??noPost(d.t?.id))?'checked':''}> <span>Don’t post activity about this book <span class="sub">(your group won’t see you add, start, log, or finish it)</span></span></label>`:''}
     ${adMore(d)}
     <div class="err" id="adDetailError" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="adBack">Back</button><button type="button" class="btn btn-primary" data-act="adSave">${locked?'Add Copy':'Add Book'}</button></div></div>`;
@@ -5446,6 +5542,7 @@ function adSave(){adCaptureDetail();const d=ad.detail;if(!d)return;const er=m=>{
   if(d.own){copy={id:'c'+uid(),titleId:t.id,owner:'me',format:d.copyFormat,edition:d.edition.trim(),loanTo:null};if(S.settings.solo||!d.share)copy.private=true;S.copies.push(copy);if(!copy.private)postBook('library','added a book to the group library:',t)}
   if(r)saveReadingEdition(r,d.readingCopyId==='__new'&&copy&&(d.format==='unknown'||(copy.format==='audio')===audio)?{edition:copy.edition,editionCopyId:copy.id}:{edition:d.readingEdition,editionCopyId:d.readingCopyId});
   if(d.noPost!==undefined)noPostSet(t.id,!!d.noPost);
+  (d.shelves||[]).map(mshById).filter(Boolean).forEach(s=>{if(!s.ids.includes(t.id))s.ids.push(t.id)});   /* My Shelves chosen in Add a Book; the Added toast's Undo takes them off */
   ad.added.add(t.id);ad.seriesHint=null;ad.detail=null;ad.manualDetail=null;ad.tab='search';if(!ad.q)ad.q=t.title;save();render();renderAdd();addDlg.scrollTop=ad.scroll||0;
   const undo=restoreTo(snap,adUndoSafe);
   toast(reading?`Added ${t.title} as ${AD_STATUSES.find(([k])=>k===d.status)[1]}.`:`Added your ${FMT[d.copyFormat].toLowerCase()} copy of ${t.title}.`,()=>{if(!undo())return;ad.added.delete(t.id);renderAdd(true)});
@@ -5643,7 +5740,7 @@ function grParse(text){const rows=csvRows(text.replace(/^\uFEFF/,''));if(!rows.l
     const shelf=get(r,'Exclusive Shelf').toLowerCase(),status=shelf==='read'?'finished':shelf==='currently-reading'?'reading':/did-?not-?finish|dnf|abandon/.test(shelf)?'dnf':'want';
     const isbn=grClean(get(r,'ISBN13'))||grClean(get(r,'ISBN')),pages=parseInt(get(r,'Number of Pages'))||0,rating=parseInt(get(r,'My Rating'))||0,owned=parseInt(get(r,'Owned Copies'))||0;
     return {grId:get(r,'Book Id'),title,author:get(r,'Author')||'Unknown author',series,seriesNo,isbn:/^(\d{9}[\dX]|\d{13})$/.test(isbn)?isbn:'',pages,rating:rating>=1&&rating<=5?rating:0,status,
-      finished:grDate(get(r,'Date Read')),added:grDate(get(r,'Date Added')),owned:owned>0,format:grFormat(get(r,'Binding')),year:parseInt(get(r,'Original Publication Year'))||parseInt(get(r,'Year Published'))||0,readCount:parseInt(get(r,'Read Count'))||0}}).filter(x=>x.title)}
+      finished:grDate(get(r,'Date Read')),added:grDate(get(r,'Date Added')),owned:owned>0,format:grFormat(get(r,'Binding')),year:parseInt(get(r,'Original Publication Year'))||parseInt(get(r,'Year Published'))||0,readCount:parseInt(get(r,'Read Count'))||0,shelves:grShelves(get(r,'Bookshelves'),shelf)}}).filter(x=>x.title)}
 /* StoryGraph's export (Manage Account → Export StoryGraph Library): Title, Authors, ISBN/UID, Format, Read Status,
    Star Rating (quarter stars, rounded down to halves), Review, Date Added, Dates Read ("2026/08/15-2026/08/17", several separated by commas),
    Owned?. Read Count, Moods, Pace, Contributors, and Tags aren't used. */
@@ -5692,6 +5789,8 @@ function gImportBody(){
     :`${vNew.length?`<div class="gr-grp" style="display:grid;gap:6px">${gH(`New (${vNew.length})`)}${list(vNew,'new')}</div>`:''}${vOld.length?`<div class="gr-grp" style="display:grid;gap:6px">${gH(`Already Here (${vOld.length})`)}${oldChoice}${list(vOld,'old')}</div>`:''}`;
   return `<div class="form"><div><h3 style="margin:0 0 4px">${it.length} Book${it.length===1?'':'s'} in Your ${gi.src||'Goodreads'} File</h3><p class="small muted" style="margin:0">${news.length} new${olds.length?`, ${olds.length} already in your library`:''}${owned.length?`. ${owned.length} marked as books you own.`:'.'}${nOut||nSkip?` Leaving out ${nOut+nSkip}.`:''}${(()=>{const rr=it.map((x,i)=>[x,i]).filter(([x,i])=>grIn(x,i)&&(!x.match||gi.old==='update')).map(([x])=>{const t=x.match||null;return grEarlierToAdd(x,t,t&&grMainReading(t.id)).length}).filter(Boolean);const k=rr.reduce((a,b)=>a+b,0);return k?` Includes ${k} earlier read${k===1?'':'s'} of ${rr.length} book${rr.length===1?'':'s'} you’ve read more than once.`:''})()}</p></div>
     ${inc}
+    ${(()=>{const ks=[...new Set(it.flatMap((x,i)=>grIn(x,i)&&(!x.match||gi.old==='update')?x.shelves||[]:[]))];if(!ks.length)return '';const nm=ks.map(grShelfName);
+      return `<fieldset style="border:0;padding:0;margin:0;display:grid;gap:4px"><legend class="small" style="font-weight:600;margin-bottom:4px">My Shelves</legend><label class="chk small"><input type="checkbox" data-grshelves ${gi.shelves!==false?'checked':''}> Bring in your ${ks.length} ${esc(gi.src||'Goodreads')} shel${ks.length===1?'f':'ves'} as My Shelves: ${esc(mshNames(nm))}</label><p class="xs muted" style="margin:0">Only you see your shelves. A shelf with the same name as one you have is added to it.</p></fieldset>`})()}
     ${group&&owned.length?`<fieldset style="border:0;padding:0;margin:0;display:grid;gap:4px"><legend class="small" style="font-weight:600;margin-bottom:4px">Show the ${owned.length} Book${owned.length===1?'':'s'} You Own in the ${esc(GN())} Library?</legend><label class="chk small"><input type="radio" name="grShare" value="all" ${gi.share==='all'?'checked':''}> Share All ${owned.length}</label><label class="chk small"><input type="radio" name="grShare" value="choose" ${gi.share==='choose'?'checked':''}> Let Me Choose</label><label class="chk small"><input type="radio" name="grShare" value="none" ${gi.share==='none'?'checked':''}> Keep All Private</label></fieldset>`:''}
     ${groups}
     <div class="err" id="grErr" role="alert"></div>
@@ -5713,7 +5812,7 @@ function grEarlierToAdd(x,t,r){const ex=grEarlier(x);if(!ex.length)return [];if(
   const others=S.books.filter(b=>b.titleId===t.id&&b!==r&&b.status==='finished');let spare=others.filter(b=>!b.finished).length;
   return ex.filter(e=>e.finished?!others.some(b=>b.finished===e.finished):!(spare-->0))}
 const grMainReading=tid=>{const rs=S.books.filter(b=>b.titleId===tid);return rs.find(b=>b.status!=='finished')||rs[rs.length-1]};   // the book's own reading; earlier reads sit before it
-function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.settings.solo;let added=0,updated=0,copies=0,earlier=0,earlierBooks=0;const touched=[],rereadIds=[];
+function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.settings.solo;let added=0,updated=0,copies=0,earlier=0,earlierBooks=0;const touched=[],rereadIds=[],shelvedIn=new Set();
   gi.items.forEach((x,i)=>{if(!grIn(x,i))return;let t=x.match||x.cat;const isNew=!x.match;
     if(!isNew&&gi.old!=='update'){if(!t.grId&&x.grId)t.grId=x.grId;return}            // left as it is (only remembered for next time)
     if(!t){t={id:'t'+uid(),by:'me',title:x.title,author:x.author,c:hashStr(x.title)%COVERS.length,added:x.added?Date.parse(x.added):Date.now()};S.titles.push(t)}
@@ -5726,7 +5825,8 @@ function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.setti
     else{Object.assign(r,{status:x.status});if(x.status!=='want'&&r.format==='unknown'){r.format=fmt;r.total=t.pages||r.total||0}updated++}
     if(done){r.pos=r.total||0;if(x.finished)r.finished=x.finished}
     if(x.started&&!r.started)r.started=x.started;
-    if(x.review&&!S.notes[t.id])S.notes[t.id]=x.review.slice(0,2000);   // a review becomes your private book note
+    if(x.review&&!S.notes[t.id])S.notes[t.id]=x.review.slice(0,2000);
+    if(gi.shelves!==false)(x.shelves||[]).forEach(k=>{const s=mshFind(grShelfName(k))||mshMake(grShelfName(k));if(!s.ids.includes(t.id))s.ids.push(t.id);shelvedIn.add(s.id)});   /* My Shelves from the Bookshelves column */   // a review becomes your private book note
     if(x.status==='want'&&!r.wantSince&&x.added)r.wantSince=x.added;
     if(x.rating&&(isNew||gi.old==='update'))r.rating=x.rating;
     if(x.status==='dnf'&&!r.dnfOn&&x.finished)r.dnfOn=x.finished;
@@ -5737,7 +5837,7 @@ function grApply(){if(!gi||!gi.items)return;const snap=snapshot(),group=!S.setti
       S.copies.push({id:'c'+uid(),titleId:t.id,owner:'me',format:x.format,edition:'',loanTo:null,...(shared?{}:{private:true})});copies++}});
   const n=added+updated,src0=gi.src;if(touched.length)S.lastImport={src:src0||'Goodreads',ts:Date.now(),ids:[...new Set(touched)],...(earlier?{reread:{n:earlier,ids:[...new Set(rereadIds)]}}:{})};   // for Review These Books (Dec 2)
   gi=null;save();addDlg.close();view='library';lib.tab='mybooks';lib.only=null;render();window.scrollTo(0,0);
-  const src=src0||'Goodreads';toast(`Imported ${n} book${n===1?'':'s'} from ${src}${copies?`, with ${copies} cop${copies===1?'y':'ies'} you own`:''}.`,restoreTo(snap),`${earlier?`Added ${earlier} earlier read${earlier===1?'':'s'} of ${earlierBooks} book${earlierBooks===1?'':'s'}, so your rereads count. `:''}Undo removes everything this import added.`)}
+  const src=src0||'Goodreads';toast(`Imported ${n} book${n===1?'':'s'} from ${src}${copies?`, with ${copies} cop${copies===1?'y':'ies'} you own`:''}.`,restoreTo(snap),`${earlier?`Added ${earlier} earlier read${earlier===1?'':'s'} of ${earlierBooks} book${earlierBooks===1?'':'s'}, so your rereads count. `:''}${shelvedIn.size?`Put books on ${shelvedIn.size} of My Shelves. `:''}Undo removes everything this import added.`)}
 function addManual(){adCaptureManual();const m=ad.manual,er=text=>document.getElementById('amErr').textContent=text,title=m.title.trim(),author=m.author.trim()||'Unknown author';
   if(!title)return er('Enter the book’s title.');if(m.pages.trim()&&(!/^\d+$/.test(m.pages.trim())||+m.pages<=0))return er('Enter a positive whole number of pages, or leave it blank.');
   const t=S.titles.find(t=>olKey(t.title)===olKey(title)&&auKey(t.author)===auKey(author));
@@ -5768,6 +5868,7 @@ document.addEventListener('change',e=>{
   if(e.target.dataset?.sel){const id=e.target.dataset.sel;if(e.target.checked)lib.sel.add(id);else lib.sel.delete(id);const y=window.scrollY;refreshLib();window.scrollTo(0,y);return}
   if(gi&&gi.items&&(e.target.name==='grOld'||e.target.name==='grShare')){gi[e.target.name==='grOld'?'old':'share']=e.target.value;grRedraw(`[name=${e.target.name}][value=${e.target.value}]`);return}
   if(gi&&gi.items&&e.target.dataset?.grtake!=null){const i=+e.target.dataset.grtake;if(e.target.checked)gi.skip.delete(i);else gi.skip.add(i);grRedraw(`[data-grtake="${i}"]`);return}
+  if(gi&&gi.items&&e.target.dataset?.grshelves!=null){gi.shelves=e.target.checked;grRedraw('[data-grshelves]');return}
   if(gi&&gi.items&&e.target.dataset?.grinc){gi.inc[e.target.dataset.grinc]=e.target.checked;grRedraw(`[data-grinc="${e.target.dataset.grinc}"]`);return}
   if(gi&&gi.items&&e.target.dataset?.grshare!=null){const i=+e.target.dataset.grshare;if(e.target.checked)gi.pick.add(i);else gi.pick.delete(i);return}
   if(['adStatus','adReadFormat','adOwnCopy'].includes(e.target.id)){adCaptureDetail();if(e.target.id==='adOwnCopy'){if(ad.detail.own&&!ad.detail.readingCopyId&&!ad.detail.readingEdition)ad.detail.readingCopyId='__new';else if(!ad.detail.own&&ad.detail.readingCopyId==='__new'){ad.detail.readingEdition=ad.detail.edition;ad.detail.readingCopyId=''}}if(e.target.id==='adStatus'){if(['reading','paused'].includes(ad.detail.status)&&ad.detail.format==='unknown')ad.detail.format='print';if(ad.detail.status==='want')ad.detail.format='unknown'}if(e.target.id==='adReadFormat'){ad.detail.total=ad.detail.format==='audio'?'':ad.detail.look.pages||'';ad.detail.pos=''}if(e.target.id!=='adOwnCopy')adCopyAuto(ad.detail);renderAdd();document.getElementById(e.target.id)?.focus();return}
@@ -8609,6 +8710,22 @@ render();window.scrollTo(0,0);break;
     case 'libFilters':lib.open=!lib.open;refreshLib();break;
     case 'libF':lib.f[a.dataset.k]=a.dataset.v;refreshLib();break;
     case 'libClear':lib.f={...LIB0};lib.q='';refreshLib();break;
+    case 'mshPick':mshPickOpen();break;
+    case 'mshPickClose':document.getElementById('mshPickDlg')?.close();break;
+    case 'mshUse':lib.shelf=a.dataset.v||null;document.getElementById('mshPickDlg')?.close();refreshLib();break;
+    case 'mshNew':mshNameOpen({from:a.dataset.v});break;
+    case 'mshNameClose':document.getElementById('mshNameDlg')?.close();break;
+    case 'mshNameSave':mshNameSave();break;
+    case 'mshManOpen':mshManOpen();break;
+    case 'mshManClose':document.getElementById('mshManDlg')?.close();break;
+    case 'mshMove':mshMove(a.dataset.id,+a.dataset.v);break;
+    case 'mshRen':mshNameOpen({id:a.dataset.id,from:'man'});break;
+    case 'mshDel':mshDel(a.dataset.id);break;
+    case 'mshBook':mshSetOpen({mode:'book',ids:[a.dataset.id],pick:new Set(mshOf(a.dataset.id).map(s=>s.id))});break;
+    case 'mshBulk':{const ids=[...(lib.sel||[])].filter(id=>titleById(id));if(ids.length)mshSetOpen({mode:'bulk',ids,pick:new Set()});break}
+    case 'mshAdd':{const d=ad.detail;if(!d)break;adCaptureDetail();mshSetOpen({mode:'add',ids:[],pick:new Set(d.shelves||[])});break}
+    case 'mshSetClose':document.getElementById('mshSetDlg')?.close();break;
+    case 'mshSetGo':mshSetGo();break;
     case 'libView':S.settings.libView=a.dataset.v;save();refreshLib();break;
     case 'openTitle':if(a.dataset.row)discMark(a.dataset.id,a.dataset.row);openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
     case 'bdDescMore':bd.descOpen=!bd.descOpen;renderBD();break;
