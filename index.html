@@ -1411,6 +1411,39 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tab-more.l{left:0}.tab-more.r{right:0}
 .tab-wrap.more-l .tab-more.l,.tab-wrap.more-r .tab-more.r{display:flex}
 .bd-act-h{margin:2px 0 6px}
+/* Book Talk (Phase 6): the topic list, a topic, and the box you write in */
+.tk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tk-t{font-family:var(--serif);font-weight:600;font-size:16px;margin:0}
+.tk-t+.muted{margin-top:1px}
+.tk-ra{margin:20px 0 6px;padding-top:16px;border-top:1px solid var(--border)}
+.tk-empty{margin:8px 0 0}
+.tk-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.tk-row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer}
+.tk-row:hover{border-color:var(--primary)}
+.tk-row>.avatar{grid-row:1/span 4}
+.tk-row>span:not(.avatar){grid-column:2;min-width:0;overflow-wrap:anywhere}
+.tk-op{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tk-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-back{margin-left:-11px}.tk-back svg.i{margin-right:-3px}
+.tk-posts{list-style:none;margin:6px 0 0;padding:0}
+.tk-p{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 10px;padding:12px 0;border-top:1px solid var(--border);scroll-margin:12px}
+.tk-p:first-child{border-top:0}
+.tk-p>div{min-width:0}
+.tk-by{font-size:14px;line-height:1.4}
+.tk-x{margin:2px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-gone{color:var(--text-2)}
+.tk-p .link-btn{padding:4px 0}
+.tk-a{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:2px}
+.tk-a .tk-q{color:var(--text-2);font-weight:500}.tk-a .tk-q:hover{color:var(--primary)}
+.tk-hl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-size:14px;line-height:1.4;padding-top:5px}
+.tk-re .link-btn{color:var(--text-2);font-weight:500;font-size:12px;padding:2px 0}.tk-re .link-btn:hover{color:var(--primary)}
+.tk-re .link-btn svg.i{width:12px;height:12px}
+.tk-quote{margin:2px 0 6px;padding:6px 10px;border-left:3px solid var(--border);background:var(--surface-alt);border-radius:0 8px 8px 0;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-log{margin:10px 0 0;font-size:13px;color:var(--text-2)}
+.tk-log .link-btn{display:inline;padding:0;font-size:inherit;line-height:inherit;font-weight:600;vertical-align:baseline;min-height:0;text-decoration:underline;text-underline-offset:3px}
+.tk-f{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.tk-f p{margin:0}.tk-f .dlg-f .btn.sm{min-width:0;flex:0 1 120px}.tk-f .dlg-f{flex-wrap:nowrap}.tk-f .chk input{margin:0}.tk-f .err:empty{display:none}.tk-n{padding:4px 0 8px}
+.tk-more{margin:6px 0 0 -6px}
 .dnf-why{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 #dnfDlg{width:min(480px,calc(100vw - 24px))}
 #dnfDlg .chips{flex-wrap:wrap}
@@ -1850,7 +1883,7 @@ const GOAL_MAX_MIN=1440,GOAL_MAX_PAGES=2000;
 function prepState(){
   /* A data file from the live site leaves out what comes from the group (members, recommendations received): fill in
      anything missing with empty values so a restore on the test site works (Nov 23). */
-  ['books','titles','copies','sessions','challenges','battles','activity','notifs','recs','recsSent','loanReqs','awardsGiven','trophies','calNotes','upNext','journal'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+  ['books','titles','copies','sessions','challenges','battles','activity','notifs','recs','recsSent','loanReqs','awardsGiven','trophies','calNotes','upNext','journal','talk'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
   if(!S.members||typeof S.members!=='object')S.members={};if(!S.group||typeof S.group!=='object')S.group={name:'My Group'};if(!S.notes||typeof S.notes!=='object')S.notes={};
   {const g=S.settings;if(g){if(!(g.goalMinutes>0&&g.goalMinutes<=GOAL_MAX_MIN&&Number.isInteger(g.goalMinutes)))g.goalMinutes=20;if(!(g.goalPages>0&&g.goalPages<=GOAL_MAX_PAGES&&Number.isInteger(g.goalPages)))g.goalPages=15}}
 S.me.admin=true;
@@ -1989,6 +2022,12 @@ function simBorrowOut(){
   else{lendCopy(c,'me');reqNote('me',`${o} handed over ${t}. It’s on loan to you.`,{type:'title',id:r.titleId});toast(`${o} marked ${t} as loaned to you.`)}
   save();closeMenus();render();
 }
+/* Test site: a member who shares answers your latest Book Talk post, from the same place in the book, and it opens. */
+function simTalk(){closeMenus();const mine=(S.talk||[]).filter(p=>p.who==='me'&&!p.del).sort((a,b)=>b.ts-a.ts)[0];
+  if(!mine){toast('Start a topic first: open a book and choose Activity.');return}
+  const ms=Object.keys(S.members).filter(w=>S.members[w].share!==false),who=ms[Math.floor(Math.random()*ms.length)],says=['I thought the same thing.','I hadn’t seen it that way. What made you think so?','Yes! I had to stop and read that part twice.','Not sure I agree, but now I want to go back and look.'];
+  S.talk.push({id:'k'+uid(),titleId:mine.titleId,who,text:says[Math.floor(Math.random()*says.length)],ts:Date.now(),re:mine.id,top:mine.top,at:mine.at});save();
+  openTitle(mine.titleId,'activity');tk().top=mine.top;renderBD();toast(`${nameOf(who)} replied to your post.`)}
 function simActivity(){
   const ms=Object.keys(S.members),rnd=a=>a[Math.floor(Math.random()*a.length)],ts=S.titles.map(t=>t.title),now=Date.now();
   const make=[w=>({kind:'finished',text:'finished',book:rnd(ts)}),w=>({kind:'started',text:'started',book:rnd(ts)}),w=>({kind:'goal',text:'met today’s reading goal'}),
@@ -2863,7 +2902,7 @@ function openNote(id,date){
 const charCount=(id,len,max)=>`<div class="xs muted char-count ${len>=max*.9?'near':''}" id="${id}">${len.toLocaleString()} / ${max.toLocaleString()} characters</div>`;
 document.addEventListener('input',e=>{
   const max=+e.target.dataset?.count;if(!max)return;
-  const c=document.getElementById(e.target.getAttribute('aria-describedby'));if(!c)return;
+  const c=document.getElementById((e.target.getAttribute('aria-describedby')||'').split(' ')[0]);if(!c)return;   /* the counter comes first when a box is described by more than one line */
   const n=e.target.value.length;c.textContent=`${n.toLocaleString()} / ${max.toLocaleString()} characters`;c.classList.toggle('near',n>=max*.9);
 });
 document.addEventListener('submit',e=>{
@@ -4775,7 +4814,7 @@ document.addEventListener('pointerdown',e=>{const d=e.target;downOut=d instanceo
 document.addEventListener('click',e=>{
   const o=downOut;downOut=null;
   if(!o||e.target!==o.d||!outsideOf(o.d,e)||o.type!=='mouse'||!closesOutside(o.d))return;
-  if([...o.d.querySelectorAll('#reqNoteTx,.req-reply textarea')].some(x=>x.value.trim()))return;// unsent note: do nothing
+  if([...o.d.querySelectorAll('#reqNoteTx,.req-reply textarea,#tkText')].some(x=>x.value.trim()))return;// unsent note or Book Talk post: do nothing
   if(o.typing){o.typing.blur();return}// first outside click just leaves the box
   o.d.close();
 },true);
@@ -5138,8 +5177,9 @@ function renderBD0(){
         :r.status==='dnf'?`<div class="rate dnf-why"><span class="small">${r.dnfWhy||r.dnfNote?`Why you stopped: <b>${esc(dnfWhyL(r.dnfWhy)||'')}</b>${r.dnfNote?` “${linky(r.dnfNote)}”`:''}`:'<span class="muted">No reason given for stopping.</span>'}</span><button class="link-btn sm" data-act="dnfEdit" data-book="${r.id}">${r.dnfWhy||r.dnfNote?'Change':'Add a Reason'}</button></div>`:''}`;
     }
   }else if(bd.tab==='activity'){
-    const items=S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
-    body=`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
+    const items=bdActs(t);
+    if(TALK()&&tkTop(t.id))body=tkTopicView(t,tkTop(t.id));
+    else body=(TALK()?tkListView(t)+'<h3 class="tk-t tk-ra">Reading Activity</h3>':`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`)+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
       :`<p class="small muted">No group activity for this book yet. Only members who share their reading appear here.</p>`);
   }else{
     body=`<label class="f"><span>Notes <span class="sub">(only you see these)</span></span><textarea class="inp" id="bdNotes" rows="3" maxlength="5000" data-count="5000" aria-describedby="bdNoteCount" placeholder="Thoughts, favorite quotes, where you left off…">${esc(S.notes[t.id]||'')}</textarea>${charCount('bdNoteCount',(S.notes[t.id]||'').length,5000)}</label><div class="xs muted" style="margin-top:6px">Saved as you type.</div>${(()=>{const ns=sessNotesFor(S.books.filter(b=>b.titleId===t.id).map(b=>b.id));
@@ -5162,6 +5202,109 @@ function renderBD0(){
   if(bookDlg.open)descFit();
   tabEdges(bookBody);
 }
+
+/* ---------- Book Talk (Phase 6, part 1: James, Dec 22 "1. Go") ----------
+   Each group's own conversation about a book, at the top of the book window's Activity tab: a list of topics, and inside
+   a topic the opening post, then every reply in time order. S.talk holds the posts: {id,titleId,who,text,ts,re,top,at,sp,
+   ed,del}. re is the post it answers (none for an opening post), top its topic, so indents could come later without
+   changing what's saved. at is how far the writer had read (0-100; null when that can't be told), sp the Contains Spoilers
+   tick, del {by,ts} once deleted (the words go, and its place stays while something answers it).
+   Spoilers: a post is hidden from anyone who hasn't read as far as its writer had, and a reply to a hidden post is hidden
+   with it. Show Spoiler always opens it. The place itself is never shown to anyone (James, Dec 21), so a hidden post gives
+   no number. Logging is never needed to read or post. The live site turns this on when its own part is ready (RR_TALK). */
+const TALK=()=>BETA||!!window.RR_TALK;
+const TK_MAX=2000,TK_ROWS=5,TK_HID='Hidden until you’ve read further';
+const isGroupAdmin=()=>!!S.me.admin&&!S.settings.asMember;
+const tkShown=new Set(),tkDraft={};   // opened spoilers and unsent posts, kept until the page is reloaded
+const tk=()=>bd.tk||(bd.tk={top:null,re:null,ed:null,q:{},all:false});
+const tkGet=id=>(S.talk||[]).find(p=>p.id===id);
+/* How far one reading has got, as a percentage: null when there's a place but no length to measure it by. */
+function tkPct(b){if(b.status==='finished')return 100;if(hasLen(b))return Math.min(99,pct(b));if(!(b.pos>0))return 0;
+  const n=b.format==='audio'?0:+(titleById(b.titleId)?.pages||0);return n>0?Math.min(99,Math.round(b.pos/n*100)):null}
+/* What a reader has read of the book, on any read-through; and where a writer is now (a reread counts from its own place). */
+const tkRead=tid=>Math.max(0,...S.books.filter(b=>b.titleId===tid).map(b=>tkPct(b)||0));
+function tkNow(tid){const rs=S.books.filter(b=>b.titleId===tid),r=rs.find(b=>b.status==='reading'||b.status==='paused');
+  return r?tkPct(r):rs.some(b=>b.status==='finished')?100:rs.length?tkPct(rs[rs.length-1]):0}
+/* How far you need to have read to see a post: its own place, or further if the post it answers needs more. */
+function tkNeed(p){if(!p||p.who==='me'||tkShown.has(p.id))return 0;return Math.max(p.sp?100:p.at||0,p.re?tkNeed(tkGet(p.re)):0)}
+const tkHid=p=>!p.del&&tkNeed(p)>tkRead(p.titleId);
+const tkKids=id=>(S.talk||[]).filter(p=>p.re===id);
+const tkLives=p=>!p.del||tkKids(p.id).some(tkLives);   // a deleted post keeps its place only while something answers it
+const tkIn=top=>(S.talk||[]).filter(p=>p.top===top&&p.id!==top&&tkLives(p)).sort((a,b)=>a.ts-b.ts);
+const tkTopics=tid=>(S.talk||[]).filter(p=>p.titleId===tid&&!p.re&&tkLives(p)).map(p=>{const rs=tkIn(p.id).filter(x=>!x.del);return {p,rs,last:Math.max(p.ts,...rs.map(x=>x.ts))}}).sort((a,b)=>b.last-a.last);
+const tkTop=tid=>{const p=bd.tk?.top&&tkGet(bd.tk.top);return p&&p.titleId===tid&&tkLives(p)?p:null};
+const tkWhen=ts=>{const d=ds(new Date(ts));return Date.now()-ts<864e5?ago(ts):d.slice(0,4)===today().slice(0,4)?fmtDate(d):fmtDateY(d)};
+const tkGone=p=>p.del.by===p.who?'This post was deleted.':'This post was removed by a group admin.';
+const tkAv=w=>`<span class="avatar" aria-hidden="true" style="background:${avBg(w)}">${avInit(w)}</span>`;
+const bdActs=t=>S.activity.filter(a=>(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
+/* Before anyone has posted: who in the group is reading the book or has finished it. Only members who share their activity;
+   anyone who keeps it private isn't mentioned (James, Dec 21: "Yes, that works."). */
+function tkReaders(t){const by={};bdActs(t).forEach(a=>{if(a.who==='me'||by[a.who]||!S.members[a.who]||S.members[a.who].share===false)return;
+    if(['started','session','halfway','resumed','reread','together'].includes(a.kind))by[a.who]={k:'r'};else if(a.kind==='finished')by[a.who]={k:'f',ts:a.ts};else if(a.kind==='dnf')by[a.who]={k:'d'}});
+  const of=k=>Object.keys(by).filter(w=>by[w].k===k),names=a=>a.length>3?`${a.slice(0,2).map(nameOf).join(', ')} and ${a.length-2} others`:a.map(nameOf).join(', ').replace(/, ([^,]*)$/,' and $1'),r=of('r'),f=of('f'),out=[];
+  if(r.length)out.push(`${esc(names(r))} ${r.length>1?'are':'is'} reading ${ti(t.title)}`);
+  if(f.length){const d=new Date(by[f[0]].ts),it=r.length?'it':ti(t.title);out.push(f.length>1?`${esc(names(f))} have finished ${it}`:`${esc(names(f))} finished ${it} in ${d.toLocaleString('en-US',{month:'long'})}${d.getFullYear()===new Date().getFullYear()?'':` ${d.getFullYear()}`}`)}
+  return out.join('; ')}
+/* The box for a new topic, a reply or an edit. key says which, and names its unsent text. */
+function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp},at=o.at;
+  const see=at===100?'You’ve finished this book, so your post is hidden from readers who haven’t, unless they choose Show Spoiler.'
+    :at===null?'Your place in this book has no length to go by. Tick Contains Spoilers if your post gives something away.'
+    :at>0?'Hidden from readers who aren’t as far along, unless they choose Show Spoiler.':'Tick Contains Spoilers to hide it from readers who haven’t finished.';
+  return `<div class="tk-f" data-tk="${key}"><label class="f"><span>${o.label}</span><textarea class="inp" id="tkText" rows="3" maxlength="${TK_MAX}" data-count="${TK_MAX}" aria-describedby="tkCount tkSee">${esc(d.text)}</textarea>${charCount('tkCount',d.text.length,TK_MAX)}</label>
+    ${at===100?'':`<label class="chk"><input type="checkbox" id="tkSp" ${d.sp?'checked':''}> Contains Spoilers</label>`}
+    <p class="xs muted" id="tkSee">${o.edit?'':`${esc(GN())} will read this${S.settings.share?'':', even though your activity is private'}. `}${see}</p>
+    <div class="err" id="tkErr" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost sm" data-act="tkCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="tkGo">${o.edit?'Save':'Post'}</button></div></div>`}
+/* "Log where you are to see 2 more posts": a reason to log, never a gate. Counts only posts that logging your place can
+   open, not ones that wait until you've finished; shown only while you're reading the book. */
+function tkLogLine(t,ps){const r=S.books.find(b=>b.titleId===t.id&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
+  const n=ps.filter(p=>tkHid(p)&&tkNeed(p)<100).length;return n?`<p class="tk-log"><button type="button" class="link-btn" data-act="bdLog" data-id="${r.id}">Log where you are</button> to see ${n} more post${n===1?'':'s'}.</p>`:''}
+function tkListView(t){const k=tk(),tops=tkTopics(t.id),flat=x=>esc(x.text.replace(/\s+/g,' ')),who=tops.length?'':tkReaders(t);
+  const row=({p,rs,last})=>{const l=rs[rs.length-1],n=rs.length;
+    return `<li><button type="button" class="tk-row" data-act="tkOpen" data-id="${p.id}">${tkAv(p.who)}<span class="tk-by"><b>${esc(nameOf(p.who))}</b> <span class="xs muted">${tkWhen(p.ts)}</span></span><span class="tk-op${p.del||tkHid(p)?' tk-gone':''}">${p.del?tkGone(p):tkHid(p)?TK_HID:flat(p)}</span>
+      ${l?`<span class="tk-last xs muted">Latest from ${l.who==='me'?'you':esc(nameOf(l.who))}${tkHid(l)?'':`: ${flat(l)}`}</span>`:''}<span class="xs muted">${n?`${n} repl${n===1?'y':'ies'} · latest ${tkWhen(last)}`:'No replies yet'}</span></button></li>`};
+  const show=k.all?tops:tops.slice(0,TK_ROWS);
+  return `<div class="tk-h"><div><h3 class="tk-t">Book Talk</h3><div class="xs muted">With ${esc(GN())}</div></div>${k.re==='new'?'':`<button type="button" class="btn btn-ghost sm" data-act="tkNew">${ic('plus')}Start a Topic</button>`}</div>
+    ${k.re==='new'?tkForm('n:'+t.id,{label:'New Topic',at:tkNow(t.id)}):''}
+    ${tops.length?`<ul class="tk-list">${show.map(row).join('')}</ul>${tops.length>TK_ROWS?`<button type="button" class="link-btn sm tk-more" data-act="tkAll">${k.all?'Show Fewer Topics':`Show All ${tops.length} Topics`}</button>`:''}${tkLogLine(t,tops.flatMap(o=>[o.p,...o.rs]))}`
+      :k.re==='new'?'':`<p class="small muted tk-empty">${who?who+'. ':''}Start a topic to get the conversation going.</p>`}`}
+function tkPostHtml(p,op){const k=tk(),me=p.who==='me',nm=esc(nameOf(p.who)),by=`<div class="tk-by"><b>${nm}</b> <span class="xs muted">${tkWhen(p.ts)}${p.ed&&!p.del?' · edited':''}</span></div>`;
+  if(p.del)return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}<p class="tk-x tk-gone">${tkGone(p)}</p></div></li>`;
+  if(tkHid(p))return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div class="tk-hl"><b>${nm}</b><span class="muted">${TK_HID}</span><button type="button" class="link-btn sm" data-act="tkShow" data-id="${p.id}" aria-label="Show the spoiler from ${nm}">Show Spoiler</button></div></li>`;
+  const q=p.re&&p.re!==op.id?tkGet(p.re):null,open=q&&k.q[p.id],qn=q&&(q.who==='me'?'you':esc(nameOf(q.who)));
+  const quote=!q?'':`<div class="tk-re"><button type="button" class="link-btn" data-act="tkQuote" data-id="${p.id}" aria-expanded="${!!open}">Replying to ${qn}${ic(open?'chevUp':'chev')}</button></div>${open?`<div class="tk-quote">${q.del?tkGone(q):tkHid(q)?`${TK_HID} <button type="button" class="link-btn sm" data-act="tkShow" data-id="${q.id}">Show Spoiler</button>`:linky(q.text)}</div>`:''}`;
+  const edit=k.ed===p.id,acts=[`<button type="button" class="link-btn sm" data-act="tkReply" data-id="${p.id}" aria-label="Reply to ${me?'your post':nm}">Reply</button>`,
+    me?`<button type="button" class="link-btn sm tk-q" data-act="tkEdit" data-id="${p.id}">Edit</button><button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}">Delete</button>`
+      :isGroupAdmin()?`<button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}" aria-label="Remove the post from ${nm}">Remove</button>`:''];
+  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,at:p.at,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
+    ${k.re===p.id?tkForm('r:'+p.id,{label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(p.titleId)}):''}</div></li>`}
+function tkTopicView(t,op){const rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,shut=tkHid(op);
+  /* a hidden opening post takes the replies hidden with it along: one line for all of them, not one each */
+  const seen=shut?rs.filter(p=>!tkHid(p)):rs,with0=shut?rs.filter(p=>tkHid(p)).length:0;
+  return `<button type="button" class="link-btn sm tk-back" data-act="tkBack">${ic('chevL')}Back to Book Talk</button>
+    <ul class="tk-posts">${tkPostHtml(op,op)}${with0?`<li class="tk-p"><span></span><div class="small muted">${with0} repl${with0===1?'y is':'ies are'} hidden with it.</div></li>`:''}${n&&!with0?`<li class="tk-n small muted">${n} Repl${n===1?'y':'ies'}</li>`:''}${seen.map(p=>tkPostHtml(p,op)).join('')}</ul>${tkLogLine(t,[op,...rs])}`}
+/* Open the box, or leave it: focus goes where the reader is working. */
+function tkDraw(sel,see){renderBD();const e=sel&&bookBody.querySelector(sel);if(!e)return;if(see)e.scrollIntoView({block:'nearest'});e.focus({preventScroll:!!see});if(e.id==='tkText')e.setSelectionRange(e.value.length,e.value.length)}
+const tkKey=()=>bookBody.querySelector('.tk-f')?.dataset.tk;
+document.addEventListener('input',e=>{if(e.target.id!=='tkText'&&e.target.id!=='tkSp')return;const f=e.target.closest('.tk-f');if(!f)return;
+  tkDraft[f.dataset.tk]={text:f.querySelector('#tkText').value,sp:!!f.querySelector('#tkSp')?.checked};const er=f.querySelector('#tkErr');if(er.textContent)er.textContent=''});
+function tkSave(){const k=tk(),key=tkKey(),f=bookBody.querySelector('.tk-f');if(!f)return;const text=f.querySelector('#tkText').value.trim(),sp=!!f.querySelector('#tkSp')?.checked;
+  if(!text){f.querySelector('#tkErr').textContent='Write something first.';f.querySelector('#tkText').focus();return}
+  const snap=snapshot(),tid=bd.id,was={re:k.re,ed:k.ed,d:{text,sp}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(bookDlg.open&&bd.id===tid){const o=tk();o.re=was.re;o.ed=was.ed;tkDraw('#tkText',true)}return ok};
+  if(k.ed){const p=tkGet(k.ed);if(!p)return;const same=p.text===text&&!!p.sp===sp,id=p.id;delete tkDraft[key];k.ed=null;
+    if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(!save())return}
+    tkDraw(`[data-act=tkEdit][data-id="${id}"]`);if(!same)toast('Saved your changes.',back(restoreTo(snap)));return}
+  const re=k.re==='new'?null:k.re,to=re&&tkGet(re);if(re&&!to)return;
+  const p={id:'k'+uid(),titleId:tid,who:'me',text,ts:Date.now(),at:tkNow(tid)};if(sp)p.sp=true;if(re)p.re=re;p.top=re?to.top:p.id;
+  S.talk.push(p);if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true);
+  toast(re?'Posted your reply.':'Posted to Book Talk.',back(restoreTo(snap)))}
+/* Your own post, or anyone's for a group admin. The words go; the place stays while something answers it. */
+function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',k=tk();
+  p.del={by:'me',ts:Date.now()};p.text='';delete p.ed;if(k.re===id)k.re=null;if(!save())return;
+  const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]');
+  const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&bookDlg.open&&bd.id===p.titleId){tk().top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true)}return ok})}
+function tkCancel(){const k=tk(),key=tkKey(),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp),tid=bd.id;delete tkDraft[key];k.re=k.ed=null;
+  tkDraw(was.ed?`[data-act=tkEdit][data-id="${was.ed}"]`:was.re==='new'?'[data-act=tkNew]':`[data-act=tkReply][data-id="${was.re}"]`);
+  if(changed)toast(was.ed?'Kept the post as it was.':'Discarded what you wrote.',()=>{tkDraft[key]=d;if(bookDlg.open&&bd.id===tid){Object.assign(tk(),was);tkDraw('#tkText',true)}return true})}
 
 /* ---------- edit a library entry ---------- */
 /* Edits the shared title record. Owners of a copy and group admins can edit; every reading of the title follows. */
@@ -6308,6 +6451,20 @@ function paceDemos(){if(!BETA||S.paceSeeded||!S.members?.josh)return;S.paceSeede
     fit(mk('Pace: Reading Time Behind','minutes',Y+'-01-01',Y+'-12-31'),(v,pr)=>Math.ceil(Math.max(v+540,pr+300)/60)*60)];
   S.challenges.push(...add);save()}
 try{paceDemos()}catch(e){}
+/* Test site: sample Book Talk on a book in progress (some posts ahead of the reader), one on To Read and one finished. */
+function talkDemos(){if(!BETA||S.talkSeeded||!S.members?.josh)return;S.talkSeeded=true;
+  const D=864e5,now=Date.now(),add=(title,rows)=>{const t=S.titles.find(x=>x.title===title);if(!t)return;const ids=rows.map((_,i)=>`tk-${t.id}-${i}`);
+    rows.forEach(([who,days,at,text,re,sp],i)=>{let r=i;while(rows[r][4]!=null)r=rows[r][4];const p={id:ids[i],titleId:t.id,who,text,ts:now-days*D,at,top:ids[r]};if(re!=null)p.re=ids[re];if(sp)p.sp=true;S.talk.push(p)})};
+  add('The Princess Bride',[['riley',9,22,'Does anyone else read the author’s interruptions out loud in a different voice? I can’t stop doing it.'],
+    ['josh',8,35,'I skipped them the first time. Big mistake. They’re half the fun.',0],['jalane',6,60,'My favorite is when he argues with his own editor.',1],
+    ['keng',4,88,'Wait until you get to the part with Miracle Max. The interruptions there are the best ones.',0],['riley',3,88,'I laughed so hard at that. “Have fun storming the castle” is the movie, though, right?',3],
+    ['corbin',2,100,'Can we talk about that ending? I’m still not sure they got away.'],['jalane',1.5,100,'I think he leaves it open on purpose. I like it better that way.',5],
+    ['keng',5,40,'The sword fight on the cliffs is the best scene in any book. Change my mind.']]);
+  add('Wool',[['josh',12,0,'Thinking about starting this one. Is it scary, or just tense?'],['riley',11,100,'Tense! No jump scares. I read the first part in one sitting.',0],
+    ['corbin',10,0,'Same question. I might wait and read it with you, Josh.',0],['riley',7,100,'Who figured out what the screen was really showing before the sheriff did?',null,true]]);
+  add('The City of Ember',[['gabby',20,100,'If you had to pack one box from your house for the next two hundred years, what goes in it?'],['keng',19,100,'Seeds, batteries, and the instructions. In something the baby can’t chew.',0]]);
+  save()}
+try{talkDemos()}catch(e){}
 function listDemos(){if(!BETA||S.listPaceSeeded||!S.members?.josh)return;S.listPaceSeeded=true;
   const td=today(),Y=td.slice(0,4),un=S.books.filter(b=>b.status!=='finished'&&b.status!=='dnf'),pick=f=>un.filter(f).map(b=>b.titleId).filter((id,i,a)=>a.indexOf(id)===i);
   const print=pick(b=>b.format!=='audio'&&((hasLen(b)&&!isPct(b))||titleById(b.titleId)?.pages>0)),aud=pick(b=>b.format==='audio'&&hasLen(b)),reading=pick(b=>b.status==='reading'&&b.format!=='audio'&&hasLen(b)&&!isPct(b));
@@ -7719,6 +7876,7 @@ function renderHeader(){
     <button class="link" data-act="simActivity">Add Sample Group Activity</button>
     <button class="link" data-act="simBorrowIn">Add a Sample Borrow Request</button>
     <button class="link" data-act="simBorrowOut">Owner Answers My Borrow Request</button>
+    ${S.settings.solo?'':'<button class="link" data-act="simTalk">Someone Replies in Book Talk</button>'}
     <button class="link" data-act="resetDemo">${S.settings.protoView==='new'?'Return to Sample Data':'Restore Sample Data'}<span class="xs muted" style="display:block;font-weight:400">${S.settings.protoView==='new'?'Leaves the new-member view and brings back the sample family.':'Puts back the sample family and clears your changes.'}</span></button>`;
   document.documentElement.dataset.theme=th==='system'?'':th;
   if(th==='system')delete document.documentElement.dataset.theme;
@@ -8328,6 +8486,7 @@ async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=docume
     <div class="pgv-sec"><h3 class="pgv-h">My Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
     <div class="pgv-sec"><h3 class="pgv-h">My Activity</h3>${acts?`<ul class="pgv-l">${acts}</ul>`:`<p class="small muted" style="margin:0">${S.settings.share?'Nothing posted yet.':'Hidden: Share My Activity is off.'}</p>`}
       ${rds?`<p class="xs muted" style="margin:0">Also shown as currently reading: ${rds}.</p>`:''}</div>
+    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Book Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">On ${[...new Set(ps.map(p=>p.titleId))].map(titleById).filter(Boolean).map(t=>ti(t.title)).join(', ')}. Your group reads these even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>p.who==='me'&&!p.del):[])}
     <div class="pgv-never"><b>Never shown to your group:</b> your reading sessions and minutes, your notes, Did Not Finish, private copies, and books you keep in My Books only.</div>
     <p class="xs muted" style="margin:0">${window.RR_PREVIEW_GROUP?'Checked with the same rules the database uses for other members, so this is what they see.':'Test site: built from this device’s data.'}</p>
     <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="pgvShare">Change What I Share</button><button type="button" class="btn btn-primary" data-act="pgvClose">Done</button></div>`}
@@ -8856,6 +9015,18 @@ render();window.scrollTo(0,0);break;
     case 'adManualNext':addManual();break;
     case 'closeBD':bookDlg.close();break;
     case 'bdTab':bd.tab=a.dataset.v;renderBD();break;
+    case 'tkNew':tk().re='new';tk().ed=null;tkDraw('#tkText',true);break;
+    case 'tkOpen':Object.assign(tk(),{top:a.dataset.id,re:null,ed:null,q:{}});tkDraw('[data-act=tkBack]',true);break;
+    case 'tkBack':{const id=tk().top;Object.assign(tk(),{top:null,re:null,ed:null});tkDraw(`.tk-row[data-id="${id}"]`,true);break}
+    case 'tkReply':tk().re=a.dataset.id;tk().ed=null;tkDraw('#tkText',true);break;
+    case 'tkEdit':tk().ed=a.dataset.id;tk().re=null;tkDraw('#tkText',true);break;
+    case 'tkShow':tkShown.add(a.dataset.id);tkDraw(`#tk-${a.dataset.id} [data-act=tkReply]`);break;
+    case 'tkQuote':{const q=tk().q;q[a.dataset.id]=!q[a.dataset.id];tkDraw(`[data-act=tkQuote][data-id="${a.dataset.id}"]`);break}
+    case 'tkAll':tk().all=!tk().all;tkDraw('[data-act=tkAll]');break;
+    case 'tkGo':tkSave();break;
+    case 'tkCancel':tkCancel();break;
+    case 'tkDel':tkDelete(a.dataset.id);break;
+    case 'simTalk':simTalk();break;
     case 'bdRec':bd.rec=!bd.rec;renderBD();if(bd.rec)setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
     case 'bdRecGo':{const to=[...bookBody.querySelectorAll('[name=recTo]:checked')].map(x=>x.value);if(!to.length){document.getElementById('recErr').textContent='Choose at least one person.';break}
       const snap=snapshot(),t=titleById(bd.id),names=sendRec(t,to,document.getElementById('recNote').value.trim(),recRateOn('recRate'),recAllOn('recTo'));
@@ -9338,7 +9509,8 @@ function oneFilled(root){if(!root)return;const quiet=sel=>root.querySelectorAll(
     if([...root.querySelectorAll('.btn-primary')].some(x=>!x.closest('#bdPanel')))quiet('#bdPanel [data-act=reqNoteOpen].btn-primary')}   // one green button: Request to Borrow goes plain
   if(root.querySelector('.fl-card'))quiet('.hero2-acts .btn-primary');                                  // Start Here leads
   if(root.querySelector('[data-act=bkOpen],[data-act=gselGo]'))quiet('[data-act=addBook].btn-primary');   // selecting books: the selection's action leads
-  if(root.querySelector('[data-act=bdAddCopyGo],[data-act=bdRecGo]'))root.querySelectorAll('.btn-primary').forEach(b=>{if(!/^(bdAddCopyGo|bdRecGo)$/.test(b.dataset.act||'')){b.classList.remove('btn-primary');b.classList.add('btn-ghost')}})}
+  if(root.querySelector('[data-act=bdAddCopyGo],[data-act=bdRecGo]'))root.querySelectorAll('.btn-primary').forEach(b=>{if(!/^(bdAddCopyGo|bdRecGo)$/.test(b.dataset.act||'')){b.classList.remove('btn-primary');b.classList.add('btn-ghost')}});
+  else if(root.querySelector('[data-act=tkGo]'))root.querySelectorAll('.btn-primary:not([data-act=tkGo])').forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-ghost')})}   /* writing in Book Talk: Post leads */
 {const _rnd=render;render=function(...a){const r=_rnd(...a);try{oneFilled(document.querySelector('main'))}catch(e){}return r}}
 function bdFold(){const d=bookDlg;if(!d?.open)return;try{oneFilled(d)}catch(e){}const box=d.querySelector('.dlg')||d,BD_STD=(parseFloat(getComputedStyle(d).maxHeight)||innerHeight*.9)-40;   // room for Show all
   const sets=[[d.querySelectorAll('.bd-sess'),'sess'],[d.querySelectorAll('.act-top'),'act']].filter(([r])=>r.length>3);
