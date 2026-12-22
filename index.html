@@ -1442,7 +1442,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tk-log{margin:10px 0 0;font-size:13px;color:var(--text-2)}
 .tk-log .link-btn{display:inline;padding:0;font-size:inherit;line-height:inherit;font-weight:600;vertical-align:baseline;min-height:0;text-decoration:underline;text-underline-offset:3px}
 .tk-f{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.tk-f p{margin:0}.tk-f .dlg-f .btn.sm{min-width:0;flex:0 1 120px}.tk-f .dlg-f{flex-wrap:nowrap}.tk-f .chk input{margin:0}.tk-f .err:empty{display:none}.tk-n{padding:4px 0 8px}
+.tk-f p{margin:0}.tk-f .dlg-f .btn.sm{min-width:0;flex:0 1 120px}.tk-f .dlg-f{flex-wrap:nowrap}.tk-f .chk input{margin:0}.tk-f .err:empty{display:none}.tk-n{padding:4px 0 8px}.tk-p .b-confirm{margin-top:8px}
 .tk-ticks{display:flex;flex-wrap:wrap;gap:6px 20px}
 .tk-more{margin:6px 0 0 -6px}
 .dnf-why{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
@@ -5217,7 +5217,7 @@ const TALK=()=>BETA||!!window.RR_TALK;
 const TK_MAX=2000,TK_ROWS=5,TK_HID='Hidden until you’ve read further';
 const isGroupAdmin=()=>!!S.me.admin&&!S.settings.asMember;
 const tkShown=new Set(),tkDraft={};   // opened spoilers and unsent posts, kept until the page is reloaded
-const tk=()=>bd.tk||(bd.tk={top:null,re:null,ed:null,q:{},all:false});
+const tk=()=>bd.tk||(bd.tk={top:null,re:null,ed:null,rm:null,q:{},all:false});
 const tkGet=id=>(S.talk||[]).find(p=>p.id===id);
 /* How far one reading has got, as a percentage: null when there's a place but no length to measure it by. */
 function tkPct(b){if(b.status==='finished')return 100;if(hasLen(b))return Math.min(99,pct(b));if(!(b.pos>0))return 0;
@@ -5274,15 +5274,18 @@ function tkListView(t){const k=tk(),tops=tkTopics(t.id),flat=x=>esc(x.text.repla
     ${k.re==='new'?tkForm('n:'+t.id,{label:'New Topic',at:tkNow(t.id)}):''}
     ${tops.length?`<ul class="tk-list">${show.map(row).join('')}</ul>${tops.length>TK_ROWS?`<button type="button" class="link-btn sm tk-more" data-act="tkAll">${k.all?'Show Fewer Topics':`Show All ${tops.length} Topics`}</button>`:''}${tkLogLine(t,tops.flatMap(o=>[o.p,...o.rs]))}`
       :k.re==='new'?'':`<p class="small muted tk-empty">${who?who+'. ':''}Start a topic to get the conversation going.</p>`}`}
+/* A group admin removing someone else's post is asked first (James, Dec 22), in place, under the post it's about; Undo still
+   follows. Deleting your own post isn't asked: it has Undo. */
+const tkAsk=p=>`<div class="b-confirm" role="alert"><div class="small"><b>Remove ${esc(nameOf(p.who))}’s post?</b> The group will no longer see it.</div><div class="acts"><button type="button" class="btn btn-ghost sm" data-act="tkKeep" data-id="${p.id}">Cancel</button><button type="button" class="btn btn-del sm" data-act="tkDel" data-id="${p.id}">Remove Post</button></div></div>`;
 function tkPostHtml(p,op){const k=tk(),me=p.who==='me',nm=esc(nameOf(p.who)),by=`<div class="tk-by"><b>${nm}</b> <span class="xs muted">${tkWhen(p.ts)}${p.ed&&!p.del?' · edited':''}</span></div>`;
   if(p.del)return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}<p class="tk-x tk-gone">${tkGone(p)}</p></div></li>`;
   if(tkHid(p))return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div class="tk-hl"><b>${nm}</b><span class="muted">${TK_HID}</span><button type="button" class="link-btn sm" data-act="tkShow" data-id="${p.id}" aria-label="Show the spoiler from ${nm}">Show Spoiler</button></div></li>`;
   const q=p.re&&p.re!==op.id?tkGet(p.re):null,open=q&&k.q[p.id],qn=q&&(q.who==='me'?'you':esc(nameOf(q.who)));
   const quote=!q?'':`<div class="tk-re"><button type="button" class="link-btn" data-act="tkQuote" data-id="${p.id}" aria-expanded="${!!open}">Replying to ${qn}${ic(open?'chevUp':'chev')}</button></div>${open?`<div class="tk-quote">${q.del?tkGone(q):tkHid(q)?`${TK_HID} <button type="button" class="link-btn sm" data-act="tkShow" data-id="${q.id}">Show Spoiler</button>`:linky(q.text)}</div>`:''}`;
-  const edit=k.ed===p.id,acts=[`<button type="button" class="link-btn sm" data-act="tkReply" data-id="${p.id}" aria-label="Reply to ${me?'your post':nm}">Reply</button>`,
+  const edit=k.ed===p.id,ask=k.rm===p.id&&!me&&isGroupAdmin(),acts=[`<button type="button" class="link-btn sm" data-act="tkReply" data-id="${p.id}" aria-label="Reply to ${me?'your post':nm}">Reply</button>`,
     me?`<button type="button" class="link-btn sm tk-q" data-act="tkEdit" data-id="${p.id}">Edit</button><button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}">Delete</button>`
-      :isGroupAdmin()?`<button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}" aria-label="Remove the post from ${nm}">Remove</button>`:''];
-  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,sf:p.sf,at:p.at,re:p.re,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
+      :isGroupAdmin()?`<button type="button" class="link-btn sm tk-q" data-act="tkRm" data-id="${p.id}" aria-label="Remove the post from ${nm}">Remove</button>`:''];
+  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,sf:p.sf,at:p.at,re:p.re,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${ask?tkAsk(p):k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
     ${k.re===p.id?tkForm('r:'+p.id,{label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(p.titleId),re:p.id}):''}</div></li>`}
 function tkTopicView(t,op){const rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,shut=tkHid(op);
   /* a hidden opening post takes the replies hidden with it along: one line for all of them, not one each */
@@ -5308,7 +5311,7 @@ function tkSave(){const k=tk(),key=tkKey(),f=bookBody.querySelector('.tk-f');if(
   toast(re?'Posted your reply.':'Posted to Book Talk.',back(restoreTo(snap)))}
 /* Your own post, or anyone's for a group admin. The words go; the place stays while something answers it. */
 function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',k=tk();
-  p.del={by:'me',ts:Date.now()};p.text='';delete p.ed;if(k.re===id)k.re=null;if(!save())return;
+  p.del={by:'me',ts:Date.now()};p.text='';delete p.ed;if(k.re===id)k.re=null;k.rm=null;if(!save())return;
   const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]');
   const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&bookDlg.open&&bd.id===p.titleId){tk().top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true)}return ok})}
 function tkCancel(){const k=tk(),key=tkKey(),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp&&d.sf===!!p.sf),tid=bd.id;delete tkDraft[key];k.re=k.ed=null;
@@ -9029,8 +9032,8 @@ render();window.scrollTo(0,0);break;
     case 'closeBD':bookDlg.close();break;
     case 'bdTab':bd.tab=a.dataset.v;renderBD();break;
     case 'tkNew':tk().re='new';tk().ed=null;tkDraw('#tkText',true);break;
-    case 'tkOpen':Object.assign(tk(),{top:a.dataset.id,re:null,ed:null,q:{}});tkDraw('[data-act=tkBack]',true);break;
-    case 'tkBack':{const id=tk().top;Object.assign(tk(),{top:null,re:null,ed:null});tkDraw(`.tk-row[data-id="${id}"]`,true);break}
+    case 'tkOpen':Object.assign(tk(),{top:a.dataset.id,re:null,ed:null,rm:null,q:{}});tkDraw('[data-act=tkBack]',true);break;
+    case 'tkBack':{const id=tk().top;Object.assign(tk(),{top:null,re:null,ed:null,rm:null});tkDraw(`.tk-row[data-id="${id}"]`,true);break}
     case 'tkReply':tk().re=a.dataset.id;tk().ed=null;tkDraw('#tkText',true);break;
     case 'tkEdit':tk().ed=a.dataset.id;tk().re=null;tkDraw('#tkText',true);break;
     case 'tkShow':tkShown.add(a.dataset.id);tkDraw(`#tk-${a.dataset.id} [data-act=tkReply]`);break;
@@ -9038,6 +9041,8 @@ render();window.scrollTo(0,0);break;
     case 'tkAll':tk().all=!tk().all;tkDraw('[data-act=tkAll]');break;
     case 'tkGo':tkSave();break;
     case 'tkCancel':tkCancel();break;
+    case 'tkRm':tk().rm=a.dataset.id;tkDraw(`[data-act=tkKeep][data-id="${a.dataset.id}"]`,true);break;
+    case 'tkKeep':tk().rm=null;tkDraw(`[data-act=tkRm][data-id="${a.dataset.id}"]`);break;
     case 'tkDel':tkDelete(a.dataset.id);break;
     case 'simTalk':simTalk();break;
     case 'bdRec':bd.rec=!bd.rec;renderBD();if(bd.rec)setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
