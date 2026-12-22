@@ -1443,6 +1443,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tk-log .link-btn{display:inline;padding:0;font-size:inherit;line-height:inherit;font-weight:600;vertical-align:baseline;min-height:0;text-decoration:underline;text-underline-offset:3px}
 .tk-f{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .tk-f p{margin:0}.tk-f .dlg-f .btn.sm{min-width:0;flex:0 1 120px}.tk-f .dlg-f{flex-wrap:nowrap}.tk-f .chk input{margin:0}.tk-f .err:empty{display:none}.tk-n{padding:4px 0 8px}
+.tk-ticks{display:flex;flex-wrap:wrap;gap:6px 20px}
 .tk-more{margin:6px 0 0 -6px}
 .dnf-why{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 #dnfDlg{width:min(480px,calc(100vw - 24px))}
@@ -5206,9 +5207,9 @@ function renderBD0(){
 /* ---------- Book Talk (Phase 6, part 1: James, Dec 22 "1. Go") ----------
    Each group's own conversation about a book, at the top of the book window's Activity tab: a list of topics, and inside
    a topic the opening post, then every reply in time order. S.talk holds the posts: {id,titleId,who,text,ts,re,top,at,sp,
-   ed,del}. re is the post it answers (none for an opening post), top its topic, so indents could come later without
+   sf,ed,del}. re is the post it answers (none for an opening post), top its topic, so indents could come later without
    changing what's saved. at is how far the writer had read (0-100; null when that can't be told), sp the Contains Spoilers
-   tick, del {by,ts} once deleted (the words go, and its place stays while something answers it).
+   tick, sf the Spoiler-Free tick (James, Dec 22: "Yes, posts can be marked spoiler free."), del {by,ts} once deleted (the words go, and its place stays while something answers it).
    Spoilers: a post is hidden from anyone who hasn't read as far as its writer had, and a reply to a hidden post is hidden
    with it. Show Spoiler always opens it. The place itself is never shown to anyone (James, Dec 21), so a hidden post gives
    no number. Logging is never needed to read or post. The live site turns this on when its own part is ready (RR_TALK). */
@@ -5226,7 +5227,9 @@ const tkRead=tid=>Math.max(0,...S.books.filter(b=>b.titleId===tid).map(b=>tkPct(
 function tkNow(tid){const rs=S.books.filter(b=>b.titleId===tid),r=rs.find(b=>b.status==='reading'||b.status==='paused');
   return r?tkPct(r):rs.some(b=>b.status==='finished')?100:rs.length?tkPct(rs[rs.length-1]):0}
 /* How far you need to have read to see a post: its own place, or further if the post it answers needs more. */
-function tkNeed(p){if(!p||p.who==='me'||tkShown.has(p.id))return 0;return Math.max(p.sp?100:p.at||0,p.re?tkNeed(tkGet(p.re)):0)}
+function tkNeed(p){if(!p||p.who==='me'||tkShown.has(p.id))return 0;return Math.max(tkOwn(p),p.re?tkNeed(tkGet(p.re)):0)}
+const tkOwn=p=>p.sp?100:p.sf?0:p.at||0;
+const tkBase=p=>p?Math.max(tkOwn(p),p.re?tkBase(tkGet(p.re)):0):0;   // the same for any reader, before anything is opened
 const tkHid=p=>!p.del&&tkNeed(p)>tkRead(p.titleId);
 const tkKids=id=>(S.talk||[]).filter(p=>p.re===id);
 const tkLives=p=>!p.del||tkKids(p.id).some(tkLives);   // a deleted post keeps its place only while something answers it
@@ -5246,13 +5249,17 @@ function tkReaders(t){const by={};bdActs(t).forEach(a=>{if(a.who==='me'||by[a.wh
   if(f.length){const d=new Date(by[f[0]].ts),it=r.length?'it':ti(t.title);out.push(f.length>1?`${esc(names(f))} have finished ${it}`:`${esc(names(f))} finished ${it} in ${d.toLocaleString('en-US',{month:'long'})}${d.getFullYear()===new Date().getFullYear()?'':` ${d.getFullYear()}`}`)}
   return out.join('; ')}
 /* The box for a new topic, a reply or an edit. key says which, and names its unsent text. */
-function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp},at=o.at;
-  const see=at===100?'You’ve finished this book, so your post is hidden from readers who haven’t, unless they choose Show Spoiler.'
-    :at===null?'Your place in this book has no length to go by. Tick Contains Spoilers if your post gives something away.'
-    :at>0?'Hidden from readers who aren’t as far along, unless they choose Show Spoiler.':'Tick Contains Spoilers to hide it from readers who haven’t finished.';
-  return `<div class="tk-f" data-tk="${key}"><label class="f"><span>${o.label}</span><textarea class="inp" id="tkText" rows="3" maxlength="${TK_MAX}" data-count="${TK_MAX}" aria-describedby="tkCount tkSee">${esc(d.text)}</textarea>${charCount('tkCount',d.text.length,TK_MAX)}</label>
-    ${at===100?'':`<label class="chk"><input type="checkbox" id="tkSp" ${d.sp?'checked':''}> Contains Spoilers</label>`}
-    <p class="xs muted" id="tkSee">${o.edit?'':`${esc(GN())} will read this${S.settings.share?'':', even though your activity is private'}. `}${see}</p>
+const tkSees=(at,re,sp,sf)=>sp?'Hidden from readers who haven’t finished, unless they choose Show Spoiler.'
+  :sf?(re&&tkBase(tkGet(re))>0?'Shown to everyone who can see the post you’re answering.':'Shown to everyone, however far they’ve read.')
+  :at===100?'You’ve finished this book, so your post is hidden from readers who haven’t, unless they choose Show Spoiler. Tick Spoiler-Free if it gives nothing away.'
+  :at===null?'Your place in this book has no length to go by. Tick Contains Spoilers if your post gives something away.'
+  :at>0?'Hidden from readers who aren’t as far along, unless they choose Show Spoiler.':'Tick Contains Spoilers to hide it from readers who haven’t finished.';
+/* Contains Spoilers is offered unless the writer has finished (their posts already wait for that), Spoiler-Free only when the
+   post would be hidden from someone; ticking one unticks the other, and the line under them says who will see the post. */
+function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp,sf:!!o.sf},at=o.at;
+  return `<div class="tk-f" data-tk="${key}" data-at="${at}" data-re="${o.re||''}"><label class="f"><span>${o.label}</span><textarea class="inp" id="tkText" rows="3" maxlength="${TK_MAX}" data-count="${TK_MAX}" aria-describedby="tkCount tkSee">${esc(d.text)}</textarea>${charCount('tkCount',d.text.length,TK_MAX)}</label>
+    <div class="tk-ticks">${at===100?'':`<label class="chk"><input type="checkbox" id="tkSp" ${d.sp?'checked':''}> Contains Spoilers</label>`}${at>0?`<label class="chk"><input type="checkbox" id="tkSf" ${d.sf?'checked':''}> Spoiler-Free</label>`:''}</div>
+    <p class="xs muted">${o.edit?'':`${esc(GN())} will read this${S.settings.share?'':', even though your activity is private'}. `}<span id="tkSee">${tkSees(at,o.re,d.sp,d.sf)}</span></p>
     <div class="err" id="tkErr" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost sm" data-act="tkCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="tkGo">${o.edit?'Save':'Post'}</button></div></div>`}
 /* "Log where you are to see 2 more posts": a reason to log, never a gate. Counts only posts that logging your place can
    open, not ones that wait until you've finished; shown only while you're reading the book. */
@@ -5275,8 +5282,8 @@ function tkPostHtml(p,op){const k=tk(),me=p.who==='me',nm=esc(nameOf(p.who)),by=
   const edit=k.ed===p.id,acts=[`<button type="button" class="link-btn sm" data-act="tkReply" data-id="${p.id}" aria-label="Reply to ${me?'your post':nm}">Reply</button>`,
     me?`<button type="button" class="link-btn sm tk-q" data-act="tkEdit" data-id="${p.id}">Edit</button><button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}">Delete</button>`
       :isGroupAdmin()?`<button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}" aria-label="Remove the post from ${nm}">Remove</button>`:''];
-  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,at:p.at,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
-    ${k.re===p.id?tkForm('r:'+p.id,{label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(p.titleId)}):''}</div></li>`}
+  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,sf:p.sf,at:p.at,re:p.re,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
+    ${k.re===p.id?tkForm('r:'+p.id,{label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(p.titleId),re:p.id}):''}</div></li>`}
 function tkTopicView(t,op){const rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,shut=tkHid(op);
   /* a hidden opening post takes the replies hidden with it along: one line for all of them, not one each */
   const seen=shut?rs.filter(p=>!tkHid(p)):rs,with0=shut?rs.filter(p=>tkHid(p)).length:0;
@@ -5284,17 +5291,19 @@ function tkTopicView(t,op){const rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,sh
     <ul class="tk-posts">${tkPostHtml(op,op)}${with0?`<li class="tk-p"><span></span><div class="small muted">${with0} repl${with0===1?'y is':'ies are'} hidden with it.</div></li>`:''}${n&&!with0?`<li class="tk-n small muted">${n} Repl${n===1?'y':'ies'}</li>`:''}${seen.map(p=>tkPostHtml(p,op)).join('')}</ul>${tkLogLine(t,[op,...rs])}`}
 /* Open the box, or leave it: focus goes where the reader is working. */
 function tkDraw(sel,see){renderBD();const e=sel&&bookBody.querySelector(sel);if(!e)return;if(see)e.scrollIntoView({block:'nearest'});e.focus({preventScroll:!!see});if(e.id==='tkText')e.setSelectionRange(e.value.length,e.value.length)}
+const tkBox=f=>({text:f.querySelector('#tkText').value,sp:!!f.querySelector('#tkSp')?.checked,sf:!!f.querySelector('#tkSf')?.checked});
 const tkKey=()=>bookBody.querySelector('.tk-f')?.dataset.tk;
-document.addEventListener('input',e=>{if(e.target.id!=='tkText'&&e.target.id!=='tkSp')return;const f=e.target.closest('.tk-f');if(!f)return;
-  tkDraft[f.dataset.tk]={text:f.querySelector('#tkText').value,sp:!!f.querySelector('#tkSp')?.checked};const er=f.querySelector('#tkErr');if(er.textContent)er.textContent=''});
-function tkSave(){const k=tk(),key=tkKey(),f=bookBody.querySelector('.tk-f');if(!f)return;const text=f.querySelector('#tkText').value.trim(),sp=!!f.querySelector('#tkSp')?.checked;
+document.addEventListener('input',e=>{if(!['tkText','tkSp','tkSf'].includes(e.target.id))return;const f=e.target.closest('.tk-f');if(!f)return;const sp=f.querySelector('#tkSp'),sf=f.querySelector('#tkSf');
+  if(e.target.checked&&sp&&sf)(e.target===sp?sf:sp).checked=false;
+  const d=tkDraft[f.dataset.tk]=tkBox(f),at=f.dataset.at;f.querySelector('#tkSee').textContent=tkSees(at==='null'?null:+at,f.dataset.re,d.sp,d.sf);const er=f.querySelector('#tkErr');if(er.textContent)er.textContent=''});
+function tkSave(){const k=tk(),key=tkKey(),f=bookBody.querySelector('.tk-f');if(!f)return;const box=tkBox(f),text=box.text.trim(),{sp,sf}=box;
   if(!text){f.querySelector('#tkErr').textContent='Write something first.';f.querySelector('#tkText').focus();return}
-  const snap=snapshot(),tid=bd.id,was={re:k.re,ed:k.ed,d:{text,sp}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(bookDlg.open&&bd.id===tid){const o=tk();o.re=was.re;o.ed=was.ed;tkDraw('#tkText',true)}return ok};
-  if(k.ed){const p=tkGet(k.ed);if(!p)return;const same=p.text===text&&!!p.sp===sp,id=p.id;delete tkDraft[key];k.ed=null;
-    if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(!save())return}
+  const snap=snapshot(),tid=bd.id,was={re:k.re,ed:k.ed,d:{text,sp,sf}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(bookDlg.open&&bd.id===tid){const o=tk();o.re=was.re;o.ed=was.ed;tkDraw('#tkText',true)}return ok};
+  if(k.ed){const p=tkGet(k.ed);if(!p)return;const same=p.text===text&&!!p.sp===sp&&!!p.sf===sf,id=p.id;delete tkDraft[key];k.ed=null;
+    if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(sf)p.sf=true;else delete p.sf;if(!save())return}
     tkDraw(`[data-act=tkEdit][data-id="${id}"]`);if(!same)toast('Saved your changes.',back(restoreTo(snap)));return}
   const re=k.re==='new'?null:k.re,to=re&&tkGet(re);if(re&&!to)return;
-  const p={id:'k'+uid(),titleId:tid,who:'me',text,ts:Date.now(),at:tkNow(tid)};if(sp)p.sp=true;if(re)p.re=re;p.top=re?to.top:p.id;
+  const p={id:'k'+uid(),titleId:tid,who:'me',text,ts:Date.now(),at:tkNow(tid)};if(sp)p.sp=true;if(sf)p.sf=true;if(re)p.re=re;p.top=re?to.top:p.id;
   S.talk.push(p);if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true);
   toast(re?'Posted your reply.':'Posted to Book Talk.',back(restoreTo(snap)))}
 /* Your own post, or anyone's for a group admin. The words go; the place stays while something answers it. */
@@ -5302,7 +5311,7 @@ function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmi
   p.del={by:'me',ts:Date.now()};p.text='';delete p.ed;if(k.re===id)k.re=null;if(!save())return;
   const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]');
   const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&bookDlg.open&&bd.id===p.titleId){tk().top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true)}return ok})}
-function tkCancel(){const k=tk(),key=tkKey(),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp),tid=bd.id;delete tkDraft[key];k.re=k.ed=null;
+function tkCancel(){const k=tk(),key=tkKey(),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp&&d.sf===!!p.sf),tid=bd.id;delete tkDraft[key];k.re=k.ed=null;
   tkDraw(was.ed?`[data-act=tkEdit][data-id="${was.ed}"]`:was.re==='new'?'[data-act=tkNew]':`[data-act=tkReply][data-id="${was.re}"]`);
   if(changed)toast(was.ed?'Kept the post as it was.':'Discarded what you wrote.',()=>{tkDraft[key]=d;if(bookDlg.open&&bd.id===tid){Object.assign(tk(),was);tkDraw('#tkText',true)}return true})}
 
@@ -6465,6 +6474,10 @@ function talkDemos(){if(!BETA||S.talkSeeded||!S.members?.josh)return;S.talkSeede
   add('The City of Ember',[['gabby',20,100,'If you had to pack one box from your house for the next two hundred years, what goes in it?'],['keng',19,100,'Seeds, batteries, and the instructions. In something the baby can’t chew.',0]]);
   save()}
 try{talkDemos()}catch(e){}
+/* A finisher's post marked spoiler-free (Dec 22), for a reader deciding whether to read Wool. */
+function talkDemos2(){if(!BETA||S.talkSeeded2||!S.members?.josh)return;S.talkSeeded2=true;const t=S.titles.find(x=>x.title==='Wool');if(!t)return;
+  S.talk.push({id:`tk-${t.id}-f`,titleId:t.id,who:'jalane',text:'Loved it. If you like a mystery where the setting is half the puzzle, read this next.',ts:Date.now()-3*864e5,at:100,sf:true,top:`tk-${t.id}-f`});save()}
+try{talkDemos2()}catch(e){}
 function listDemos(){if(!BETA||S.listPaceSeeded||!S.members?.josh)return;S.listPaceSeeded=true;
   const td=today(),Y=td.slice(0,4),un=S.books.filter(b=>b.status!=='finished'&&b.status!=='dnf'),pick=f=>un.filter(f).map(b=>b.titleId).filter((id,i,a)=>a.indexOf(id)===i);
   const print=pick(b=>b.format!=='audio'&&((hasLen(b)&&!isPct(b))||titleById(b.titleId)?.pages>0)),aud=pick(b=>b.format==='audio'&&hasLen(b)),reading=pick(b=>b.status==='reading'&&b.format!=='audio'&&hasLen(b)&&!isPct(b));
