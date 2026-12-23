@@ -1433,7 +1433,9 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tk-by{font-size:14px;line-height:1.4}
 .tk-x{margin:2px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .tk-gone{color:var(--text-2)}
-.tk-p .link-btn{padding:4px 0}
+.tk-p .link-btn{padding:4px 0;position:relative}
+/* A larger invisible tap area (reader trial T1), meeting halfway between Reply, Edit and Delete and stopping short of the post's own words, which can hold links. */
+.tk-p .link-btn::after{content:'';position:absolute;inset:-4px -8px -8px}.tk-p :is(.tk-re,.tk-chl) .link-btn::after{inset:-10px -8px -4px}
 .tk-a{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:2px}
 .tk-a .tk-q{color:var(--text-2);font-weight:500}.tk-a .tk-q:hover{color:var(--primary)}
 .tk-hl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-size:14px;line-height:1.4;padding-top:5px}
@@ -5304,6 +5306,9 @@ const tkSeen=p=>{const s=S.talkSeen?.[p.top];return !!s&&p.ts<=s.t&&!(s.h||[]).i
 const tkNew=p=>p.who!=='me'&&!p.del&&!tkSeen(p)&&!(p.titleId&&tkHid(p));
 const tkNewOn=pl=>!TALK()||S.settings.solo?0:(S.talk||[]).filter(p=>tkPl(p)===pl&&tkNew(p)).length;
 const tkNewCh=c=>tkHasCh(c)?tkNewOn('ch:'+c.id):0,tkNewN=n=>`${n} new post${n===1?'':'s'}`;
+/* What a challenge's card counts: its Challenge Talk, or for a group Book List the Book Talk of its books, the same numbers its
+   covers show added up (reader trial V1: James, Dec 23 "Build both"). */
+const tkNewCard=c=>tkIsList(c)?[...new Set(c.titleIds||[])].reduce((n,id)=>n+tkNewOn(id),0):tkNewCh(c);
 const tkMine=tid=>(S.talk||[]).some(p=>p.titleId===tid&&p.who==='me'&&!p.del);
 /* Two tabs or devices: what either one has seen stays seen. */
 function tkKeep(a,b){const out={...a},un=(x,y)=>(x.h||[]).filter(id=>(y.h||[]).includes(id)||!(tkGet(id)?.ts<=y.t));
@@ -5314,7 +5319,7 @@ function tkMark(top){const ps=(S.talk||[]).filter(p=>p.top===top&&p.who!=='me'),
   const un=S.notifs.filter(n=>!n.read&&n.link?.type==='talk'&&(n.talk?n.talk.every(id=>{const p=tkGet(id);return !p||p.del||tkSeen(p)}):n.link.top===top));
   un.forEach(n=>{n.read=true});if(ch||un.length)save();if(un.length)renderHeader();
   /* the challenge's card on the page beneath counts what's left */
-  if(ch)document.querySelectorAll('main [data-tkn]').forEach(e=>{const n=tkNewOn('ch:'+e.dataset.tkn);if(n)e.querySelector('b').textContent=tkNewN(n);else e.remove()})}
+  if(ch)document.querySelectorAll('main [data-tkn]').forEach(e=>{const c=S.challenges.find(x=>x.id===e.dataset.tkn),n=c?tkNewCard(c):0;if(n)e.querySelector('b').textContent=tkNewN(n);else e.remove()})}
 /* Drawing an open topic is the visit. What was new when you came in keeps its line until you leave; what turns up or opens
    while you're there (a reply arriving, Show Spoiler, logging your place) is simply seen. */
 function tkVisit(op){const k=tk(tkPl(op));if(k.vis!==op.id){k.vis=tkLast=op.id;const ps=[op,...tkIn(op.id)];k.nw=S.talkSeen?.[op.id]||ps.some(p=>p.who==='me')?ps.filter(tkNew).map(p=>p.id):[]}tkMark(op.id)}
@@ -6719,7 +6724,7 @@ function chCard(c){
   const fin=st.k==='done'||st.k==='ended',hid=hiddenC().includes(c.id),ca=cardActs('ch',c.id,c.name,c.creator==='me'&&(!fam||!fin),fam&&fin,hid);
   return `<div class="chcard ${ca?'has-acts':''}">${ca}<button class="chc-open" data-act="openCh" data-id="${c.id}"><span class="chc-ic">${ic(CT[c.type].ic)}</span><span><span class="chc-t">${esc(c.name)}</span><span class="xs muted">${dateRange(c)} · ${MODE_L[c.mode]}</span>${fam?`<span class="xs ${inv?'inv-t':'muted'}" style="display:block">${inv?`${esc(nameOf(c.creator))} invited you`:c.inviteOnly?`Invite only, started by ${esc(nameOf(c.creator))}`:`Started by ${esc(nameOf(c.creator))}`}</span>`:''}</span></button>
   ${c.mode==='personal'?chStrip(c):''}<div class="bar"><span style="width:${pc}%"></span></div><div class="chc-row"><span class="small">${p.label}</span>${c.mode==='comp'?'':`<span class="small muted">${pc}%</span>`}</div>${(t=>t?`<div class="xs ch-pace">${t}</div>`:'')(chPace(c,p))}${NEXT?chYears(c):''}
-  ${fam?`<div class="lc-own">${avRow(c.participants)}<span class="xs muted">${c.inviteOnly?`${c.participants.length} of ${(c.invited||[]).length+1} invited taking part`:`${c.participants.length} of ${famSize()} participating`}</span></div>`:''}${(n=>n?`<div class="xs" data-tkn="${c.id}"><b class="tk-new">${tkNewN(n)}</b> in Challenge Talk</div>`:'')(tkNewCh(c))}
+  ${fam?`<div class="lc-own">${avRow(c.participants)}<span class="xs muted">${c.inviteOnly?`${c.participants.length} of ${(c.invited||[]).length+1} invited taking part`:`${c.participants.length} of ${famSize()} participating`}</span></div>`:''}${(n=>n?`<div class="xs" data-tkn="${c.id}"><b class="tk-new">${tkNewN(n)}</b> in ${tkIsList(c)?'Book':'Challenge'} Talk</div>`:'')(tkNewCard(c))}
   <div class="chc-foot"><span class="xs ${st.k==='done'?'own-me':'muted'}">${st.txt}</span>${act}</div></div>`;
 }
 function bStatus(b){const t=today();return t<b.readStart?'upcoming':t<=b.event?'active':'completed'}
@@ -6962,7 +6967,7 @@ function pastChallenges(list){if(!list.length)return '';
   const by={};list.forEach(c=>{const y=(c.end||'').slice(0,4)||'Earlier';(by[y]=by[y]||[]).push(c)});
   const ys=Object.keys(by).sort().reverse();
   return `<details class="ch-past"${list.length<=3?' open':''}><summary><h2 class="ch-past-h">Past Challenges <span class="count">(${list.length})</span></h2></summary>${ys.map(y=>`<h3 class="shelf-l">${y}</h3><div class="ch-past-list">${by[y].sort((a,b)=>(b.end||'').localeCompare(a.end||'')).map(c=>{const r=chResult(c);
-    return `<button type="button" class="ch-past-row" data-act="openCh" data-id="${c.id}"><span class="ch-past-n"><b>${esc(c.name)}</b><span class="xs muted">${c.mode==='personal'?'Personal':c.mode==='comp'?'Competition':'Group'}${r.when?' · '+r.when:''}${(n=>n?`<span data-tkn="${c.id}"> · <b class="tk-new">${tkNewN(n)}</b></span>`:'')(tkNewCh(c))}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}</span></button>`}).join('')}</div>`).join('')}</details>`}
+    return `<button type="button" class="ch-past-row" data-act="openCh" data-id="${c.id}"><span class="ch-past-n"><b>${esc(c.name)}</b><span class="xs muted">${c.mode==='personal'?'Personal':c.mode==='comp'?'Competition':'Group'}${r.when?' · '+r.when:''}${(n=>n?`<span data-tkn="${c.id}"> · <b class="tk-new">${tkNewN(n)}</b></span>`:'')(tkNewCard(c))}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}</span></button>`}).join('')}</div>`).join('')}</details>`}
 function challengesView(){
   const sortC=list=>list.map(c=>({c,k:chStatus(c,chProg(c)).k})).sort(chOrder).map(x=>x.c);
   const vis=c=>showHiddenC||!hiddenC().includes(c.id),nHid=S.challenges.filter(c=>hiddenC().includes(c.id)).length;
