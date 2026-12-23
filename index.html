@@ -1421,7 +1421,7 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tk-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .tk-row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 12px;font:inherit;color:var(--text);cursor:pointer}
 .tk-row:hover{border-color:var(--primary)}
-.tk-row>.avatar{grid-row:1/span 4}
+.tk-row>.avatar{grid-row:1/span 5}
 .tk-row>span:not(.avatar){grid-column:2;min-width:0;overflow-wrap:anywhere}
 .tk-op{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tk-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1448,6 +1448,13 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .lg-tk{margin-top:-6px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.lg-tk .chk input{margin:0}.lg-tk-m{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-left:26px}.lg-tk [hidden]{display:none}.lg-tk p{margin:0}
 .tk-ticks{display:flex;flex-wrap:wrap;gap:6px 20px}
 .tk-more{margin:6px 0 0 -6px}
+.tk-sec{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);scroll-margin:8px}
+.tk-row>.tk-chl{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}.tk-chl svg.i{width:12px;height:12px;flex:none}.tk-row>.tk-chl b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.tk-p .tk-chl .link-btn{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 0;text-align:left}
+.link-btn.tk-jump{display:block;padding:0;margin:0 0 10px;text-align:left}
+.tk-labs{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.tk-labs .chk span{min-width:0;overflow-wrap:anywhere}
+.cw-tag.cw-new{top:4px;bottom:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);white-space:nowrap}
+.cw-faded.cw-talk,.cw .cw-faded.cw-talk:hover{opacity:1;filter:none}.cw-faded.cw-talk .cover{opacity:.35;filter:grayscale(1)}.cw .cw-faded.cw-talk:hover .cover{opacity:.6}
 .dnf-why{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 #dnfDlg{width:min(480px,calc(100vw - 24px))}
 #dnfDlg .chips{flex-wrap:wrap}
@@ -2031,9 +2038,9 @@ function simBorrowOut(){
 /* Test site: a member who shares answers your latest Book Talk post, from the same place in the book. The bell says so. */
 const simWho=not=>{const ms=Object.keys(S.members).filter(w=>S.members[w].share!==false&&w!==not);return ms[Math.floor(Math.random()*ms.length)]},simSay=a=>a[Math.floor(Math.random()*a.length)];
 function simTalk(){closeMenus();const mine=(S.talk||[]).filter(p=>p.who==='me'&&!p.del).sort((a,b)=>b.ts-a.ts)[0];
-  if(!mine){toast('Start a topic first: open a book and choose Activity.');return}
-  const who=simWho(),t=titleById(mine.titleId);tkArrive({id:'k'+uid(),titleId:mine.titleId,who,text:simSay(['I thought the same thing.','I hadn’t seen it that way. What made you think so?','Yes! I had to stop and read that part twice.','Not sure I agree, but now I want to go back and look.']),ts:Date.now(),re:mine.id,top:mine.top,at:mine.at});
-  save();refreshLib();toast(`${nameOf(who)} replied to your post about ${t.title}. Look in the bell.`)}
+  if(!mine){toast('Start a topic first: open a book and choose Activity, or open a group challenge.');return}
+  const who=simWho(),t=titleById(mine.titleId),c=tkChOf(tkPl(mine));if(!t&&!c)return;tkArrive({id:'k'+uid(),...(t?{titleId:t.id}:{ch:c.id}),who,text:simSay(['I thought the same thing.','I hadn’t seen it that way. What made you think so?','Yes! I had to stop and read that part twice.','Not sure I agree, but now I want to go back and look.']),ts:Date.now(),re:mine.id,top:mine.top,at:mine.at});
+  save();refreshLib();toast(`${nameOf(who)} replied to your post ${t?`about ${t.title}`:`in ${c.name}`}. Look in the bell.`)}
 /* Test site: a member posts about a book you're reading, somewhere you can read it: in the topic you opened last, or a new one. */
 function simPost(){closeMenus();const rd=S.books.filter(b=>b.status==='reading').map(b=>b.titleId);if(!rd.length){toast('Start reading a book first.');return}
   const tops=rd.flatMap(id=>tkTopics(id)).filter(o=>!o.p.del&&o.p.who!=='me'&&!tkHid(o.p)&&S.talkSeen?.[o.p.id]).sort((a,b)=>b.last-a.last),op=tops.find(o=>o.p.id===tkLast)?.p||tops[0]?.p,id='k'+uid(),tid=op?.titleId||rd[0],who=simWho(op?.who),t=titleById(tid);
@@ -2418,6 +2425,7 @@ const actTxt=(t,mine)=>mine&&/^is /.test(t||'')?'are '+t.slice(3):t;
 function person(who){return who==='me'?{name:'You',color:S.me.color,init:S.me.name[0],photo:S.me.photo}:{...S.members[who],init:S.members[who].name[0]}}
 const ACT_CAT={started:'reading',finished:'reading',dnf:'reading',reread:'reading',resumed:'reading',halfway:'reading',session:'reading',together:'reading',library:'library',loan:'library',rec:'library',goal:'goals',streak:'goals',record:'goals',challenge:'challenges',invite:'challenges',completed:'challenges',battle:'battle',earned:'trophies',award:'trophies',member:'group',talk:'talk'};
 const ACT_LBL=[['reading','Reading'],['library','Library'],['goals','Goals and Streaks'],['challenges','Challenges'],['battle','Battle of the Books'],['trophies','Trophies and Awards'],['group','Group']];
+const actCat=a=>a.kind==='talk'&&a.ch&&!a.titleId?'challenges':ACT_CAT[a.kind];   // a topic about a challenge goes with challenges
 const actLbls=()=>TALK()&&!S.settings.solo?[...ACT_LBL.slice(0,2),['talk','Book Talk'],...ACT_LBL.slice(2)]:ACT_LBL;
 let actOpen=false,actLimit=6;
 /* ---------- Year in Review (Phase 4) ----------
@@ -2564,25 +2572,25 @@ function yirOpen(keep,year){const Y=year??(keep&&yirShown!=null?yirShown:yirOpen
    running when it was posted, if there are several). */
 function actNamed(L,a){if(!L.length)return null;if(L.length===1)return L[0];const d=ds(new Date(a.ts));
   return L.find(x=>(x.start||x.readStart||'')<=d&&(!(x.end||x.event)||(x.end||x.event)>=d))||L[L.length-1]}
-function actCh(a){if(!a.book)return null;const cat=ACT_CAT[a.kind];
+function actCh(a){if(!a.book)return null;const cat=actCat(a);
   if(cat==='challenges'){const c=(a.ch&&S.challenges.find(x=>x.id===a.ch))||actNamed(S.challenges.filter(x=>x.mode!=='personal'&&x.name===a.book&&canSeeCh(x)),a);return c&&canSeeCh(c)?{act:'openCh',id:c.id}:null}
   if(cat==='battle'){const b=actNamed((S.battles||[]).filter(x=>x.name===a.book),a);return b?{act:'openBattle',id:b.id}:null}
   return null}
-const actTitle=a=>a.titleId?titleById(a.titleId):a.book?(ts=>ts.length===1?ts[0]:null)(S.titles.filter(x=>x.title===a.book)):null;   // the book a post is about
+const actTitle=a=>a.titleId?titleById(a.titleId):a.book&&a.kind!=='talk'?(ts=>ts.length===1?ts[0]:null)(S.titles.filter(x=>x.title===a.book)):null;   // the book a post is about
 function activityCard(){
   const hide=S.settings.hideAct||[];
-  const all=S.activity.filter(a=>(a.who!=='me'||S.settings.share)&&actTalkOn(a)&&(!a.ch||canSeeCh(S.challenges.find(c=>c.id===a.ch)||{}))&&!hide.includes(ACT_CAT[a.kind]||'reading')).sort((a,b)=>b.ts-a.ts);
+  const all=S.activity.filter(a=>(a.who!=='me'||S.settings.share)&&actTalkOn(a)&&(!a.ch||canSeeCh(S.challenges.find(c=>c.id===a.ch)||{}))&&!hide.includes(actCat(a)||'reading')).sort((a,b)=>b.ts-a.ts);
   const out=[],grp={};
   all.forEach(a=>{if(a.kind==='session'){const k=a.who+'|'+new Date(a.ts).toDateString();if(grp[k]){grp[k].n++;grp[k].ids.push(a.id);if(grp[k].book!==a.book)grp[k].book='';return}const x={...a,n:1,ids:[a.id]};grp[k]=x;out.push(x)}
-    else if(a.kind==='talk'){const k=a.who+'|'+a.titleId+'|'+new Date(a.ts).toDateString();if(grp[k]){grp[k].n++;grp[k].ids.push(a.id);return}const x={...a,n:1,ids:[a.id]};grp[k]=x;out.push(x)}   /* several topics about one book on one day are one line */
+    else if(a.kind==='talk'){const k=a.who+'|'+(a.titleId||a.ch)+'|'+new Date(a.ts).toDateString();if(grp[k]){grp[k].n++;grp[k].ids.push(a.id);return}const x={...a,n:1,ids:[a.id]};grp[k]=x;out.push(x)}   /* several topics about one book, or in one challenge, on one day are one line */
     else out.push(a)});
   const items=out.slice(0,actLimit);
   const body=items.length?items.map(a=>{
     const p=person(a.who);const mine=a.who==='me';
-    const txt=a.n>1&&a.kind==='talk'?`started ${a.n} topics about`:a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:actTxt(a.text,mine);
+    const txt=a.n>1&&a.kind==='talk'?`started ${a.n} topics ${a.titleId?'about':'in'}`:a.n>1?`logged ${a.n} reading sessions${new Date(a.ts).toDateString()===new Date().toDateString()?' today':''}`:actTxt(a.text,mine);
     const counts=a.noReact?'':REACTS.map(([k,e,l])=>{const n=Object.values(a.r).filter(v=>v===k).length;const on=a.r.me===k;
       return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('');
-    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?((o,t)=>o?` <button type="button" class="act-book" data-act="${o.act}" data-id="${o.id}"><em>${esc(a.book)}</em></button>`:t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actCh(a),actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${a.kind==='talk'&&a.titleId?`<button type="button" class="link-btn sm act-talk" data-act="actTalk" data-id="${a.titleId}"${a.n===1&&a.talk?` data-top="${a.talk}"`:''}>Open Book Talk</button>`:''}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
+    return `<div class="act"><div class="act-top"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(txt)}${a.book?((o,t)=>o?` <button type="button" class="act-book" data-act="${o.act}" data-id="${o.id}"><em>${esc(a.book)}</em></button>`:t?` <button type="button" class="act-book" data-act="openTitle" data-id="${t.id}" data-tab="about"><em>${esc(a.book)}</em></button>`:` <em>${esc(a.book)}</em>`)(actCh(a),actTitle(a)):''}${a.extra&&a.n!==2&&!(a.n>1)?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div><div class="reacts">${counts}${(t=>!mine&&t&&!myReading(t.id)?`<button type="button" class="link-btn sm act-want" data-act="actWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`:'')(actTitle(a))}${a.kind==='talk'&&(a.titleId||a.ch)?`<button type="button" class="link-btn sm act-talk" data-act="actTalk" ${a.titleId?`data-id="${a.titleId}"`:`data-ch="${a.ch}"`}${a.n===1&&a.talk?` data-top="${a.talk}"`:''}>Open ${a.titleId?'Book':'Challenge'} Talk</button>`:''}${mine&&!a.fromGroup?`<button type="button" class="link-btn act-rm" data-act="actRemove" data-ids="${(a.ids||[a.id]).join(',')}" aria-label="Remove this post from Group Activity">Remove</button>`:''}</div></div>`;
   }).join(''):`<div class="empty">${ic('users')}<h3>${hide.length?'Nothing to Show':'No Group Activity Yet'}</h3><p>${hide.length?'You’ve hidden some kinds of activity. Choose What Shows to bring them back.':'Group members who share their reading will show up here.'}</p></div>`;
   const filt=actOpen?`<div class="act-f"><div class="xs muted">Show activity about:</div><div class="chips">${actLbls().map(([k,l])=>`<button class="tab sm" aria-pressed="${!hide.includes(k)}" data-act="actCat" data-v="${k}">${l}</button>`).join('')}</div></div>`:'';
   const note=S.settings.share?'':`<div class="privacy-note"><span>${ic('lock')} Your activity is private, so your group doesn’t see it here.</span><button data-act="share">Share with My Groups</button></div>`;
@@ -4783,7 +4791,7 @@ const nxUnl=()=>(nextDone?.unl||[]).map(tkGet).filter(p=>p&&tkNew(p));
 function nxTalkLine(){if(!TALK()||S.settings.solo||!nextDone?.tid)return '';const n=nxUnl().length;
   return `<div class="nx-line nx-talk"><button type="button" class="link-btn sm" data-act="nxTalk">Talk About It</button>${n?`<span class="small muted">${n} post${n===1?'':'s'} you can now read</span>`:''}</div>`}
 function nxTalk(){const id=nextDone?.tid,p=nxUnl()[0];if(!id)return;if(p)return tkFrom({id,top:p.top,post:p.id});
-  openTitle(id,'activity');if(tkTopics(id).length)tkDraw('.tk-row');else{tk().re='new';tkDraw('#tkText',true)}}
+  openTitle(id,'activity');if(tkTopics(id).length)tkDraw('.tk-row');else{tk().re='new';tkDraw(TK_BOX,true)}}
 function renderNextDlg(){
   if(!nextDone)return;const n=yearFinished(),q=upList()[0],qt=q&&titleById(q.titleId);
   let body;
@@ -4840,7 +4848,7 @@ document.addEventListener('pointerdown',e=>{const d=e.target;downOut=d instanceo
 document.addEventListener('click',e=>{
   const o=downOut;downOut=null;
   if(!o||e.target!==o.d||!outsideOf(o.d,e)||o.type!=='mouse'||!closesOutside(o.d))return;
-  if([...o.d.querySelectorAll('#reqNoteTx,.req-reply textarea,#tkText')].some(x=>x.value.trim()))return;// unsent note or Book Talk post: do nothing
+  if([...o.d.querySelectorAll('#reqNoteTx,.req-reply textarea,.tk-f textarea')].some(x=>x.value.trim()))return;// unsent note, Book Talk or Challenge Talk post: do nothing
   if(o.typing){o.typing.blur();return}// first outside click just leaves the box
   o.d.close();
 },true);
@@ -5207,8 +5215,8 @@ function renderBD0(){
     }
   }else if(bd.tab==='activity'){
     const items=bdActs(t);
-    if(TALK()&&tkTop(t.id))body=tkTopicView(t,tkTop(t.id));
-    else body=(TALK()?tkListView(t)+'<h3 class="tk-t tk-ra">Reading Activity</h3>':`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`)+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
+    if(TALK()&&tkTop(t.id))body=tkTopicView(tkTop(t.id));
+    else body=(TALK()?tkListView(t.id)+'<h3 class="tk-t tk-ra">Reading Activity</h3>':`<div class="xs muted bd-act-h">${esc(GN())} activity for this book</div>`)+(items.length?items.map(a=>{const p=person(a.who);return `<div class="act-top" style="padding:8px 0"><span class="avatar" style="background:${p.photo?`url('${p.photo}') center/cover no-repeat, ${p.color}`:p.color}">${p.photo?'':p.init}</span><div class="act-txt"><b>${esc(p.name)}</b> ${esc(actTxt(a.text,a.who==='me'))}${a.extra?` <span class="muted">(${esc(a.extra)})</span>`:''}</div><span class="act-when">${ago(a.ts)}</span></div>${a.noReact?'':`<div class="reacts bd-reacts">${REACTS.map(([k,e,l])=>{const r=a.r||{},n=Object.values(r).filter(v=>v===k).length,on=r.me===k,mine=a.who==='me';return `<button class="react" ${mine?'disabled':''} aria-pressed="${on}" data-act="react" data-id="${a.id}" data-r="${k}" title="${l}" aria-label="${l}${n?`, ${n}`:''}"><span class="em" aria-hidden="true">${e}</span>${n?n:''}</button>`}).join('')}</div>`}`}).join('')
       :`<p class="small muted">No group activity for this book yet. Only members who share their reading appear here.</p>`);
   }else{
     body=`<label class="f"><span>Notes <span class="sub">(only you see these)</span></span><textarea class="inp" id="bdNotes" rows="3" maxlength="5000" data-count="5000" aria-describedby="bdNoteCount" placeholder="Thoughts, favorite quotes, where you left off…">${esc(S.notes[t.id]||'')}</textarea>${charCount('bdNoteCount',(S.notes[t.id]||'').length,5000)}</label><div class="xs muted" style="margin-top:6px">Saved as you type.</div>${(()=>{const ns=sessNotesFor(S.books.filter(b=>b.titleId===t.id).map(b=>b.id));
@@ -5246,8 +5254,28 @@ const TK_MAX=2000,TK_ROWS=5,TK_HID='Hidden until you’ve read further';
 const isGroupAdmin=()=>!!S.me.admin&&!S.settings.asMember;
 let tkLast=null;   // the topic opened last
 const tkShown=new Set(),tkDraft={};   // opened spoilers and unsent posts, kept until the page is reloaded
-const tk=()=>bd.tk||(bd.tk={top:null,re:null,ed:null,rm:null,q:{},all:false});
 const tkGet=id=>(S.talk||[]).find(p=>p.id===id);
+/* Challenge Talk (Phase 6, part 4: James, Dec 23 "After Go Live, part 4 is go."). A group challenge without a shared book
+   (Books, Pages, Reading Time, Reading Days, Goal Days) has a topic list of its own at the foot of its window, about the
+   challenge itself: those posts carry ch, the challenge's id, and no titleId. A Group Cooperative Book List talks in each
+   book's Book Talk instead, where a topic can carry the list's name (titleId and ch both), so members outside it can find it
+   and join in. Personal challenges have neither; battles come later, in a build of their own.
+   Everything below works on a place: a book's id, or 'ch:' and a challenge's id. */
+const tkPl=p=>p.titleId||'ch:'+p.ch,tkChId=pl=>String(pl).startsWith('ch:')?pl.slice(3):'';
+const tkChOf=pl=>{const id=tkChId(pl);return id?S.challenges.find(c=>c.id===id)||null:null};
+const tkHasCh=c=>TALK()&&!S.settings.solo&&c.mode!=='personal'&&c.type!=='list';
+const tkIsList=c=>TALK()&&!S.settings.solo&&c.mode==='coop'&&c.type==='list';
+const tkCvOn=()=>chDlg.open&&chMode==='ch';
+const tkHere=()=>tkCvOn()&&topDlg()===chDlg?'ch:'+cv.id:bd.id;   // the place in the window on top
+const tkWin=pl=>tkChId(pl)?{el:chBody,dlg:chDlg,st:cv,draw:()=>renderCh(),on:tkCvOn()&&cv.id===tkChId(pl)}:{el:bookBody,dlg:bookDlg,st:bd,draw:()=>renderBD(),on:bookDlg.open&&bd.id===pl};
+const tk=(pl=tkHere())=>{const w=tkWin(pl).st;return w.tk||(w.tk={top:null,re:null,ed:null,rm:null,q:{},all:false})};
+/* The challenge a book's topic is labeled with, for anyone who can see that challenge. An invitation-only one's name stays
+   hidden from people who weren't invited (James, Dec 23: "Yes"); the topic itself is open to the whole group. */
+const tkLab=p=>{const c=p.titleId&&!p.re&&p.ch&&S.challenges.find(x=>x.id===p.ch);return c&&c.mode!=='personal'&&canSeeCh(c)?c:null};
+/* The labels offered for a new topic: the group lists you're in that have this book and haven't ended, the one whose window
+   you came from, and the one it already has. */
+const tkUnder=()=>tkCvOn()&&topDlg()!==chDlg?cv.id:'';
+const tkLabs=(tid,cur)=>S.challenges.filter(c=>tkIsList(c)&&(c.titleIds||[]).includes(tid)&&canSeeCh(c)&&(c.id===cur||isMine(c)&&(c.id===tkUnder()||!(c.end&&c.end<today()))));
 /* How far one reading has got, as a percentage: null when there's a place but no length to measure it by. */
 function tkPct(b){if(b.status==='finished')return 100;if(hasLen(b))return Math.min(99,pct(b));if(!(b.pos>0))return 0;
   const n=b.format==='audio'?0:+(titleById(b.titleId)?.pages||0);return n>0?Math.min(99,Math.round(b.pos/n*100)):null}
@@ -5259,39 +5287,44 @@ function tkNow(tid){const rs=S.books.filter(b=>b.titleId===tid),r=rs.find(b=>b.s
 function tkNeed(p){if(!p||p.who==='me'||tkShown.has(p.id))return 0;return Math.max(tkOwn(p),p.re?tkNeed(tkGet(p.re)):0)}
 const tkOwn=p=>p.sp?100:p.sf?0:p.at||0;
 const tkBase=p=>p?Math.max(tkOwn(p),p.re?tkBase(tkGet(p.re)):0):0;   // the same for any reader, before anything is opened
-const tkHid=p=>!p.del&&tkNeed(p)>tkRead(p.titleId);
+const tkHid=p=>!p.del&&tkNeed(p)>tkRead(tkPl(p));   // a challenge has no place to read to, so its ticked posts wait for Show Spoiler (James, Dec 23: "5 is right.")
+const tkHidT=p=>p.titleId?TK_HID:p.sp?'Contains spoilers':'Answers a hidden post';
 const tkKids=id=>(S.talk||[]).filter(p=>p.re===id);
 const tkLives=p=>!p.del||tkKids(p.id).some(tkLives);   // a deleted post keeps its place only while something answers it
 const tkIn=top=>(S.talk||[]).filter(p=>p.top===top&&p.id!==top&&tkLives(p)).sort((a,b)=>a.ts-b.ts);
-const tkTopics=tid=>(S.talk||[]).filter(p=>p.titleId===tid&&!p.re&&tkLives(p)).map(p=>{const rs=tkIn(p.id).filter(x=>!x.del);return {p,rs,last:Math.max(p.ts,...rs.map(x=>x.ts))}}).sort((a,b)=>b.last-a.last);
-const tkTop=tid=>{const p=bd.tk?.top&&tkGet(bd.tk.top);return p&&p.titleId===tid&&tkLives(p)?p:null};
+const tkTopics=pl=>(S.talk||[]).filter(p=>tkPl(p)===pl&&!p.re&&tkLives(p)).map(p=>{const rs=tkIn(p.id).filter(x=>!x.del);return {p,rs,last:Math.max(p.ts,...rs.map(x=>x.ts))}}).sort((a,b)=>b.last-a.last);
+const tkTop=pl=>{const k=tkWin(pl).st.tk,p=k?.top&&tkGet(k.top);return p&&tkPl(p)===pl&&tkLives(p)?p:null};
 const tkWhen=ts=>{const d=ds(new Date(ts));return Date.now()-ts<864e5?ago(ts):d.slice(0,4)===today().slice(0,4)?fmtDate(d):fmtDateY(d)};
 const tkGone=p=>p.del.by===p.who?'This post was deleted.':'This post was removed by a group admin.';
 /* What's new (Phase 6, part 2: James, Dec 22 "2. Go"). S.talkSeen[topic]={t,h}: t is the time of the newest post by someone else
    when you last had the topic open, h the posts that were hidden from you then, so they count as new once you've read far
-   enough to see them. A post is new when someone else wrote it, you haven't seen it, and you can read it at your place. */
+   enough to see them. A post is new when someone else wrote it, you haven't seen it, and you can read it at your place. In a
+   challenge no reading opens a ticked post, so it counts as new like any other, until you've had its topic open. */
 const tkSeen=p=>{const s=S.talkSeen?.[p.top];return !!s&&p.ts<=s.t&&!(s.h||[]).includes(p.id)};
-const tkNew=p=>p.who!=='me'&&!p.del&&!tkSeen(p)&&!tkHid(p);
-const tkNewOn=tid=>!TALK()||S.settings.solo?0:(S.talk||[]).filter(p=>p.titleId===tid&&tkNew(p)).length;
+const tkNew=p=>p.who!=='me'&&!p.del&&!tkSeen(p)&&!(p.titleId&&tkHid(p));
+const tkNewOn=pl=>!TALK()||S.settings.solo?0:(S.talk||[]).filter(p=>tkPl(p)===pl&&tkNew(p)).length;
+const tkNewCh=c=>tkHasCh(c)?tkNewOn('ch:'+c.id):0,tkNewN=n=>`${n} new post${n===1?'':'s'}`;
 const tkMine=tid=>(S.talk||[]).some(p=>p.titleId===tid&&p.who==='me'&&!p.del);
 /* Two tabs or devices: what either one has seen stays seen. */
 function tkKeep(a,b){const out={...a},un=(x,y)=>(x.h||[]).filter(id=>(y.h||[]).includes(id)||!(tkGet(id)?.ts<=y.t));
   for(const k of Object.keys(b)){const x=a[k],y=b[k];out[k]=x?{t:Math.max(x.t,y.t),h:[...new Set([...un(x,y),...un(y,x)])]}:y}return out}
 function tkMark(top){const ps=(S.talk||[]).filter(p=>p.top===top&&p.who!=='me'),was=S.talkSeen?.[top];
-  const now={t:Math.max(was?.t||0,...ps.map(p=>p.ts)),h:ps.filter(p=>!p.del&&tkHid(p)&&!tkSeen(p)).map(p=>p.id)};
+  const now={t:Math.max(was?.t||0,...ps.map(p=>p.ts)),h:ps.filter(p=>p.titleId&&!p.del&&tkHid(p)&&!tkSeen(p)).map(p=>p.id)};
   let ch=ps.length>0&&JSON.stringify(now)!==JSON.stringify(was);if(ch)(S.talkSeen=S.talkSeen||{})[top]=now;
   const un=S.notifs.filter(n=>!n.read&&n.link?.type==='talk'&&(n.talk?n.talk.every(id=>{const p=tkGet(id);return !p||p.del||tkSeen(p)}):n.link.top===top));
-  un.forEach(n=>{n.read=true});if(ch||un.length)save();if(un.length)renderHeader()}
+  un.forEach(n=>{n.read=true});if(ch||un.length)save();if(un.length)renderHeader();
+  /* the challenge's card on the page beneath counts what's left */
+  if(ch)document.querySelectorAll('main [data-tkn]').forEach(e=>{const n=tkNewOn('ch:'+e.dataset.tkn);if(n)e.querySelector('b').textContent=tkNewN(n);else e.remove()})}
 /* Drawing an open topic is the visit. What was new when you came in keeps its line until you leave; what turns up or opens
    while you're there (a reply arriving, Show Spoiler, logging your place) is simply seen. */
-function tkVisit(op){const k=tk();if(k.vis!==op.id){k.vis=tkLast=op.id;const ps=[op,...tkIn(op.id)];k.nw=S.talkSeen?.[op.id]||ps.some(p=>p.who==='me')?ps.filter(tkNew).map(p=>p.id):[]}tkMark(op.id)}
+function tkVisit(op){const k=tk(tkPl(op));if(k.vis!==op.id){k.vis=tkLast=op.id;const ps=[op,...tkIn(op.id)];k.nw=S.talkSeen?.[op.id]||ps.some(p=>p.who==='me')?ps.filter(tkNew).map(p=>p.id):[]}tkMark(op.id)}
 /* A post by someone else arrives. The bell tells you about a reply to your own post; about other posts only with Notify Me
    About Books I'm Reading on, for a book you're reading now and a post you can read, one note per book until you've looked.
    A note names the person and the book, never the words. */
 const tkNoteText=n=>{const t=titleById(n.link.id)?.title||'a book',ps=n.talk.map(tkGet).filter(Boolean);return ps.length===1?`${nameOf(ps[0].who)} posted about ${t}.`:`${ps.length||'There are'} new posts about ${t}.`};
-function tkArrive(p){S.talk.push(p);const t=titleById(p.titleId),to=p.re&&tkGet(p.re);if(!t||p.who==='me')return null;const id='n'+uid();
-  if(to?.who==='me'){S.notifs.unshift({id,text:`${nameOf(p.who)} replied to your post about ${t.title}.`,ts:p.ts,link:{type:'talk',id:t.id,top:p.top,post:p.id}});return 'reply'}
-  if(!S.settings.talkReading||tkHid(p)||!S.books.some(b=>b.titleId===t.id&&b.status==='reading'))return null;
+function tkArrive(p){S.talk.push(p);const t=titleById(p.titleId),c=tkChOf(tkPl(p)),to=p.re&&tkGet(p.re);if(!t&&!c||p.who==='me')return null;const id='n'+uid();
+  if(to?.who==='me'){S.notifs.unshift({id,text:`${nameOf(p.who)} replied to your post ${c?`in ${c.name}`:`about ${t.title}`}.`,ts:p.ts,link:{type:'talk',...(c?{ch:c.id}:{id:t.id}),top:p.top,post:p.id}});return 'reply'}
+  if(c||!S.settings.talkReading||tkHid(p)||!S.books.some(b=>b.titleId===t.id&&b.status==='reading'))return null;
   const i=S.notifs.findIndex(n=>!n.read&&n.talk&&n.link.id===t.id),n=i<0?{id,talk:[],link:{type:'talk',id:t.id,top:p.top,post:p.id}}:S.notifs.splice(i,1)[0];
   n.talk.push(p.id);n.ts=p.ts;if(n.link.top!==p.top)n.link.top=n.link.post=null;n.text=tkNoteText(n);S.notifs.unshift(n);return 'book'}
 /* A deleted post takes its bell note along. */
@@ -5302,7 +5335,7 @@ function tkUnnote(id){S.notifs=S.notifs.filter(n=>{if(n.link?.type!=='talk')retu
    finishing). When posts open up, the note confirming that save adds "2 posts about Wool you can now read"; the You Finished
    window says it beside Talk About It. Not after Undo, nor when one save opens posts on several books (an import). */
 let tkPlace=null,tkUnl=null;
-function tkPass(){if(!TALK()||S.settings.solo){tkPlace=null;return}const was=tkPlace,now={},got=[],ps=(S.talk||[]).filter(p=>p.who!=='me');
+function tkPass(){if(!TALK()||S.settings.solo){tkPlace=null;return}const was=tkPlace,now={},got=[],ps=(S.talk||[]).filter(p=>p.titleId&&p.who!=='me');
   ps.forEach(p=>{if(!(p.titleId in now))now[p.titleId]=tkRead(p.titleId)});tkPlace=now;if(!was)return;
   ps.forEach(p=>{const w=was[p.titleId];if(w!==undefined&&now[p.titleId]>w&&tkNeed(p)>w&&tkNew(p))got.push(p)});
   if(!got.length||got.some(p=>p.titleId!==got[0].titleId))return;
@@ -5329,20 +5362,24 @@ function lgPost(b){const F=logForm.elements,w=logForm.querySelector('.lg-tk'),te
 function lgNote(b,logged){const n=logForm.elements.note,text=(n?.value||'').trim(),out=[];if(!text||!b.titleId||n.closest('.one-sess')?.hidden)return false;
   if(!logged){const was=(S.notes[b.titleId]||'').trimEnd();S.notes[b.titleId]=was?`${was}\n\n${text}`:text;out.push('in this book’s Notes')}
   if(lgPost(b))out.push('in Book Talk');if(out.length)extraSub=`${extraSub?extraSub+' ':''}Your note is ${out.join(' and ')}.`;return out.length>0}
-/* Group Activity points to a new topic with the book's title and a link, never the words, and never for a reply. It follows the
-   same choices as any activity: Share My Activity, and Don't Post Activity About This Book. */
-function tkAdd(tid,text,at,{sp,sf,re}={}){const to=re&&tkGet(re),p={id:'k'+uid(),titleId:tid,who:'me',text,ts:Date.now(),at};if(sp)p.sp=true;if(sf)p.sf=true;if(re)p.re=re;p.top=re?to.top:p.id;S.talk.push(p);tkFeed(p);return p}
-function tkFeed(p){const me=p.who==='me',t=titleById(p.titleId);if(p.re||!t||(me?!S.settings.share||noPost(t.id):S.members[p.who]?.share===false))return;
-  S.activity.push({id:uid(),who:p.who,kind:'talk',text:'started a topic about',book:t.title,titleId:t.id,talk:p.id,ts:p.ts,r:{}})}
+/* Group Activity points to a new topic with the book's title or the challenge's name and a link, never the words, and never for
+   a reply. It follows the same choices as any activity: Share My Activity, and Don't Post Activity About This Book. A topic in an
+   invitation-only challenge isn't mentioned, as with everything else about one. */
+function tkAdd(pl,text,at,{sp,sf,re,lb}={}){const to=re&&tkGet(re),c=tkChId(pl),p={id:'k'+uid(),...(c?{ch:c}:{titleId:pl}),who:'me',text,ts:Date.now(),at};if(sp)p.sp=true;if(sf)p.sf=true;if(re)p.re=re;else if(lb&&!c)p.ch=lb;p.top=re?to.top:p.id;S.talk.push(p);tkFeed(p);return p}
+function tkFeed(p){const me=p.who==='me',t=titleById(p.titleId),c=tkChOf(tkPl(p));if(p.re||!t&&!c||c?.inviteOnly||(me?!S.settings.share||t&&noPost(t.id):S.members[p.who]?.share===false))return;
+  S.activity.push({id:uid(),who:p.who,kind:'talk',text:`started a topic ${c?'in':'about'}`,...(c?{book:c.name,ch:c.id}:{book:t.title,titleId:t.id}),talk:p.id,ts:p.ts,r:{}})}
 const actTalkOn=a=>a.kind!=='talk'||TALK()&&!S.settings.solo&&(!a.talk||!!tkGet(a.talk)&&!tkGet(a.talk).del);
-/* From the bell, or a link: the book's Activity tab, in the topic, at the post. */
-function tkFrom(L){openTitle(L.id,'activity');if(S.settings.solo)return;const op=L.top&&tkGet(L.top);
-  if(op&&tkLives(op)){tk().top=op.id;tkLand(L.post)}else if(L.top)toast('That post isn’t there anymore.')}
+/* From the bell, or a link: the book's Activity tab or the challenge's window, in the topic, at the post. */
+function tkFrom(L){const c=L.ch&&S.challenges.find(x=>x.id===L.ch),pl=L.ch?'ch:'+L.ch:L.id;if(L.ch&&!(c&&canSeeCh(c)))return toast('That challenge isn’t there anymore.');
+  if(c)openCh(c.id);else openTitle(L.id,'activity');if(S.settings.solo)return;const op=L.top&&tkGet(L.top);
+  if(op&&tkLives(op)){tk(pl).top=op.id;tkLand(L.post,pl)}else if(L.top)toast('That post isn’t there anymore.');else if(c)tkJump()}
+/* Down the challenge window to its talk, at the newest topic. */
+function tkJump(){const e=chBody.querySelector('.tk-sec');if(!e)return;e.scrollIntoView({block:'start'});(e.querySelector('.tk-row')||e.querySelector('[data-act=tkNew]'))?.focus({preventScroll:true})}
 /* Opening a topic lands on the post you came for, on the line where you left off, or at the top. */
-function tkLand(post){renderBD();const e=post&&document.getElementById('tk-'+post),ln=bookBody.querySelector('.tk-nl');
-  if(e){e.scrollIntoView({block:'center'});(e.querySelector('[data-act=tkReply],[data-act=tkShow]')||bookBody.querySelector('[data-act=tkBack]'))?.focus({preventScroll:true});return}
-  if(!ln)return tkDraw('[data-act=tkBack]',true);
-  if((ln.nextElementSibling||ln).getBoundingClientRect().bottom>bookDlg.getBoundingClientRect().bottom)ln.scrollIntoView({block:'start'});ln.focus({preventScroll:true})}
+function tkLand(post,pl=tkHere()){const w=tkWin(pl);w.draw();const e=post&&document.getElementById('tk-'+post),ln=w.el.querySelector('.tk-nl');
+  if(e){e.scrollIntoView({block:'center'});(e.querySelector('[data-act=tkReply],[data-act=tkShow]')||w.el.querySelector('[data-act=tkBack]'))?.focus({preventScroll:true});return}
+  if(!ln)return tkDraw('[data-act=tkBack]',true,pl);
+  if((ln.nextElementSibling||ln).getBoundingClientRect().bottom>w.dlg.getBoundingClientRect().bottom)ln.scrollIntoView({block:'start'});ln.focus({preventScroll:true})}
 const tkAv=w=>`<span class="avatar" aria-hidden="true" style="background:${avBg(w)}">${avInit(w)}</span>`;
 const bdActs=t=>S.activity.filter(a=>a.kind!=='talk'&&(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
 /* Before anyone has posted: who in the group is reading the book or has finished it. Only members who share their activity;
@@ -5354,77 +5391,86 @@ function tkReaders(t){const by={};bdActs(t).forEach(a=>{if(a.who==='me'||by[a.wh
   if(f.length){const d=new Date(by[f[0]].ts),it=r.length?'it':ti(t.title);out.push(f.length>1?`${esc(names(f))} have finished ${it}`:`${esc(names(f))} finished ${it} in ${d.toLocaleString('en-US',{month:'long'})}${d.getFullYear()===new Date().getFullYear()?'':` ${d.getFullYear()}`}`)}
   return out.join('; ')}
 /* The box for a new topic, a reply or an edit. key says which, and names its unsent text. */
-const tkSees=(at,re,sp,sf)=>sp?'Hidden from readers who haven’t finished, unless they choose Show Spoiler.'
+const tkSees=(at,re,sp,sf,ch)=>ch?(sp?'Hidden from everyone, unless they choose Show Spoiler.':re&&tkBase(tkGet(re))>0?'Shown to anyone who opens the post you’re answering.':'Tick Contains Spoilers if your post gives away part of a book.')
+  :sp?'Hidden from readers who haven’t finished, unless they choose Show Spoiler.'
   :sf?(re&&tkBase(tkGet(re))>0?'Shown to everyone who can see the post you’re answering.':'Shown to everyone, however far they’ve read.')
   :at===100?'You’ve finished this book, so your post is hidden from readers who haven’t, unless they choose Show Spoiler. Tick Spoiler-Free if it gives nothing away.'
   :at===null?'Your place in this book has no length to go by. Tick Contains Spoilers if your post gives something away.'
   :at>0?'Hidden from readers who aren’t as far along, unless they choose Show Spoiler.':'Tick Contains Spoilers to hide it from readers who haven’t finished.';
 /* Contains Spoilers is offered unless the writer has finished (their posts already wait for that), Spoiler-Free only when the
-   post would be hidden from someone; ticking one unticks the other, and the line under them says who will see the post. */
-function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp,sf:!!o.sf},at=o.at;
-  return `<div class="tk-f" data-tk="${key}" data-at="${at}" data-re="${o.re||''}"><label class="f"><span>${o.label}</span><textarea class="inp" id="tkText" rows="3" maxlength="${TK_MAX}" data-count="${TK_MAX}" aria-describedby="tkCount tkSee">${esc(d.text)}</textarea>${charCount('tkCount',d.text.length,TK_MAX)}</label>
-    <div class="tk-ticks">${at===100?'':`<label class="chk"><input type="checkbox" id="tkSp" ${d.sp?'checked':''}> Contains Spoilers</label>`}${at>0?`<label class="chk"><input type="checkbox" id="tkSf" ${d.sf?'checked':''}> Spoiler-Free</label>`:''}</div>
-    <p class="xs muted">${o.edit?'':`${esc(GN())} will read this${S.settings.share?'':', even though your activity is private'}. `}<span id="tkSee">${tkSees(at,o.re,d.sp,d.sf)}</span></p>
-    <div class="err" id="tkErr" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost sm" data-act="tkCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="tkGo">${o.edit?'Save':'Post'}</button></div></div>`}
+   post would be hidden from someone; ticking one unticks the other, and the line under them says who will see the post. A
+   challenge has only Contains Spoilers. For Winter Read-Along labels a book's topic with that challenge; it's ticked to begin
+   with when you came from the challenge's window. The ids end in C in a challenge, since a book can be open over it. */
+function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp,sf:!!o.sf,lb:o.lb||''},at=o.at,ch=tkChOf(o.pl),x=ch?'C':'',labs=o.labs||[];
+  return `<div class="tk-f" data-tk="${key}" data-at="${at}" data-re="${o.re||''}" data-ch="${ch?ch.id:''}"><label class="f"><span>${o.label}</span><textarea class="inp" id="tkText${x}" rows="3" maxlength="${TK_MAX}" data-count="${TK_MAX}" aria-describedby="tkCount${x} tkSee${x}">${esc(d.text)}</textarea>${charCount('tkCount'+x,d.text.length,TK_MAX)}</label>
+    ${labs.length?`<div class="tk-labs">${labs.map(c=>`<label class="chk"><input type="checkbox" class="tk-lb" value="${esc(c.id)}" ${d.lb===c.id?'checked':''}> <span>For ${esc(c.name)}</span></label>`).join('')}</div>`:''}
+    <div class="tk-ticks">${at===100?'':`<label class="chk"><input type="checkbox" id="tkSp${x}" ${d.sp?'checked':''}> Contains Spoilers</label>`}${at>0?`<label class="chk"><input type="checkbox" id="tkSf${x}" ${d.sf?'checked':''}> Spoiler-Free</label>`:''}</div>
+    <p class="xs muted">${o.edit?'':`${ch?.inviteOnly?'Only people invited to this challenge':esc(GN())} will read this${S.settings.share?'':', even though your activity is private'}. `}<span id="tkSee${x}">${tkSees(at,o.re,d.sp,d.sf,ch)}</span><span class="tk-lbn">${tkLbNote(d.lb)}</span></p>
+    <div class="err" id="tkErr${x}" role="alert"></div><div class="dlg-f"><button type="button" class="btn btn-ghost sm" data-act="tkCancel">Cancel</button><button type="button" class="btn btn-primary sm" data-act="tkGo">${o.edit?'Save':'Post'}</button></div></div>`}
 /* "Log where you are to see 2 more posts": a reason to log, never a gate. Counts only posts that logging your place can
    open, not ones that wait until you've finished; shown only while you're reading the book. */
-function tkLogLine(t,ps){const r=S.books.find(b=>b.titleId===t.id&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
+const tkLbNote=id=>S.challenges.find(c=>c.id===id)?.inviteOnly?' Only people invited to the challenge will see its name on the topic.':'';
+const tkLabHtml=(p,link)=>{const c=tkLab(p);return !c?'':link?`<div class="tk-chl"><button type="button" class="link-btn" data-act="openCh" data-id="${c.id}">${ic('target')}${esc(c.name)}</button></div>`:`<span class="tk-chl">${ic('target')}<b>${esc(c.name)}</b></span>`};
+function tkLogLine(t,ps){const r=t&&S.books.find(b=>b.titleId===t.id&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
   const n=ps.filter(p=>tkHid(p)&&tkNeed(p)<100).length;return n?`<p class="tk-log"><button type="button" class="link-btn" data-act="bdLog" data-id="${r.id}">Log where you are</button> to see ${n} more post${n===1?'':'s'}.</p>`:''}
-function tkListView(t){const k=tk(),tops=tkTopics(t.id),flat=x=>esc(x.text.replace(/\s+/g,' ')),who=tops.length?'':tkReaders(t);
+function tkListView(pl){const t=titleById(pl),c=tkChOf(pl),k=tk(pl),tops=tkTopics(pl),flat=x=>esc(x.text.replace(/\s+/g,' ')),who=tops.length||!t?'':tkReaders(t),labs=t&&k.re==='new'?tkLabs(pl):[];
   const row=({p,rs,last})=>{const l=rs[rs.length-1],n=rs.length,nw=[p,...rs].filter(tkNew).length;
-    return `<li><button type="button" class="tk-row" data-act="tkOpen" data-id="${p.id}">${tkAv(p.who)}<span class="tk-by"><b>${esc(nameOf(p.who))}</b> <span class="xs muted">${tkWhen(p.ts)}</span></span><span class="tk-op${p.del||tkHid(p)?' tk-gone':''}">${p.del?tkGone(p):tkHid(p)?TK_HID:flat(p)}</span>
+    return `<li><button type="button" class="tk-row" data-act="tkOpen" data-id="${p.id}">${tkAv(p.who)}<span class="tk-by"><b>${esc(nameOf(p.who))}</b> <span class="xs muted">${tkWhen(p.ts)}</span></span>${tkLabHtml(p)}<span class="tk-op${p.del||tkHid(p)?' tk-gone':''}">${p.del?tkGone(p):tkHid(p)?tkHidT(p):flat(p)}</span>
       ${l?`<span class="tk-last xs muted">Latest from ${l.who==='me'?'you':esc(nameOf(l.who))}${tkHid(l)?'':`: ${flat(l)}`}</span>`:''}<span class="xs muted">${n?`${n} repl${n===1?'y':'ies'} · latest ${tkWhen(last)}`:'No replies yet'}${nw?` · <b class="tk-new">${nw} new</b>`:''}</span></button></li>`};
   const show=k.all?tops:tops.slice(0,TK_ROWS),more=k.all?0:tops.slice(TK_ROWS).flatMap(o=>[o.p,...o.rs]).filter(tkNew).length;
-  return `<div class="tk-h"><div><h3 class="tk-t">Book Talk</h3><div class="xs muted">With ${esc(GN())}</div></div>${k.re==='new'?'':`<button type="button" class="btn btn-ghost sm" data-act="tkNew">${ic('plus')}Start a Topic</button>`}</div>
-    ${k.re==='new'?tkForm('n:'+t.id,{label:'New Topic',at:tkNow(t.id)}):''}
+  return `<div class="tk-h"><div><h3 class="tk-t">${c?'Challenge':'Book'} Talk</h3><div class="xs muted">With ${c?.inviteOnly?'the people invited':esc(GN())}</div></div>${k.re==='new'?'':`<button type="button" class="btn btn-ghost sm" data-act="tkNew">${ic('plus')}Start a Topic</button>`}</div>
+    ${k.re==='new'?tkForm('n:'+pl,{pl,label:'New Topic',at:tkNow(pl),labs,lb:labs.some(x=>x.id===tkUnder())?tkUnder():''}):''}
     ${tops.length?`<ul class="tk-list">${show.map(row).join('')}</ul>${tops.length>TK_ROWS?`<button type="button" class="link-btn sm tk-more" data-act="tkAll">${k.all?'Show Fewer Topics':`Show All ${tops.length} Topics${more?` · ${more} new`:''}`}</button>`:''}${tkLogLine(t,tops.flatMap(o=>[o.p,...o.rs]))}`
       :k.re==='new'?'':`<p class="small muted tk-empty">${who?who+'. ':''}Start a topic to get the conversation going.</p>`}`}
 /* A group admin removing someone else's post is asked first (James, Dec 22), in place, under the post it's about; Undo still
    follows. Deleting your own post isn't asked: it has Undo. */
 const tkAsk=p=>`<div class="b-confirm" role="alert"><div class="small"><b>Remove ${esc(nameOf(p.who))}’s post?</b> The group will no longer see it.</div><div class="acts"><button type="button" class="btn btn-ghost sm" data-act="tkKeep" data-id="${p.id}">Cancel</button><button type="button" class="btn btn-del sm" data-act="tkDel" data-id="${p.id}">Remove Post</button></div></div>`;
-function tkPostHtml(p,op,nu){const k=tk(),me=p.who==='me',nm=esc(nameOf(p.who)),by=`<div class="tk-by"><b>${nm}</b> <span class="xs muted">${tkWhen(p.ts)}${p.ed&&!p.del?' · edited':''}${nu?' · <b class="tk-new">New</b>':''}</span></div>`;
-  if(p.del)return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}<p class="tk-x tk-gone">${tkGone(p)}</p></div></li>`;
-  if(tkHid(p))return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div class="tk-hl"><b>${nm}</b><span class="muted">${TK_HID}</span><button type="button" class="link-btn sm" data-act="tkShow" data-id="${p.id}" aria-label="Show the spoiler from ${nm}">Show Spoiler</button></div></li>`;
+function tkPostHtml(p,op,nu){const pl=tkPl(p),k=tk(pl),me=p.who==='me',nm=esc(nameOf(p.who)),by=`<div class="tk-by"><b>${nm}</b> <span class="xs muted">${tkWhen(p.ts)}${p.ed&&!p.del?' · edited':''}${nu?' · <b class="tk-new">New</b>':''}</span></div>`;
+  const lab=tkLabHtml(p,true);
+  if(p.del)return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${lab}<p class="tk-x tk-gone">${tkGone(p)}</p></div></li>`;
+  if(tkHid(p))return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${lab?by+lab:''}<div class="tk-hl">${lab?'':`<b>${nm}</b>`}<span class="muted">${tkHidT(p)}</span><button type="button" class="link-btn sm" data-act="tkShow" data-id="${p.id}" aria-label="Show the spoiler from ${nm}">Show Spoiler</button></div></div></li>`;
   const q=p.re&&p.re!==op.id?tkGet(p.re):null,open=q&&k.q[p.id],qn=q&&(q.who==='me'?'you':esc(nameOf(q.who)));
-  const quote=!q?'':`<div class="tk-re"><button type="button" class="link-btn" data-act="tkQuote" data-id="${p.id}" aria-expanded="${!!open}">Replying to ${qn}${ic(open?'chevUp':'chev')}</button></div>${open?`<div class="tk-quote">${q.del?tkGone(q):tkHid(q)?`${TK_HID} <button type="button" class="link-btn sm" data-act="tkShow" data-id="${q.id}">Show Spoiler</button>`:linky(q.text)}</div>`:''}`;
+  const quote=!q?'':`<div class="tk-re"><button type="button" class="link-btn" data-act="tkQuote" data-id="${p.id}" aria-expanded="${!!open}">Replying to ${qn}${ic(open?'chevUp':'chev')}</button></div>${open?`<div class="tk-quote">${q.del?tkGone(q):tkHid(q)?`${tkHidT(q)} <button type="button" class="link-btn sm" data-act="tkShow" data-id="${q.id}">Show Spoiler</button>`:linky(q.text)}</div>`:''}`;
   const edit=k.ed===p.id,ask=k.rm===p.id&&!me&&isGroupAdmin(),acts=[`<button type="button" class="link-btn sm" data-act="tkReply" data-id="${p.id}" aria-label="Reply to ${me?'your post':nm}">Reply</button>`,
     me?`<button type="button" class="link-btn sm tk-q" data-act="tkEdit" data-id="${p.id}">Edit</button><button type="button" class="link-btn sm tk-q" data-act="tkDel" data-id="${p.id}">Delete</button>`
       :isGroupAdmin()?`<button type="button" class="link-btn sm tk-q" data-act="tkRm" data-id="${p.id}" aria-label="Remove the post from ${nm}">Remove</button>`:''];
-  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${quote}${edit?tkForm('e:'+p.id,{label:'Edit Post',text:p.text,sp:p.sp,sf:p.sf,at:p.at,re:p.re,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${ask?tkAsk(p):k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
-    ${k.re===p.id?tkForm('r:'+p.id,{label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(p.titleId),re:p.id}):''}</div></li>`}
-function tkTopicView(t,op){const rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,shut=tkHid(op);
+  return `<li class="tk-p" id="tk-${p.id}">${tkAv(p.who)}<div>${by}${lab}${quote}${edit?tkForm('e:'+p.id,{pl,label:'Edit Post',text:p.text,sp:p.sp,sf:p.sf,lb:p.ch,labs:p.titleId&&!p.re?tkLabs(p.titleId,p.ch):[],at:p.at,re:p.re,edit:true}):`<p class="tk-x">${linky(p.text)}</p>${ask?tkAsk(p):k.re===p.id?'':`<div class="tk-a">${acts.join('')}</div>`}`}
+    ${k.re===p.id?tkForm('r:'+p.id,{pl,label:me?'Reply to Your Post':`Reply to ${nm}`,at:tkNow(pl),re:p.id}):''}</div></li>`}
+function tkTopicView(op){const pl=tkPl(op),t=titleById(pl),rs=tkIn(op.id),n=rs.filter(p=>!p.del).length,shut=tkHid(op);
   /* a hidden opening post takes the replies hidden with it along: one line for all of them, not one each */
   const seen=shut?rs.filter(p=>!tkHid(p)):rs,with0=shut?rs.filter(p=>tkHid(p)).length:0;
   /* where you left off: a line above the first new post. If a post you'd seen comes after it (you've since read far enough
      for an earlier one), each new post says New as well. */
-  const k=tk(),nw=[op,...seen].filter(p=>k.nw?.includes(p.id)&&!p.del),rest=[op,...seen],mix=nw.length&&rest.slice(rest.indexOf(nw[0])).some(p=>!nw.includes(p)&&p.who!=='me'&&!p.del&&!tkHid(p));
+  const k=tk(pl),nw=[op,...seen].filter(p=>k.nw?.includes(p.id)&&!p.del),rest=[op,...seen],mix=nw.length&&rest.slice(rest.indexOf(nw[0])).some(p=>!nw.includes(p)&&p.who!=='me'&&!p.del&&!tkHid(p));
   const one=p=>(p===nw[0]?`<li class="tk-nl" id="tkNl" tabindex="-1"><span>${nw.length} new since your last visit</span></li>`:'')+tkPostHtml(p,op,mix&&nw.includes(p));
-  return `<button type="button" class="link-btn sm tk-back" data-act="tkBack">${ic('chevL')}Back to Book Talk</button>
+  return `<button type="button" class="link-btn sm tk-back" data-act="tkBack">${ic('chevL')}Back to ${t?'Book':'Challenge'} Talk</button>
     <ul class="tk-posts">${one(op)}${with0?`<li class="tk-p"><span></span><div class="small muted">${with0} repl${with0===1?'y is':'ies are'} hidden with it.</div></li>`:''}${n&&!with0?`<li class="tk-n small muted">${n} Repl${n===1?'y':'ies'}</li>`:''}${seen.map(one).join('')}</ul>${tkLogLine(t,[op,...rs])}`}
 /* Open the box, or leave it: focus goes where the reader is working. */
-function tkDraw(sel,see){renderBD();const e=sel&&bookBody.querySelector(sel);if(!e)return;if(see)e.scrollIntoView({block:'nearest'});e.focus({preventScroll:!!see});if(e.id==='tkText')e.setSelectionRange(e.value.length,e.value.length)}
-const tkBox=f=>({text:f.querySelector('#tkText').value,sp:!!f.querySelector('#tkSp')?.checked,sf:!!f.querySelector('#tkSf')?.checked});
-const tkKey=()=>bookBody.querySelector('.tk-f')?.dataset.tk;
-document.addEventListener('input',e=>{if(!['tkText','tkSp','tkSf'].includes(e.target.id))return;const f=e.target.closest('.tk-f');if(!f)return;const sp=f.querySelector('#tkSp'),sf=f.querySelector('#tkSf');
-  if(e.target.checked&&sp&&sf)(e.target===sp?sf:sp).checked=false;
-  const d=tkDraft[f.dataset.tk]=tkBox(f),at=f.dataset.at;f.querySelector('#tkSee').textContent=tkSees(at==='null'?null:+at,f.dataset.re,d.sp,d.sf);const er=f.querySelector('#tkErr');if(er.textContent)er.textContent=''});
-function tkSave(){const k=tk(),key=tkKey(),f=bookBody.querySelector('.tk-f');if(!f)return;const box=tkBox(f),text=box.text.trim(),{sp,sf}=box;
-  if(!text){f.querySelector('#tkErr').textContent='Write something first.';f.querySelector('#tkText').focus();return}
-  const snap=snapshot(),tid=bd.id,was={re:k.re,ed:k.ed,d:{text,sp,sf}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(bookDlg.open&&bd.id===tid){const o=tk();o.re=was.re;o.ed=was.ed;tkDraw('#tkText',true)}return ok};
-  if(k.ed){const p=tkGet(k.ed);if(!p)return;const same=p.text===text&&!!p.sp===sp&&!!p.sf===sf,id=p.id;delete tkDraft[key];k.ed=null;
-    if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(sf)p.sf=true;else delete p.sf;if(!save())return}
-    tkDraw(`[data-act=tkEdit][data-id="${id}"]`);if(!same)toast('Saved your changes.',back(restoreTo(snap)));return}
+const TK_BOX='.tk-f textarea';
+function tkDraw(sel,see,pl=tkHere()){const w=tkWin(pl);w.draw();const e=sel&&w.el.querySelector(sel);if(!e)return;if(see)e.scrollIntoView({block:'nearest'});e.focus({preventScroll:!!see});if(e.matches(TK_BOX))e.setSelectionRange(e.value.length,e.value.length)}
+const tkBox=f=>({text:f.querySelector('textarea').value,sp:!!f.querySelector('[id^=tkSp]')?.checked,sf:!!f.querySelector('[id^=tkSf]')?.checked,lb:f.querySelector('.tk-lb:checked')?.value||''});
+const tkKey=(pl=tkHere())=>tkWin(pl).el.querySelector('.tk-f')?.dataset.tk;
+document.addEventListener('input',e=>{const f=e.target.closest?.('.tk-f');if(!f)return;const sp=f.querySelector('[id^=tkSp]'),sf=f.querySelector('[id^=tkSf]'),lb=e.target.matches('.tk-lb');
+  if(e.target.checked){if(lb)f.querySelectorAll('.tk-lb').forEach(x=>{if(x!==e.target)x.checked=false});else if(sp&&sf)(e.target===sp?sf:sp).checked=false}
+  const d=tkDraft[f.dataset.tk]=tkBox(f),at=f.dataset.at;f.querySelector('[id^=tkSee]').textContent=tkSees(at==='null'?null:+at,f.dataset.re,d.sp,d.sf,f.dataset.ch);f.querySelector('.tk-lbn').textContent=tkLbNote(d.lb);const er=f.querySelector('.err');if(er.textContent)er.textContent=''});
+function tkSave(){const pl=tkHere(),k=tk(pl),f=tkWin(pl).el.querySelector('.tk-f');if(!f)return;const key=f.dataset.tk,box=tkBox(f),text=box.text.trim(),{sp,sf,lb}=box;
+  if(!text){f.querySelector('.err').textContent='Write something first.';f.querySelector('textarea').focus();return}
+  const snap=snapshot(),was={re:k.re,ed:k.ed,d:{text,sp,sf,lb}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(tkWin(pl).on){const o=tk(pl);o.re=was.re;o.ed=was.ed;tkDraw(TK_BOX,true,pl)}return ok};
+  if(k.ed){const p=tkGet(k.ed);if(!p)return;const off=f.querySelector(`.tk-lb[value="${CSS.escape(p.ch||'')}"]`),ch=!p.titleId||p.ch&&!off&&!lb?p.ch||'':lb;   /* a label that isn't offered here stays as it was */
+    const same=p.text===text&&!!p.sp===sp&&!!p.sf===sf&&(p.ch||'')===ch,id=p.id;delete tkDraft[key];k.ed=null;
+    if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(sf)p.sf=true;else delete p.sf;if(ch)p.ch=ch;else delete p.ch;if(!save())return}
+    tkDraw(`[data-act=tkEdit][data-id="${id}"]`,false,pl);if(!same)toast('Saved your changes.',back(restoreTo(snap)));return}
   const re=k.re==='new'?null:k.re,to=re&&tkGet(re);if(re&&!to)return;
-  const p=tkAdd(tid,text,tkNow(tid),{sp,sf,re});if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true);
-  toast(re?'Posted your reply.':'Posted to Book Talk.',back(restoreTo(snap)))}
+  const p=tkAdd(pl,text,tkNow(pl),{sp,sf,re,lb});if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true,pl);
+  toast(re?'Posted your reply.':`Posted to ${p.titleId?'Book':'Challenge'} Talk.`,back(restoreTo(snap)))}
 /* Your own post, or anyone's for a group admin. The words go; the place stays while something answers it. */
-function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',k=tk();
+function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',pl=tkPl(p),k=tk(pl);
   p.del={by:'me',ts:Date.now()};p.text='';tkUnnote(id);{const gone=S.activity.filter(a=>a.talk===id);if(gone.length){S.activity=S.activity.filter(a=>!gone.includes(a));S.actGone=(S.actGone||[]).concat(gone.map(a=>({id:a.id,ts:Date.now()})))}}delete p.ed;if(k.re===id)k.re=null;k.rm=null;if(!save())return;
-  const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]');
-  const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&bookDlg.open&&bd.id===p.titleId){tk().top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true)}return ok})}
-function tkCancel(){const k=tk(),key=tkKey(),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp&&d.sf===!!p.sf),tid=bd.id;delete tkDraft[key];k.re=k.ed=null;
-  tkDraw(was.ed?`[data-act=tkEdit][data-id="${was.ed}"]`:was.re==='new'?'[data-act=tkNew]':`[data-act=tkReply][data-id="${was.re}"]`);
-  if(changed)toast(was.ed?'Kept the post as it was.':'Discarded what you wrote.',()=>{tkDraft[key]=d;if(bookDlg.open&&bd.id===tid){Object.assign(tk(),was);tkDraw('#tkText',true)}return true})}
+  const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]',false,pl);
+  const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&tkWin(pl).on){tk(pl).top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true,pl)}return ok})}
+function tkCancel(){const pl=tkHere(),k=tk(pl),key=tkKey(pl),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp&&d.sf===!!p.sf&&(!p.titleId||d.lb===(p.ch||'')));delete tkDraft[key];k.re=k.ed=null;
+  tkDraw(was.ed?`[data-act=tkEdit][data-id="${was.ed}"]`:was.re==='new'?'[data-act=tkNew]':`[data-act=tkReply][data-id="${was.re}"]`,false,pl);
+  if(changed)toast(was.ed?'Kept the post as it was.':'Discarded what you wrote.',()=>{tkDraft[key]=d;if(tkWin(pl).on){Object.assign(tk(pl),was);tkDraw(TK_BOX,true,pl)}return true})}
 
 /* ---------- edit a library entry ---------- */
 /* Edits the shared title record. Owners of a copy and group admins can edit; every reading of the title follows. */
@@ -6602,6 +6648,18 @@ try{talkDemos3()}catch(e){}
 function talkDemos4(){if(!BETA||S.talkSeeded4||!S.members?.josh)return;S.talkSeeded4=true;const t=S.titles.find(x=>x.title==='The City of Ember');if(!t)return;
   const p={id:'tn-5',titleId:t.id,who:'josh',text:'Has anyone read the second book? I want to know if they ever go back.',ts:Date.now()-40*6e4,at:100,top:'tn-5'};S.talk.push(p);tkFeed(p);save()}
 try{talkDemos4()}catch(e){}
+/* Part 4's samples: talk in two group challenges, one with a ticked post, and a group Book List with labeled topics. */
+function talkDemos5(){if(!BETA||S.talkSeeded5||!S.members?.josh)return;S.talkSeeded5=true;const H=36e5,now=Date.now(),T=n=>S.titles.find(x=>x.title===n)?.id,C=n=>S.challenges.find(c=>c.name===n&&tkHasCh(c))?.id;
+  const add=(id,o,who,ago,text,re)=>{S.talk.push({id,...o,who,text,ts:now-ago*H,at:0,top:re?tkGet(re).top:id,...(re?{re}:{})});tkFeed(tkGet(id))},hrs=C('100 Hours Together'),oct=C('October Reading Days');
+  if(hrs){add('tc-1',{ch:hrs},'riley',30,'I got two hours in on the train today. Where does everyone else do most of their reading?');add('tc-2',{ch:hrs},'keng',28,'The porch swing, until it gets too dark to see the page.','tc-1');
+    add('tc-3',{ch:hrs,sp:true},'corbin',5,'My longest night was the end of Wool. I couldn’t stop once she got outside.')}
+  if(oct){add('tc-4',{ch:oct},'jalane',50,'Twenty-four days, Riley! What’s your trick?');add('tc-5',{ch:oct},'riley',49,'Audiobooks while I do the dishes.','tc-4')}
+  const ids=['The City of Ember','The Princess Bride','Wool'].map(T).filter(Boolean),td=today();if(ids.length>1){const id='tkl'+uid();
+    S.challenges.push({id,name:'Winter Read-Along',desc:'Three books to read and talk about together.',mode:'coop',type:'list',titleIds:ids,target:null,start:addDays(td,-14),end:addDays(td,60),creator:'keng',participants:['keng','josh','jalane','me'],sample:{keng:1},rule:'all'});
+    if(T('The Princess Bride'))add('tc-6',{titleId:T('The Princess Bride'),ch:id},'keng',3,'First question for the read-along: which character would you want on your side in a sword fight?');
+    if(T('The City of Ember'))add('tc-7',{titleId:T('The City of Ember'),ch:id},'jalane',2,'I’m starting this one tonight. No hints, please!')}
+  save()}
+try{talkDemos5()}catch(e){}
 try{tkPass()}catch(e){}
 function listDemos(){if(!BETA||S.listPaceSeeded||!S.members?.josh)return;S.listPaceSeeded=true;
   const td=today(),Y=td.slice(0,4),un=S.books.filter(b=>b.status!=='finished'&&b.status!=='dnf'),pick=f=>un.filter(f).map(b=>b.titleId).filter((id,i,a)=>a.indexOf(id)===i);
@@ -6661,7 +6719,7 @@ function chCard(c){
   const fin=st.k==='done'||st.k==='ended',hid=hiddenC().includes(c.id),ca=cardActs('ch',c.id,c.name,c.creator==='me'&&(!fam||!fin),fam&&fin,hid);
   return `<div class="chcard ${ca?'has-acts':''}">${ca}<button class="chc-open" data-act="openCh" data-id="${c.id}"><span class="chc-ic">${ic(CT[c.type].ic)}</span><span><span class="chc-t">${esc(c.name)}</span><span class="xs muted">${dateRange(c)} · ${MODE_L[c.mode]}</span>${fam?`<span class="xs ${inv?'inv-t':'muted'}" style="display:block">${inv?`${esc(nameOf(c.creator))} invited you`:c.inviteOnly?`Invite only, started by ${esc(nameOf(c.creator))}`:`Started by ${esc(nameOf(c.creator))}`}</span>`:''}</span></button>
   ${c.mode==='personal'?chStrip(c):''}<div class="bar"><span style="width:${pc}%"></span></div><div class="chc-row"><span class="small">${p.label}</span>${c.mode==='comp'?'':`<span class="small muted">${pc}%</span>`}</div>${(t=>t?`<div class="xs ch-pace">${t}</div>`:'')(chPace(c,p))}${NEXT?chYears(c):''}
-  ${fam?`<div class="lc-own">${avRow(c.participants)}<span class="xs muted">${c.inviteOnly?`${c.participants.length} of ${(c.invited||[]).length+1} invited taking part`:`${c.participants.length} of ${famSize()} participating`}</span></div>`:''}
+  ${fam?`<div class="lc-own">${avRow(c.participants)}<span class="xs muted">${c.inviteOnly?`${c.participants.length} of ${(c.invited||[]).length+1} invited taking part`:`${c.participants.length} of ${famSize()} participating`}</span></div>`:''}${(n=>n?`<div class="xs" data-tkn="${c.id}"><b class="tk-new">${tkNewN(n)}</b> in Challenge Talk</div>`:'')(tkNewCh(c))}
   <div class="chc-foot"><span class="xs ${st.k==='done'?'own-me':'muted'}">${st.txt}</span>${act}</div></div>`;
 }
 function bStatus(b){const t=today();return t<b.readStart?'upcoming':t<=b.event?'active':'completed'}
@@ -6904,7 +6962,7 @@ function pastChallenges(list){if(!list.length)return '';
   const by={};list.forEach(c=>{const y=(c.end||'').slice(0,4)||'Earlier';(by[y]=by[y]||[]).push(c)});
   const ys=Object.keys(by).sort().reverse();
   return `<details class="ch-past"${list.length<=3?' open':''}><summary><h2 class="ch-past-h">Past Challenges <span class="count">(${list.length})</span></h2></summary>${ys.map(y=>`<h3 class="shelf-l">${y}</h3><div class="ch-past-list">${by[y].sort((a,b)=>(b.end||'').localeCompare(a.end||'')).map(c=>{const r=chResult(c);
-    return `<button type="button" class="ch-past-row" data-act="openCh" data-id="${c.id}"><span class="ch-past-n"><b>${esc(c.name)}</b><span class="xs muted">${c.mode==='personal'?'Personal':c.mode==='comp'?'Competition':'Group'}${r.when?' · '+r.when:''}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}</span></button>`}).join('')}</div>`).join('')}</details>`}
+    return `<button type="button" class="ch-past-row" data-act="openCh" data-id="${c.id}"><span class="ch-past-n"><b>${esc(c.name)}</b><span class="xs muted">${c.mode==='personal'?'Personal':c.mode==='comp'?'Competition':'Group'}${r.when?' · '+r.when:''}${(n=>n?`<span data-tkn="${c.id}"> · <b class="tk-new">${tkNewN(n)}</b></span>`:'')(tkNewCh(c))}</span></span><span class="small ${r.done?'ch-past-ok':'muted'}">${r.text}</span></button>`}).join('')}</div>`).join('')}</details>`}
 function challengesView(){
   const sortC=list=>list.map(c=>({c,k:chStatus(c,chProg(c)).k})).sort(chOrder).map(x=>x.c);
   const vis=c=>showHiddenC||!hiddenC().includes(c.id),nHid=S.challenges.filter(c=>hiddenC().includes(c.id)).length;
@@ -6955,6 +7013,11 @@ function renderCh(){
   if(!reordering&&c.type==='list'&&c.tpl==='series'&&c.tplArg&&c.creator==='me'&&st.k!=='ended')sec+=serChLine(c);
 
   if(!reordering&&c.mode!=='comp'&&(c.mode==='personal'||joined))sec+=planSec(c)+contribSection(c);
+  /* Challenge Talk: an open topic has the window to itself, under the challenge's name; the list of topics comes last. */
+  const tkIn1=tkHasCh(c)&&tkTop('ch:'+c.id);if(tkIn1)tkVisit(tkIn1);else if(cv.tk)cv.tk.vis=null;
+  const head=`<div class="dlg-h"><span class="chc-ic">${ic(CT[c.type].ic)}</span><div style="flex:1;min-width:0"><h2 id="chTitle">${esc(c.name)}</h2><div class="xs muted">${MODE_L[c.mode]} · ${CT[c.type].l}${fam?` · Started by ${esc(nameOf(c.creator))}`:''}</div><div class="xs muted">${dateRange(c)} · ${st.txt}</div></div><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>`;
+  if(tkIn1){chBody.innerHTML=head+tkTopicView(tkIn1);return}
+  const nTk=tkNewCh(c),tkWrite=tkHasCh(c)&&cv.tk?.re==='new';
   let acts='';
   if(st.k!=='ended'&&(!fam||joined)&&!(c.type==='list'&&chWall(c)))acts+=`<button class="btn btn-primary" data-act="chLog">${ic('book')}Log Reading</button>`;
   if(fam&&!joined&&st.k!=='ended'){const inv=(c.invited||[]).includes('me')&&!(c.declined||[]).includes('me');acts+=inv?`<div class="inv-box"><span class="small"><b>${esc(nameOf(c.invitedBy?.me||c.creator))}</b> invited you to this challenge.</span><span class="inv-acts"><button class="btn btn-ghost" data-act="chDecline" data-id="${c.id}">Decline</button><button class="btn btn-primary" data-act="chJoin" data-id="${c.id}">${ic('check')}Accept</button></span></div>`:`<button class="btn btn-primary" data-act="chJoin" data-id="${c.id}">${ic('plus')}Join Challenge</button>`}
@@ -6966,13 +7029,13 @@ function renderCh(){
   if(fam&&finished)acts+=hiddenC().includes(c.id)?`<button class="link-btn" data-act="chHide" data-v="0">Show in My Lists</button>`:`<button class="link-btn" data-act="chHide" data-v="1">Hide from My Lists</button>`;
   const others=(c.participants||[]).filter(w=>w!=='me').map(nameOf);
   const confirmBox=cv.del&&!fam?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(c.name)}?</b> Its progress and any medal from it will be gone. Reading already logged stays in your History.</div><div class="acts"><button class="btn btn-del" data-act="chDel" data-id="${c.id}">Delete Challenge</button><button class="btn btn-ghost" data-act="chDelAsk">Keep It</button></div></div>`
-    :cv.del&&fam&&!finished?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(c.name)}?</b> ${others.length?`${esc(others.length>1?others.slice(0,-1).join(', ')+' and '+others.at(-1):others[0])} ${others.length>1?'have':'has'} joined, and the challenge will disappear for everyone.`:'No one else has joined yet.'} Reading already logged stays in everyone’s History.</div><div class="acts"><button class="btn btn-del" data-act="chDel" data-id="${c.id}">Delete Challenge</button><button class="btn btn-ghost" data-act="chDelAsk">Keep It</button></div></div>`:'';
-  chBody.innerHTML=`<div class="dlg-h"><span class="chc-ic">${ic(CT[c.type].ic)}</span><div style="flex:1;min-width:0"><h2 id="chTitle">${esc(c.name)}</h2><div class="xs muted">${MODE_L[c.mode]} · ${CT[c.type].l}${fam?` · Started by ${esc(nameOf(c.creator))}`:''}</div><div class="xs muted">${dateRange(c)} · ${st.txt}</div></div><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>
-  ${c.desc?`<p class="small" style="margin:0 0 10px">${linky(c.desc)}</p>`:''}
+    :cv.del&&fam&&!finished?`<div class="b-confirm" role="alert"><div class="small"><b>Delete ${esc(c.name)}?</b> ${others.length?`${esc(others.length>1?others.slice(0,-1).join(', ')+' and '+others.at(-1):others[0])} ${others.length>1?'have':'has'} joined, and the challenge will disappear for everyone.`:'No one else has joined yet.'}${tkHasCh(c)&&tkTopics('ch:'+c.id).length?' Its Challenge Talk will be gone, too.':''} Reading already logged stays in everyone’s History.</div><div class="acts"><button class="btn btn-del" data-act="chDel" data-id="${c.id}">Delete Challenge</button><button class="btn btn-ghost" data-act="chDelAsk">Keep It</button></div></div>`:'';
+  chBody.innerHTML=`${head}
+  ${c.desc?`<p class="small" style="margin:0 0 10px">${linky(c.desc)}</p>`:''}${nTk?`<button type="button" class="link-btn sm tk-jump" data-act="tkJump">${tkNewN(nTk)} in Challenge Talk</button>`:''}
   <div class="bar" style="height:10px"><span style="width:${pc}%"></span></div><div class="chc-row"><span class="small">${c.type==='list'?`${fmtV(c,p.v)} of ${fmtV(c,p.t)} finished`:p.label}</span>${c.mode==='comp'?'':`<span class="small muted">${pc}%${c.type==='list'&&p.frac!=null?' of list read':''}</span>`}</div>
   ${c.mode==='comp'?`<div class="stats ch-stats">${stats.map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}${(t=>t?`<p class="small ch-pace" style="margin:8px 0 0">${t}</p>`:'')(chPace(c,p))}
   ${sec?`<div style="margin-top:14px">${sec}</div>`:''}
-  ${reordering?'':`<div class="bd-acts" style="margin-top:16px">${cv.inv&&fam&&joined?acts.replace(/btn-primary/g,'btn-ghost'):acts}</div>${confirmBox}${cv.inv&&fam&&joined?invitePicker('ch',c.participants||[],c.invited||[],c.declined||[],k=>(c.invitedBy||{})[k]?c.invitedBy[k]==='me':c.creator==='me'):''}`}`;
+  ${reordering?'':`<div class="bd-acts" style="margin-top:16px">${cv.inv&&fam&&joined||tkWrite?acts.replace(/btn-primary/g,'btn-ghost'):acts}</div>${confirmBox}${cv.inv&&fam&&joined?invitePicker('ch',c.participants||[],c.invited||[],c.declined||[],k=>(c.invitedBy||{})[k]?c.invitedBy[k]==='me':c.creator==='me'):''}${tkHasCh(c)?`<div class="tk-sec">${tkListView('ch:'+c.id)}</div>`:''}`}`;
 }
 /* A challenge's dates: both show the year when the start and end fall in different years. */
 const chDay=(c,d)=>c.start&&c.end&&c.start.slice(0,4)!==c.end.slice(0,4)?`${fmtDate(d)}, ${d.slice(0,4)}`:fmtDateY(d);
@@ -7013,10 +7076,10 @@ function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.
       <div class="cw-actions"><button type="button" class="btn btn-ghost sm" data-act="chOrderEarlier" ${selected<=0?'disabled':''}>Move Earlier</button>
       <button type="button" class="btn btn-ghost sm" data-act="chOrderLater" ${selected>=ids.length-1?'disabled':''}>Move Later</button></div></div>`:'';
     return `<div class="cw-heading"><h3 class="sec-h">The List</h3>${actions}</div>${controls}<div class="cw">${ids.map((id,index)=>{
-      const t=titleById(id)||{title:'Book'};const rb=!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done.has(id)&&!rb?queuedNo(id):0,tag=done.has(id)?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${rb.status==='paused'?`Paused${hasLen(rb)?' '+pct(rb)+'%':''}`:hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'';
-      const cover=libCover(t,74)+tag;
+      const t=titleById(id)||{title:'Book'};const rb=!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done.has(id)&&!rb?queuedNo(id):0,tag=done.has(id)?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${rb.status==='paused'?`Paused${hasLen(rb)?' '+pct(rb)+'%':''}`:hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'',nw=!draft&&tkIsList(c)?tkNewOn(id):0;   /* the book's own talk, the same count as its Activity tab */
+      const cover=libCover(t,74)+tag+(nw?`<span class="cw-tag cw-new">${nw} new</span>`:'');
       if(draft)return `<button type="button" class="cw-reorder-tile" data-act="chOrderSelect" data-id="${esc(id)}" aria-pressed="${id===draft.selected}" aria-label="${esc(`${t.title}, position ${index+1} of ${ids.length}`)}">${cover}<span class="cw-grip" aria-hidden="true"><span>⠿</span></span></button>`;
-      return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}${qn?' cw-queued':''}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done.has(id)?', finished':rb?(rb.status==='paused'?', paused':', reading'):qn?`, number ${qn} in your Reading Queue`:''}">${cover}</button>`}).join('')}</div>`}
+      return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}${qn?' cw-queued':''}${nw?' cw-talk':''}" data-act="openTitle" data-id="${esc(id)}"${nw?' data-tab="activity"':''} aria-label="${esc(t.title)}${done.has(id)?', finished':rb?(rb.status==='paused'?', paused':', reading'):qn?`, number ${qn} in your Reading Queue`:''}${nw?`, ${tkNewN(nw)} in Book Talk`:''}">${cover}</button>`}).join('')}</div>`}
   if(chEvery(c)&&c.mode==='personal'){const [a,b]=pubRange(c.ruleVal),m=everyYears(c,contrib(c).live),sel=cv.yr&&m.has(cv.yr)?cv.yr:null,ys=[];for(let y=a;y<=b&&ys.length<400;y++)ys.push(y);
     const pick=sel?`<div class="yt-pick" role="status"><b class="small">${sel}</b>${[...m.get(sel)].sort((x,y)=>x.date.localeCompare(y.date)).map(i=>`<button type="button" class="link-btn sm" data-act="openTitle" data-id="${i.titleId}" style="padding:0 2px">${esc(i.label)}</button>`).join('<span class="muted" aria-hidden="true"> · </span>')}</div>`:'';
     return `<h3 class="sec-h" style="margin-top:14px">Years <span class="muted small">${m.size} of ${ys.length}</span></h3><div class="yt-g">${ys.map(y=>m.has(y)?`<button type="button" class="yt yt-on" data-act="chYr" data-y="${y}" aria-pressed="${sel===y}" aria-label="${y}: ${m.get(y).length} book${m.get(y).length===1?'':'s'}">${y}</button>`:`<span class="yt" aria-label="${y}: no book yet">${y}</span>`).join('')}</div>${pick}${m.size&&!sel?'<p class="xs muted" style="margin:6px 0 0">Tap a filled year to see its books.</p>':''}`}
@@ -8627,7 +8690,8 @@ async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=docume
     <div class="pgv-sec"><h3 class="pgv-h">My Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
     <div class="pgv-sec"><h3 class="pgv-h">My Activity</h3>${acts?`<ul class="pgv-l">${acts}</ul>`:`<p class="small muted" style="margin:0">${S.settings.share?'Nothing posted yet.':'Hidden: Share My Activity is off.'}</p>`}
       ${rds?`<p class="xs muted" style="margin:0">Also shown as currently reading: ${rds}.</p>`:''}</div>
-    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Book Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">On ${[...new Set(ps.map(p=>p.titleId))].map(titleById).filter(Boolean).map(t=>ti(t.title)).join(', ')}. Your group reads these even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>p.who==='me'&&!p.del):[])}
+    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Book Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">On ${[...new Set(ps.map(p=>p.titleId))].map(titleById).filter(Boolean).map(t=>ti(t.title)).join(', ')}. Your group reads these even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>p.titleId&&p.who==='me'&&!p.del):[])}
+    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Challenge Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">In ${[...new Set(ps.map(tkPl))].map(tkChOf).map(c=>esc(c.name)+(c.inviteOnly?' (only the people invited)':'')).join(', ')}. Read even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>!p.titleId&&p.who==='me'&&!p.del&&tkChOf(tkPl(p))):[])}
     <div class="pgv-never"><b>Never shown to your group:</b> your reading sessions and minutes, your notes, Did Not Finish, private copies, and books you keep in My Books only.</div>
     <p class="xs muted" style="margin:0">${window.RR_PREVIEW_GROUP?'Checked with the same rules the database uses for other members, so this is what they see.':'Test site: built from this device’s data.'}</p>
     <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="pgvShare">Change What I Share</button><button type="button" class="btn btn-primary" data-act="pgvClose">Done</button></div>`}
@@ -8829,7 +8893,7 @@ render();window.scrollTo(0,0);break;
     case 'chDelAsk':cv.del=!cv.del;renderCh();break;
     case 'chHide':{const c=S.challenges.find(x=>x.id===cv.id),h=hiddenC();if(a.dataset.v==='1'){if(!h.includes(c.id))h.push(c.id)}else S.settings.hiddenCh=h.filter(x=>x!==c.id);save();renderCh();render();toast(a.dataset.v==='1'?`Hid ${c.name} from your lists. Its trophies stay on the Trophy Wall.`:`${c.name} is back in your lists.`);break}
     case 'chShowHidden':showHiddenC=!showHiddenC;render();break;
-    case 'chDel':{const snap=snapshot(),c=S.challenges.find(x=>x.id===a.dataset.id);if(c.mode!=='personal'){const k=chStatus(c,chProg(c)).k;if(c.creator!=='me'||k==='done'||k==='ended')break;S.notifs=S.notifs.filter(n=>!(n.link&&n.link.type==='ch'&&n.link.id===c.id))}S.challenges=S.challenges.filter(x=>x!==c);const nTb=chTbrTakeBack(c);save();chDlg.close();render();toast(`Deleted ${c.name}${nTb?` and the ${nTb===1?'book':nTb+' books'} it added to your To Read`:''}.`,restoreTo(snap));break}
+    case 'chDel':{const snap=snapshot(),c=S.challenges.find(x=>x.id===a.dataset.id);if(c.mode!=='personal'){const k=chStatus(c,chProg(c)).k;if(c.creator!=='me'||k==='done'||k==='ended')break;S.notifs=S.notifs.filter(n=>!(n.link&&(n.link.type==='ch'&&n.link.id===c.id||n.link.type==='talk'&&n.link.ch===c.id)));{const g=(S.talk||[]).filter(p=>!p.titleId&&p.ch===c.id).map(p=>p.id);if(g.length){S.talk=S.talk.filter(p=>!g.includes(p.id));S.activity=S.activity.filter(x=>!g.includes(x.talk))}}   /* its talk goes with it */}S.challenges=S.challenges.filter(x=>x!==c);const nTb=chTbrTakeBack(c);save();chDlg.close();render();toast(`Deleted ${c.name}${nTb?` and the ${nTb===1?'book':nTb+' books'} it added to your To Read`:''}.`,restoreTo(snap));break}
     case 'chNew':openChForm(null,a.dataset.mode);break;
     case 'chEdit':openChForm(a.dataset.id);break;
     case 'chOrderStart':startCoverOrder();break;
@@ -9156,11 +9220,11 @@ render();window.scrollTo(0,0);break;
     case 'adManualNext':addManual();break;
     case 'closeBD':bookDlg.close();break;
     case 'bdTab':bd.tab=a.dataset.v;renderBD();break;
-    case 'tkNew':tk().re='new';tk().ed=null;tkDraw('#tkText',true);break;
+    case 'tkNew':tk().re='new';tk().ed=null;tkDraw(TK_BOX,true);break;
     case 'tkOpen':Object.assign(tk(),{top:a.dataset.id,re:null,ed:null,rm:null,q:{}});tkLand();break;
     case 'tkBack':{const id=tk().top;Object.assign(tk(),{top:null,re:null,ed:null,rm:null});tkDraw(`.tk-row[data-id="${id}"]`,true);break}
-    case 'tkReply':tk().re=a.dataset.id;tk().ed=null;tkDraw('#tkText',true);break;
-    case 'tkEdit':tk().ed=a.dataset.id;tk().re=null;tkDraw('#tkText',true);break;
+    case 'tkReply':tk().re=a.dataset.id;tk().ed=null;tkDraw(TK_BOX,true);break;
+    case 'tkEdit':tk().ed=a.dataset.id;tk().re=null;tkDraw(TK_BOX,true);break;
     case 'tkShow':tkShown.add(a.dataset.id);tkDraw(`#tk-${a.dataset.id} [data-act=tkReply]`);break;
     case 'tkQuote':{const q=tk().q;q[a.dataset.id]=!q[a.dataset.id];tkDraw(`[data-act=tkQuote][data-id="${a.dataset.id}"]`);break}
     case 'tkAll':tk().all=!tk().all;tkDraw('[data-act=tkAll]');break;
@@ -9170,7 +9234,8 @@ render();window.scrollTo(0,0);break;
     case 'tkKeep':tk().rm=null;tkDraw(`[data-act=tkRm][data-id="${a.dataset.id}"]`);break;
     case 'tkDel':tkDelete(a.dataset.id);break;
     case 'tkUnl':tkUnlGo(a);break;
-    case 'actTalk':tkFrom({id:a.dataset.id,top:a.dataset.top||null});break;
+    case 'actTalk':tkFrom({id:a.dataset.id,ch:a.dataset.ch,top:a.dataset.top||null});break;
+    case 'tkJump':tkJump();break;
     case 'simTalk':simTalk();break;
     case 'simPost':simPost();break;
     case 'bdRec':bd.rec=!bd.rec;renderBD();if(bd.rec)setTimeout(()=>bookBody.querySelector('[name=recTo]')?.focus(),30);break;
