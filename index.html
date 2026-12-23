@@ -2029,7 +2029,7 @@ function showSaveFailure(){
   if(saveConflict){box.innerHTML='<div><b>Another tab saved changes to the same information.</b> Your changes are still here, and the other tab’s saved data is safe. Download your unsaved copy before loading the latest saved data.</div><button type="button" class="btn btn-ghost sm" data-act="downloadConflict">Download My Unsaved Copy</button><button type="button" class="btn btn-ghost sm" data-act="loadLatest">Load Latest Saved Data</button>';host.prepend(box);return;}
   box.innerHTML='<div><b>Changes haven’t been saved.</b> This browser could not save your data. Your changes are only in this open page. Keep it open and try again before refreshing or closing.</div><button type="button" class="btn btn-ghost sm" data-act="retrySave">Try Saving Again</button>';host.prepend(box);
 }
-function save(){try{actPrune()}catch(e){}try{discTag()}catch(e){}try{sdC=null;profC=null}catch(e){}try{
+function save(){try{tkBs=null}catch(e){}try{actPrune()}catch(e){}try{discTag()}catch(e){}try{sdC=null;profC=null}catch(e){}try{
   const raw=localStorage.getItem(KEY);let next=S,got=null;
   if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw);next=mergeTab(savedBase,S,remote);assertLoanMerge(remote,next);assertTimerMerge(remote,next);got={base:savedBase,remote};}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
   S=next;try{tkPass()}catch(e){}if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);if(got)tabMerge=Object.assign(tabMerge,got,{next:{}}).next;saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
@@ -4788,7 +4788,7 @@ function openNextDlg(b,undo){
   const rec0=JSON.stringify(b),fav0=isFav(b.titleId),undo2=undo&&(()=>{const i=S.books.findIndex(x=>x.id===b.id);if(i>=0&&JSON.stringify(S.books[i])!==rec0){S.books[i]=JSON.parse(rec0);if(!save())return false}
     if(isFav(b.titleId)!==fav0){S.favs=fav0?[...(S.favs||[]),b.titleId]:S.favs.filter(x=>x!==b.titleId);if(!save())return false}   /* a heart set here comes off with Undo */
     return undo()});
-  nextDone={title:b.title,tid:b.titleId,bookId:b.id,undo:undo2,rec:false,sent:[],unl:tkUnl?.tid===b.titleId?tkUnl.ids:[]};tkUnl=null;renderNextDlg();if(!nextDlg.open)nextDlg.showModal();
+  nextDone={title:b.title,tid:b.titleId,bookId:b.id,undo:undo2,rec:false,sent:[],unl:tkSame(tkUnl?.tid,b.titleId)?tkUnl.ids:[]};tkUnl=null;renderNextDlg();if(!nextDlg.open)nextDlg.showModal();
   nextBody.querySelector('[autofocus]')?.focus();return true;
 }
 /* Rate it (optional, private), thank whoever recommended it, and recommend it on. Each is independent; solo
@@ -5286,13 +5286,22 @@ const tkGet=id=>(S.talk||[]).find(p=>p.id===id);
    book's Book Talk instead, where a topic can carry the list's name (titleId and ch both), so members outside it can find it
    and join in. Personal challenges have neither; battles come later, in a build of their own.
    Everything below works on a place: a book's id, or 'ch:' and a challenge's id. */
-const tkPl=p=>p.titleId||'ch:'+p.ch,tkChId=pl=>String(pl).startsWith('ch:')?pl.slice(3):'';
+/* The same book can be here more than once: one member found it in the catalog, another typed it in, or it was added again. All
+   of those share one Book Talk (the same book by the rule adding a book uses: olExisting), so a place is the first of them, and
+   reading any of them counts as reading the book. tkB turns any of their ids into that one. */
+let tkBs=null;
+function tkB(id){if(!tkBs||tkBs.of!==S.titles||tkBs.n!==S.titles.length){const m=new Map(),by=new Map(),root=x=>{while(m.get(x)!==x)x=m.get(x);return x};
+    S.titles.forEach(t=>{m.set(t.id,t.id);[t.olKey&&'k:'+t.olKey,`t:${String(t.title||'').toLowerCase()}|${auKey(t.author)}`].forEach(k=>{if(!k)return;const a=by.get(k);if(a===undefined)return by.set(k,t.id);const x=root(a),y=root(t.id);if(x!==y)m.set(y,x)})});
+    for(const k of m.keys())m.set(k,root(k));tkBs={of:S.titles,n:S.titles.length,m}}
+  return tkBs.m.get(id)||id}
+const tkSame=(a,b)=>!!a&&!!b&&(a===b||tkB(a)===tkB(b));
+const tkPl=p=>p.titleId?tkB(p.titleId):'ch:'+p.ch,tkChId=pl=>String(pl).startsWith('ch:')?pl.slice(3):'';
 const tkChOf=pl=>{const id=tkChId(pl);return id?S.challenges.find(c=>c.id===id)||null:null};
 const tkHasCh=c=>TALK()&&!S.settings.solo&&c.mode!=='personal'&&c.type!=='list';
 const tkIsList=c=>TALK()&&!S.settings.solo&&c.mode==='coop'&&c.type==='list';
 const tkCvOn=()=>chDlg.open&&chMode==='ch';
-const tkHere=()=>tkCvOn()&&topDlg()===chDlg?'ch:'+cv.id:bd.id;   // the place in the window on top
-const tkWin=pl=>tkChId(pl)?{el:chBody,dlg:chDlg,st:cv,draw:()=>renderCh(),on:tkCvOn()&&cv.id===tkChId(pl)}:{el:bookBody,dlg:bookDlg,st:bd,draw:()=>renderBD(),on:bookDlg.open&&bd.id===pl};
+const tkHere=()=>tkCvOn()&&topDlg()===chDlg?'ch:'+cv.id:tkB(bd.id);   // the place in the window on top
+const tkWin=pl=>tkChId(pl)?{el:chBody,dlg:chDlg,st:cv,draw:()=>renderCh(),on:tkCvOn()&&cv.id===tkChId(pl)}:{el:bookBody,dlg:bookDlg,st:bd,draw:()=>renderBD(),on:bookDlg.open&&tkSame(bd.id,pl)};
 const tk=(pl=tkHere())=>{const w=tkWin(pl).st;return w.tk||(w.tk={top:null,re:null,ed:null,rm:null,q:{},all:false})};
 /* The challenge a book's topic is labeled with, for anyone who can see that challenge. An invitation-only one's name stays
    hidden from people who weren't invited (James, Dec 23: "Yes"); the topic itself is open to the whole group. */
@@ -5300,14 +5309,14 @@ const tkLab=p=>{const c=p.titleId&&!p.re&&p.ch&&S.challenges.find(x=>x.id===p.ch
 /* The labels offered for a new topic: the group lists you're in that have this book and haven't ended, the one whose window
    you came from, and the one it already has, even once its book is off that list, so it can be taken off. */
 const tkUnder=()=>tkCvOn()&&topDlg()!==chDlg?cv.id:'';
-const tkLabs=(tid,cur)=>S.challenges.filter(c=>tkIsList(c)&&canSeeCh(c)&&(c.id===cur||(c.titleIds||[]).includes(tid)&&isMine(c)&&(c.id===tkUnder()||!(c.end&&c.end<today()))));
+const tkLabs=(tid,cur)=>S.challenges.filter(c=>tkIsList(c)&&canSeeCh(c)&&(c.id===cur||(c.titleIds||[]).some(x=>tkSame(x,tid))&&isMine(c)&&(c.id===tkUnder()||!(c.end&&c.end<today()))));
 /* How far one reading has got, as a percentage: null when there's a place but no length to measure it by.
    Exact, not the whole percent shown elsewhere: in a long book one percent is a dozen pages (reader trial X1, Dec 23). */
 function tkPct(b){if(b.status==='finished')return 100;const at=n=>Math.min(99.9999,Math.round(b.pos/n*1e6)/1e4);if(hasLen(b))return at(b.total);if(!(b.pos>0))return 0;
   const n=b.format==='audio'?0:+(titleById(b.titleId)?.pages||0);return n>0?at(n):null}
 /* What a reader has read of the book, on any read-through; and where a writer is now (a reread counts from its own place). */
-const tkRead=tid=>Math.max(0,...S.books.filter(b=>b.titleId===tid).map(b=>tkPct(b)||0));
-function tkNow(tid){const rs=S.books.filter(b=>b.titleId===tid),r=rs.find(b=>b.status==='reading'||b.status==='paused');
+const tkRead=tid=>Math.max(0,...S.books.filter(b=>tkSame(b.titleId,tid)).map(b=>tkPct(b)||0));
+function tkNow(tid){const rs=S.books.filter(b=>tkSame(b.titleId,tid)),r=rs.find(b=>b.status==='reading'||b.status==='paused');
   return r?tkPct(r):rs.some(b=>b.status==='finished')?100:rs.length?tkPct(rs[rs.length-1]):0}
 /* How far you need to have read to see a post: its own place, or further if the post it answers needs more. */
 function tkNeed(p){if(!p||p.who==='me'||tkShown.has(p.id))return 0;return Math.max(tkOwn(p),p.re?tkNeed(tkGet(p.re)):0)}
@@ -5318,8 +5327,8 @@ const tkHidT=p=>p.titleId?TK_HID:p.sp?'Contains spoilers':'Answers a hidden post
 const tkKids=id=>(S.talk||[]).filter(p=>p.re===id);
 const tkLives=p=>!p.del||tkKids(p.id).some(tkLives);   // a deleted post keeps its place only while something answers it
 const tkIn=top=>(S.talk||[]).filter(p=>p.top===top&&p.id!==top&&tkLives(p)).sort((a,b)=>a.ts-b.ts);
-const tkTopics=pl=>(S.talk||[]).filter(p=>tkPl(p)===pl&&!p.re&&tkLives(p)).map(p=>{const rs=tkIn(p.id).filter(x=>!x.del);return {p,rs,last:Math.max(p.ts,...rs.map(x=>x.ts))}}).sort((a,b)=>b.last-a.last);
-const tkTop=pl=>{const k=tkWin(pl).st.tk,p=k?.top&&tkGet(k.top);return p&&tkPl(p)===pl&&tkLives(p)?p:null};
+const tkTopics=pl=>(S.talk||[]).filter(p=>tkPl(p)===tkB(pl)&&!p.re&&tkLives(p)).map(p=>{const rs=tkIn(p.id).filter(x=>!x.del);return {p,rs,last:Math.max(p.ts,...rs.map(x=>x.ts))}}).sort((a,b)=>b.last-a.last);
+const tkTop=pl=>{const k=tkWin(pl).st.tk,p=k?.top&&tkGet(k.top);return p&&tkPl(p)===tkB(pl)&&tkLives(p)?p:null};
 const tkWhen=ts=>{const d=ds(new Date(ts));return Date.now()-ts<864e5?ago(ts):d.slice(0,4)===today().slice(0,4)?fmtDate(d):fmtDateY(d)};
 const tkGone=p=>p.del.by===p.who?'This post was deleted.':'This post was removed by a group admin.';
 /* What's new (Phase 6, part 2: James, Dec 22 "2. Go"). S.talkSeen[topic]={t,h}: t is the time of the newest post by someone else
@@ -5328,12 +5337,12 @@ const tkGone=p=>p.del.by===p.who?'This post was deleted.':'This post was removed
    challenge no reading opens a ticked post, so it counts as new like any other, until you've had its topic open. */
 const tkSeen=p=>{const s=S.talkSeen?.[p.top];return !!s&&p.ts<=s.t&&!(s.h||[]).includes(p.id)};
 const tkNew=p=>p.who!=='me'&&!p.del&&!tkSeen(p)&&!(p.titleId&&tkHid(p));
-const tkNewOn=pl=>!TALK()||S.settings.solo?0:(S.talk||[]).filter(p=>tkPl(p)===pl&&tkNew(p)).length;
+const tkNewOn=pl=>!TALK()||S.settings.solo?0:(S.talk||[]).filter(p=>tkPl(p)===tkB(pl)&&tkNew(p)).length;
 const tkNewCh=c=>tkHasCh(c)?tkNewOn('ch:'+c.id):0,tkNewN=n=>`${n} new post${n===1?'':'s'}`;
 /* What a challenge's card counts: its Challenge Talk, or for a group Book List the Book Talk of its books, the same numbers its
    covers show added up (reader trial V1: James, Dec 23 "Build both"). */
-const tkNewCard=c=>tkIsList(c)?[...new Set(c.titleIds||[])].reduce((n,id)=>n+tkNewOn(id),0):tkNewCh(c);
-const tkMine=tid=>(S.talk||[]).some(p=>p.titleId===tid&&p.who==='me'&&!p.del);
+const tkNewCard=c=>tkIsList(c)?[...new Set((c.titleIds||[]).map(tkB))].reduce((n,id)=>n+tkNewOn(id),0):tkNewCh(c);
+const tkMine=tid=>(S.talk||[]).some(p=>tkSame(p.titleId,tid)&&p.who==='me'&&!p.del);
 /* Two tabs or devices: what either one has seen stays seen. */
 function tkKeep(a,b){const out={...a},un=(x,y)=>(x.h||[]).filter(id=>(y.h||[]).includes(id)||!(tkGet(id)?.ts<=y.t));
   for(const k of Object.keys(b)){const x=a[k],y=b[k];out[k]=x?{t:Math.max(x.t,y.t),h:[...new Set([...un(x,y),...un(y,x)])]}:y}return out}
@@ -5351,10 +5360,11 @@ function tkVisit(op){const k=tk(tkPl(op));if(k.vis!==op.id){k.vis=tkLast=op.id;c
    About Books I'm Reading on, for a book you're reading now and a post you can read, one note per book until you've looked.
    A note names the person and the book, never the words. */
 const tkNoteText=n=>{const t=titleById(n.link.id)?.title||'a book',ps=n.talk.map(tkGet).filter(Boolean);return ps.length===1?`${nameOf(ps[0].who)} posted about ${t}.`:`${ps.length||'There are'} new posts about ${t}.`};
-function tkArrive(p){S.talk.push(p);const t=titleById(p.titleId),c=tkChOf(tkPl(p)),to=p.re&&tkGet(p.re);if(!t&&!c||p.who==='me')return null;const id='n'+uid();
+function tkArrive(p){S.talk.push(p);const t=titleById(p.titleId),c=tkChOf(tkPl(p)),to=p.re&&tkGet(p.re);if(!t&&!c||p.who==='me')return null;const id='n'+p.id;   /* the same note on every device */
+ 
   if(to?.who==='me'){S.notifs.unshift({id,text:`${nameOf(p.who)} replied to your post ${c?`in ${c.name}`:`about ${t.title}`}.`,ts:p.ts,link:{type:'talk',...(c?{ch:c.id}:{id:t.id}),top:p.top,post:p.id}});return 'reply'}
-  if(c||!S.settings.talkReading||tkHid(p)||!S.books.some(b=>b.titleId===t.id&&b.status==='reading'))return null;
-  const i=S.notifs.findIndex(n=>!n.read&&n.talk&&n.link.id===t.id),n=i<0?{id,talk:[],link:{type:'talk',id:t.id,top:p.top,post:p.id}}:S.notifs.splice(i,1)[0];
+  if(c||!S.settings.talkReading||tkHid(p)||!S.books.some(b=>tkSame(b.titleId,t.id)&&b.status==='reading'))return null;
+  const i=S.notifs.findIndex(n=>!n.read&&n.talk&&tkSame(n.link.id,t.id)),n=i<0?{id,talk:[],link:{type:'talk',id:t.id,top:p.top,post:p.id}}:S.notifs.splice(i,1)[0];
   n.talk.push(p.id);n.ts=p.ts;if(n.link.top!==p.top)n.link.top=n.link.post=null;n.text=tkNoteText(n);S.notifs.unshift(n);return 'book'}
 /* A deleted post takes its bell note along. */
 function tkUnnote(id){S.notifs=S.notifs.filter(n=>{if(n.link?.type!=='talk')return true;if(!n.talk)return n.link.post!==id;if(!n.talk.includes(id))return true;
@@ -5365,11 +5375,11 @@ function tkUnnote(id){S.notifs=S.notifs.filter(n=>{if(n.link?.type!=='talk')retu
    window says it beside Talk About It. Not after Undo, nor when one save opens posts on several books (an import). */
 let tkPlace=null,tkUnl=null,tkOpened=[];   /* tkOpened: the posts the last save opened */
 function tkPass(){if(!TALK()||S.settings.solo){tkPlace=null;return}const was=tkPlace,now={},got=[],ps=(S.talk||[]).filter(p=>p.titleId&&p.who!=='me');
-  ps.forEach(p=>{if(!(p.titleId in now))now[p.titleId]=tkRead(p.titleId)});tkPlace=now;if(!was)return;
-  ps.forEach(p=>{const w=was[p.titleId];if(w!==undefined&&now[p.titleId]>w&&tkNeed(p)>w&&tkNew(p))got.push(p)});
+  ps.forEach(p=>{const b=tkPl(p);if(!(b in now))now[b]=tkRead(b)});tkPlace=now;if(!was)return;
+  ps.forEach(p=>{const b=tkPl(p),w=was[b];if(w!==undefined&&now[b]>w&&tkNeed(p)>w&&tkNew(p))got.push(p)});
   if(got.length)tkOpened=got.sort((a,b)=>a.ts-b.ts).map(p=>p.id);
-  if(!got.length||got.some(p=>p.titleId!==got[0].titleId))return;
-  const u=tkUnl={tid:got[0].titleId,ids:tkOpened};setTimeout(()=>{if(tkUnl===u)tkUnl=null},0)}
+  if(!got.length||got.some(p=>tkPl(p)!==tkPl(got[0])))return;
+  const u=tkUnl={tid:tkPl(got[0]),ids:tkOpened};setTimeout(()=>{if(tkUnl===u)tkUnl=null},0)}
 const tkUnlText=u=>`${u.ids.length} post${u.ids.length===1?'':'s'} about ${titleById(u.tid)?.title||'this book'} you can now read`;
 /* The line opens Book Talk at the first of them. The note comes along, so the save can still be undone. */
 function tkUnlGo(a){const p=tkGet(a.dataset.id),t=toastEl(),u=undoFn;a.remove();if(!p){toastUp=false;return hideT(t)}tkFrom({id:p.titleId,top:p.top,post:p.id});
@@ -5395,13 +5405,14 @@ function lgNote(b,logged){const n=logForm.elements.note,text=(n?.value||'').trim
 /* Group Activity points to a new topic with the book's title or the challenge's name and a link, never the words, and never for
    a reply. It follows the same choices as any activity: Share My Activity, and Don't Post Activity About This Book. A topic in an
    invitation-only challenge isn't mentioned, as with everything else about one. */
-function tkAdd(pl,text,at,{sp,sf,re,lb}={}){const to=re&&tkGet(re),c=tkChId(pl),p={id:'k'+uid(),...(c?{ch:c}:{titleId:pl}),who:'me',text,ts:Date.now(),at};if(sp)p.sp=true;if(sf)p.sf=true;if(re)p.re=re;else if(lb&&!c)p.ch=lb;p.top=re?to.top:p.id;S.talk.push(p);tkFeed(p);return p}
+function tkAdd(pl,text,at,{sp,sf,re,lb}={}){const to=re&&tkGet(re),c=tkChId(pl),p={id:window.crypto?.randomUUID?.()||'k'+uid(),...(c?{ch:c}:{titleId:to?to.titleId:pl}),who:'me',text,ts:Date.now(),at,...(S.group?.id?{g:S.group.id}:{})};if(sp)p.sp=true;if(sf)p.sf=true;if(re)p.re=re;else if(lb&&!c)p.ch=lb;p.top=re?to.top:p.id;S.talk.push(p);tkFeed(p);return p}
 function tkFeed(p){const me=p.who==='me',t=titleById(p.titleId),c=tkChOf(tkPl(p));if(p.re||!t&&!c||c?.inviteOnly||(me?!S.settings.share||t&&noPost(t.id):S.members[p.who]?.share===false))return;
   S.activity.push({id:uid(),who:p.who,kind:'talk',text:`started a topic ${c?'in':'about'}`,...(c?{book:c.name,ch:c.id}:{book:t.title,titleId:t.id}),talk:p.id,ts:p.ts,r:{}})}
 const actTalkOn=a=>a.kind!=='talk'||TALK()&&!S.settings.solo&&(!a.talk||!!tkGet(a.talk)&&!tkGet(a.talk).del);
 /* From the bell, or a link: the book's Activity tab or the challenge's window, in the topic, at the post. */
-function tkFrom(L){const c=L.ch&&S.challenges.find(x=>x.id===L.ch),pl=L.ch?'ch:'+L.ch:L.id;if(L.ch&&!(c&&canSeeCh(c)))return toast('That challenge isn’t there anymore.');
-  if(c)openCh(c.id);else openTitle(L.id,'activity');if(S.settings.solo)return;const op=L.top&&tkGet(L.top);
+const tkMyT=id=>bookDlg.open&&tkSame(bd.id,id)?bd.id:(S.books.find(b=>b.titleId===id)||S.books.find(b=>tkSame(b.titleId,id)))?.titleId||(titleById(id)?id:tkB(id));
+function tkFrom(L){const op=L.top&&tkGet(L.top),ch=op?op.titleId?'':op.ch:L.ch,c=ch&&S.challenges.find(x=>x.id===ch),tid=ch?'':tkMyT(op?.titleId||L.id),pl=ch?'ch:'+ch:tid;if(ch&&!(c&&canSeeCh(c)))return toast('That challenge isn’t there anymore.');
+  if(c)openCh(c.id);else openTitle(tid,'activity');if(S.settings.solo)return;
   if(op&&tkLives(op)){tk(pl).top=op.id;tkLand(L.post,pl)}else if(L.top)toast('That post isn’t there anymore.');else if(c)tkJump()}
 /* Down the challenge window to its talk, at the newest topic. */
 function tkJump(){const e=chBody.querySelector('.tk-sec');if(!e)return;e.scrollIntoView({block:'start'});(e.querySelector('.tk-row')||e.querySelector('[data-act=tkNew]'))?.focus({preventScroll:true})}
@@ -5410,8 +5421,9 @@ function tkLand(post,pl=tkHere()){const w=tkWin(pl);w.draw();const e=post&&docum
   if(e){e.scrollIntoView({block:'center'});(e.querySelector('[data-act=tkReply],[data-act=tkShow]')||w.el.querySelector('[data-act=tkBack]'))?.focus({preventScroll:true});return}
   if(!ln)return tkDraw('[data-act=tkBack]',true,pl);
   if((ln.nextElementSibling||ln).getBoundingClientRect().bottom>w.dlg.getBoundingClientRect().bottom)ln.scrollIntoView({block:'start'});ln.focus({preventScroll:true})}
-const tkAv=w=>`<span class="avatar" aria-hidden="true" style="background:${avBg(w)}">${avInit(w)}</span>`;
-const bdActs=t=>S.activity.filter(a=>a.kind!=='talk'&&(a.titleId?a.titleId===t.id:a.book===t.title&&S.titles.filter(x=>x.title===t.title).length===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
+/* Someone who has left the group keeps their name and color on what they wrote (person() knows them on the live site). */
+const tkAv=w=>{const f=w!=='me'&&!S.members[w]&&window.RR_PEOPLE?.[w];return `<span class="avatar" aria-hidden="true" style="background:${f&&!f.photo?f.color:avBg(w)}">${f&&!f.photo?esc(f.name[0]):avInit(w)}</span>`};
+const bdActs=t=>S.activity.filter(a=>a.kind!=='talk'&&(a.titleId?tkSame(a.titleId,t.id):a.book===t.title&&new Set(S.titles.filter(x=>x.title===t.title).map(x=>tkB(x.id))).size===1)&&(a.who!=='me'||S.settings.share)).sort((a,b)=>b.ts-a.ts);
 /* Before anyone has posted: who in the group is reading the book or has finished it. Only members who share their activity;
    anyone who keeps it private isn't mentioned (James, Dec 21: "Yes, that works."). */
 function tkReaders(t){const by={};bdActs(t).forEach(a=>{if(a.who==='me'||by[a.who]||!S.members[a.who]||S.members[a.who].share===false)return;
@@ -5441,7 +5453,7 @@ function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp,sf:!!o.s
    open, not ones that wait until you've finished; shown only while you're reading the book. */
 const tkLbNote=id=>S.challenges.find(c=>c.id===id)?.inviteOnly?' Only people invited to the challenge will see its name on the topic.':'';
 const tkLabHtml=(p,link)=>{const c=tkLab(p);return !c?'':link?`<div class="tk-chl"><button type="button" class="link-btn" data-act="openCh" data-id="${c.id}">${ic('target')}${esc(c.name)}</button></div>`:`<span class="tk-chl">${ic('target')}<b>${esc(c.name)}</b></span>`};
-function tkLogLine(t,ps){const r=t&&S.books.find(b=>b.titleId===t.id&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
+function tkLogLine(t,ps){const r=t&&S.books.find(b=>tkSame(b.titleId,t.id)&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
   const n=ps.filter(p=>tkHid(p)&&tkNeed(p)<100).length,len=tkPct({...r,pos:1})!==null;   /* with no length to measure a place by, logging can't open anything until there is one (reader trial X2) */
   return !n?'':len?`<p class="tk-log"><button type="button" class="link-btn" id="tkLogB" data-act="bdLog" data-id="${r.id}">Log where you are</button> to see ${n} more post${n===1?'':'s'}.</p>`
     :`<p class="tk-log"><button type="button" class="link-btn" id="tkLogB" data-act="addLength" data-book="${r.id}">Add this book’s length</button> to see the posts up to your place.</p>`}
@@ -5487,13 +5499,14 @@ document.addEventListener('input',e=>{const f=e.target.closest?.('.tk-f');if(!f)
   const d=tkDraft[f.dataset.tk]=tkBox(f),at=f.dataset.at;f.querySelector('[id^=tkSee]').textContent=tkSees(at==='null'?null:+at,f.dataset.re,d.sp,d.sf,f.dataset.ch);f.querySelector('.tk-lbn').textContent=tkLbNote(d.lb);const er=f.querySelector('.err');if(er.textContent)er.textContent=''});
 function tkSave(){const pl=tkHere(),k=tk(pl),f=tkWin(pl).el.querySelector('.tk-f');if(!f)return;const key=f.dataset.tk,box=tkBox(f),text=box.text.trim(),{sp,sf,lb}=box;
   if(!text){f.querySelector('.err').textContent='Write something first.';f.querySelector('textarea').focus();return}
+  if(k.ed&&!(tkGet(k.ed)&&!tkGet(k.ed).del)||!k.ed&&k.re!=='new'&&!tkGet(k.re)){f.querySelector('.err').textContent=k.ed?'This post was removed, so it can’t be changed.':'The post you’re answering was deleted.';return}
   const snap=snapshot(),was={re:k.re,ed:k.ed,d:{text,sp,sf,lb}},back=u=>()=>{const ok=u();if(ok===false)return false;tkDraft[key]=was.d;if(tkWin(pl).on){const o=tk(pl);o.re=was.re;o.ed=was.ed;tkDraw(TK_BOX,true,pl)}return ok};
   if(k.ed){const p=tkGet(k.ed);if(!p)return;const off=f.querySelector(`.tk-lb[value="${CSS.escape(p.ch||'')}"]`),ch=!p.titleId||p.ch&&!off&&!lb?p.ch||'':lb;   /* a label that isn't offered here stays as it was */
     const same=p.text===text&&!!p.sp===sp&&!!p.sf===sf&&(p.ch||'')===ch,id=p.id;delete tkDraft[key];k.ed=null;
     if(!same){if(p.text!==text)p.ed=Date.now();p.text=text;if(sp)p.sp=true;else delete p.sp;if(sf)p.sf=true;else delete p.sf;if(ch)p.ch=ch;else delete p.ch;if(!save())return}
     tkDraw(`[data-act=tkEdit][data-id="${id}"]`,false,pl);if(!same)toast('Saved your changes.',back(restoreTo(snap)));return}
   const re=k.re==='new'?null:k.re,to=re&&tkGet(re);if(re&&!to)return;
-  const p=tkAdd(pl,text,tkNow(pl),{sp,sf,re,lb});if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true,pl);
+  const p=tkAdd(tkChId(pl)?pl:bd.id,text,tkNow(pl),{sp,sf,re,lb});if(!save())return;delete tkDraft[key];k.re=null;tkDraw(re?`#tk-${p.id} [data-act=tkReply]`:`.tk-row[data-id="${p.id}"]`,true,pl);
   toast(re?'Posted your reply.':`Posted to ${p.titleId?'Book':'Challenge'} Talk.`,back(restoreTo(snap)))}
 /* Your own post, or anyone's for a group admin. The words go; the place stays while something answers it. */
 function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',pl=tkPl(p),k=tk(pl);
@@ -8645,7 +8658,7 @@ let tabMerge={};
 const snapshot=()=>({s:JSON.stringify(S),at:tabMerge});
 /* This tab's data and what another tab has saved since, together. Throws when both changed the same thing. */
 function mergeTab(base,mine,remote){remote=JSON.parse(JSON.stringify(remote));const loc=JSON.parse(JSON.stringify(mine));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];
-  if(loc.talkSeen&&remote.talkSeen)loc.talkSeen=remote.talkSeen=tkKeep(remote.talkSeen,loc.talkSeen);const next=mergeSaved(base,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);return next}
+  if(loc.talkSeen&&remote.talkSeen)loc.talkSeen=remote.talkSeen=tkKeep(remote.talkSeen,loc.talkSeen);window.RR_TALKS?.tabs(base,loc,remote);const next=mergeSaved(base,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);return next}
 /* Download My Data and Restore from File (3c). The file is the member's own reading as JSON: books, readings,
    sessions, notes, goals, personal challenges, trophies, copies, and settings. The live beta leaves out other
    people's data (window.RR_EXPORT) and keeps the member's groups when restoring (window.RR_IMPORT). */
@@ -8690,9 +8703,9 @@ const restoreTo=(snap,check)=>{const after=JSON.stringify(S),till=tabMerge;retur
   let next;
   try{let before=JSON.parse(snap.s);for(let m=snap.at;m!==till;m=m.next)before=mergeTab(m.base,before,m.remote);const baseline=JSON.parse(after);let current=JSON.parse(JSON.stringify(S));const raw=localStorage.getItem(KEY);
     if(raw!==savedRaw){if(!raw)throw new Error('Saved data was removed');current=mergeTab(savedBase,current,JSON.parse(raw));}
-    if(check&&!check(before,baseline,current))throw new Error('Undo has dependent data');next=mergeSaved(baseline,before,current);
+    window.RR_TALKS?.align(before,baseline,current);if(check&&!check(before,baseline,current))throw new Error('Undo has dependent data');next=mergeSaved(baseline,before,current);
   }catch(e){toast('Can’t undo that now: it has been changed since.');return false}
-  S=next;if(!save())return false;tkUnl=null;extraSub='';refreshLib();return true;   /* taking something back isn't reading further */
+  window.RR_TALKS?.undone(S.talk,next.talk);S=next;if(!save())return false;tkUnl=null;extraSub='';refreshLib();return true;   /* taking something back isn't reading further */
 }};
 const showT=t=>{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}else t.hidden=false};
 const hideT=t=>{if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true};
@@ -8745,7 +8758,7 @@ async function pgvOpen(){let d=document.getElementById('pgvDlg');if(!d){d=docume
     <div class="pgv-sec"><h3 class="pgv-h">My Shared Copies <span class="cnt">${(v.copies||[]).length}</span></h3>${cps?`<ul class="pgv-l">${cps}</ul>`:'<p class="small muted" style="margin:0">None. Your group doesn’t see any of your copies.</p>'}</div>
     <div class="pgv-sec"><h3 class="pgv-h">My Activity</h3>${acts?`<ul class="pgv-l">${acts}</ul>`:`<p class="small muted" style="margin:0">${S.settings.share?'Nothing posted yet.':'Hidden: Share My Activity is off.'}</p>`}
       ${rds?`<p class="xs muted" style="margin:0">Also shown as currently reading: ${rds}.</p>`:''}</div>
-    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Book Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">On ${[...new Set(ps.map(p=>p.titleId))].map(titleById).filter(Boolean).map(t=>ti(t.title)).join(', ')}. Your group reads these even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>p.titleId&&p.who==='me'&&!p.del):[])}
+    ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Book Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">On ${[...new Set(ps.map(tkPl))].map(titleById).filter(Boolean).map(t=>ti(t.title)).join(', ')}. Your group reads these even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>p.titleId&&p.who==='me'&&!p.del):[])}
     ${(ps=>ps.length?`<div class="pgv-sec"><h3 class="pgv-h">My Challenge Talk Posts <span class="cnt">${ps.length}</span></h3><p class="small muted" style="margin:0">In ${[...new Set(ps.map(tkPl))].map(tkChOf).map(c=>esc(c.name)+(c.inviteOnly?' (only the people invited)':'')).join(', ')}. Read even when Share My Activity is off.</p></div>`:'')(TALK()?(S.talk||[]).filter(p=>!p.titleId&&p.who==='me'&&!p.del&&tkChOf(tkPl(p))):[])}
     <div class="pgv-never"><b>Never shown to your group:</b> your reading sessions and minutes, your notes, Did Not Finish, private copies, and books you keep in My Books only.</div>
     <p class="xs muted" style="margin:0">${window.RR_PREVIEW_GROUP?'Checked with the same rules the database uses for other members, so this is what they see.':'Test site: built from this device’s data.'}</p>
