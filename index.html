@@ -975,6 +975,11 @@ main section.card .card-h .ico{display:none}
 .tabs>.tab{margin-bottom:0}
 .bd-tabs{border-bottom:0;box-shadow:inset 0 -1px 0 var(--border);overflow-y:hidden}
 .bd-tab{margin-bottom:0}
+/* the row clips what's outside it, so a tab's outline is drawn inside its height and a little past its words (reader trial Z7) */
+:is(#bookBody .bd-tab,.tabs>.tab):focus-visible{outline:none;border-radius:0;position:relative}
+:is(#bookBody .bd-tab,.tabs>.tab):focus-visible::after{content:'';position:absolute;inset:3px -5px;border:2px solid var(--primary);border-radius:6px;pointer-events:none}
+:is(#bookBody .bd-tab,.tabs>.tab):first-child:focus-visible::after{left:0}:is(#bookBody .bd-tab,.tabs>.tab):last-child:focus-visible::after{right:0}
+
 /* Five tabs since About: tighter, and no visible scrollbar where they still scroll on narrow screens. */
 .bd-tabs{gap:0;scrollbar-width:none}
 .bd-tabs::-webkit-scrollbar{display:none}
@@ -1451,8 +1456,8 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
 .tk-ticks{display:flex;flex-wrap:wrap;gap:6px 20px}
 .tk-more{margin:6px 0 0 -6px}
 .tk-sec{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);scroll-margin:8px}
-.tk-row>.tk-chl{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}.tk-chl svg.i{width:12px;height:12px;flex:none}.tk-row>.tk-chl b{font-weight:600;min-width:0;overflow-wrap:anywhere}
-.tk-p .tk-chl .link-btn{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 0;text-align:left}
+.tk-row>.tk-chl{display:flex;align-items:flex-start;gap:4px;font-size:12px;color:var(--text-2)}.tk-chl svg.i{width:12px;height:12px;flex:none;margin-top:calc((1lh - 12px)/2)}.tk-row>.tk-chl b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.tk-p .tk-chl .link-btn{display:inline-flex;align-items:flex-start;gap:4px;font-size:12px;padding:2px 0;text-align:left}
 .link-btn.tk-jump{display:block;padding:0;margin:0 0 10px;text-align:left}
 .tk-labs{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.tk-labs .chk span{min-width:0;overflow-wrap:anywhere}
 .cw-tag.cw-new{top:4px;bottom:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);white-space:nowrap}
@@ -1940,8 +1945,9 @@ if(!S.wantSeeded){S.wantSeeded=true;if(!S.books.some(b=>b.status==='want'))S.boo
 prepState();
 /* The window on top is the one opened last, whatever its place in the page (Dec 16): Year in Review opens a book or a
    challenge over itself, and a note or warning put in the last window in page order would sit behind them, out of reach. */
-{let z=0;const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...a){this.dataset.z=++z;const r=sm.apply(this,a);
+{let z=0;const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...a){wOpener(this);this.dataset.z=++z;const r=sm.apply(this,a);
   if(this.querySelector('.tab-wrap'))tabEdges(this);   /* a tab row drawn before its window opened had no width to measure, so nothing said more tabs were off to the side */
+  if(this.id==='bookDlg')tabShow(this);
   return r}}
 const topDlg=()=>[...document.querySelectorAll('dialog[open]')].sort((a,b)=>(+a.dataset.z||0)-(+b.dataset.z||0)).pop()||null;
 /* Windows stack (James, Dec 17: "We need a rule"; Settled Decisions): a window opened from another sits on top of it, and
@@ -1977,13 +1983,27 @@ function wPop(d){const i=wStack.findLastIndex(f=>f.d===d);if(i<0)return;const [f
   if(g!==wGen||!d.open)return;   /* its subject is gone: the window closed, or went back further */
   wScrollSet(d,f.sc);const up=f.above.map(id=>document.getElementById(id)).filter(x=>x?.open&&x!==d);
   if(up.length){const sc=up.map(wScrollGet);[...up].reverse().forEach(wQuietClose);up.forEach((x,j)=>{x.showModal();wScrollSet(x,sc[j])})}
-  const fd=f.fo&&document.getElementById(f.fo.id);if(fd?.open&&f.fo.sel)fd.querySelector(f.fo.sel)?.focus({preventScroll:true})}
+  const fd=f.fo&&document.getElementById(f.fo.id);if(fd?.open&&f.fo.sel)wFocus(fd,f.fo.sel);
+  const t=topDlg();if(up.length&&t!==d)wFresh(t);if(toastUp)toastMove()}   /* the window that was over it is on top again: it catches up too (reader trial X3, Dec 23) */
+/* Back on the button you left. Log where you are is gone once its last post opens: then the first post that did (trial Z4). */
+function wFocus(root,sel,i=0){const e=root.querySelectorAll(sel)[i]||root.querySelector(sel);if(e)return e.focus({preventScroll:true});
+  if(sel!=='#tkLogB')return;const p=tkOpened.map(id=>root.querySelector(`#tk-${id}`)).find(Boolean),b=p?.querySelector('[data-act=tkReply]')||root.querySelector('[data-act=tkBack],[data-act=tkNew]');p?.scrollIntoView({block:'nearest'});b?.focus({preventScroll:true})}
+/* Closing a window puts focus back on what opened it, even when what's beneath has redrawn (reader trial E6, Dec 15, for a book;
+   Z3, Dec 23, for the rest). The battle windows stay as they were until the current battle is finished. */
+const wFrom=new WeakMap(),wBattle=d=>d.id==='chDlg'&&!['ch','form','cb'].includes(chMode);
+function wOpener(d){if(d.open||wFrom.has(d))return;let a=document.activeElement;const menu=a?.closest('.menu');if(menu)a=document.getElementById(MENUS[menu.id])||a;   /* a menu closes behind you: its button */
+  const s=a?.dataset||{};if(!a||a===document.body||d.contains(a)||wBattle(d))return;
+  const sel=a.id?'#'+CSS.escape(a.id):s.act?`[data-act="${s.act}"]`+['id','v','i','d','k','book'].map(k=>s[k]!=null?`[data-${k}="${CSS.escape(s[k])}"]`:'').join(''):null,on=a.closest('dialog');
+  wFrom.set(d,{el:a,on,sel,i:sel?Math.max(0,[...(on||document).querySelectorAll(sel)].indexOf(a)):0})}
+document.addEventListener('close',e=>{const d=e.target,o=wFrom.get(d);if(!o||d.open||+d.dataset.quiet>0)return;wFrom.delete(d);
+  setTimeout(()=>{const t=topDlg(),a=document.activeElement;if(d.open||t!==o.on||t&&wBattle(t)||a&&a!==document.body&&a!==t)return;
+    if(o.el.isConnected)o.el.focus({preventScroll:true});else if(o.sel)wFocus(t||document,o.sel,o.i)},0)},true);
 function wReset(...ds){wStack=ds.length?wStack.filter(f=>!ds.includes(f.d)):[]}
 /* Back on top, a window redraws with what's current, keeping its place, what's typed and chosen, and the button you came
    back to (round 4 K2 and round 5 M4 and O2 did this for Year in Books and the challenge window; now every window that shows
    something another window can change). */
 function wFresh(t){const w=W[t.id];if(!w?.fresh||wBusy)return;const a=document.activeElement,sel=t.contains(a)?wSel(a):null,sc=wScrollGet(t);
-  w.fresh();if(!t.open)return;wScrollSet(t,sc);if(sel&&!t.contains(document.activeElement))t.querySelector(sel)?.focus({preventScroll:true})}
+  w.fresh();if(!t.open)return;wScrollSet(t,sc);if(sel&&!t.contains(document.activeElement))wFocus(t,sel)}
 document.addEventListener('close',e=>{const d=e.target;if(!(d instanceof HTMLDialogElement))return;const z=wZ(d);
   setTimeout(()=>{const t=topDlg();if(t&&t!==d&&wZ(t)<z)wFresh(t)},0)},true);
 /* What each window keeps when held, puts back, draws, and redraws when it's back on top. */
@@ -2010,9 +2030,9 @@ function showSaveFailure(){
   box.innerHTML='<div><b>Changes haven’t been saved.</b> This browser could not save your data. Your changes are only in this open page. Keep it open and try again before refreshing or closing.</div><button type="button" class="btn btn-ghost sm" data-act="retrySave">Try Saving Again</button>';host.prepend(box);
 }
 function save(){try{actPrune()}catch(e){}try{discTag()}catch(e){}try{sdC=null;profC=null}catch(e){}try{
-  const raw=localStorage.getItem(KEY);let next=S;
-  if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw),loc=JSON.parse(JSON.stringify(S));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];if(loc.talkSeen&&remote.talkSeen)loc.talkSeen=remote.talkSeen=tkKeep(remote.talkSeen,loc.talkSeen);next=mergeSaved(savedBase,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);assertLoanMerge(remote,next);assertTimerMerge(remote,next);}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
-  S=next;try{tkPass()}catch(e){}if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
+  const raw=localStorage.getItem(KEY);let next=S,got=null;
+  if(raw!==savedRaw){try{if(!raw)throw new Error('Saved data was removed');const remote=JSON.parse(raw);next=mergeTab(savedBase,S,remote);assertLoanMerge(remote,next);assertTimerMerge(remote,next);got={base:savedBase,remote};}catch(e){saveConflict=true;conflictDownloaded=false;conflictAsk=false;throw e;}}
+  S=next;try{tkPass()}catch(e){}if(!evQuiet)evLater();const encoded=JSON.stringify(S);localStorage.setItem(KEY,encoded);savedRaw=encoded;savedBase=JSON.parse(encoded);if(got)tabMerge=Object.assign(tabMerge,got,{next:{}}).next;saveFailed=false;saveConflict=false;conflictDownloaded=false;conflictAsk=false;document.querySelectorAll('.save-warning').forEach(e=>e.remove());return true;
 }catch(e){saveFailed=true;const t=document.getElementById('toast');if(t){if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true}queueMicrotask(showSaveFailure);return false}}
 document.addEventListener('close',e=>{if(e.target.matches?.('dialog')&&saveFailed)queueMicrotask(showSaveFailure)},true);
 window.addEventListener('beforeunload',e=>{if(saveFailed){e.preventDefault();e.returnValue=''}});
@@ -4873,6 +4893,9 @@ function tabEdges(root=document){
   fresh.forEach(row=>{const sel=row.querySelector('[aria-selected=true]');if(sel&&(sel.offsetLeft+sel.offsetWidth>row.scrollLeft+row.clientWidth||sel.offsetLeft<row.scrollLeft))row.scrollLeft=sel.offsetLeft-24});
   rows.forEach(row=>edgeState(row.parentElement,row));
 }
+/* The chosen tab in view: opening on Activity at a narrow width left it behind the arrow (reader trial Y3, Dec 23). */
+function tabShow(root){const sel=root.querySelector('.bd-tabs [aria-selected=true]'),row=sel?.closest('.bd-tabs');if(!row)return;const s=sel.getBoundingClientRect(),r=row.getBoundingClientRect();if(!r.width)return;
+  if(s.right>r.right-28||s.left<r.left){row.scrollLeft+=s.right>r.right-28?s.right-r.right+44:s.left-r.left-44;edgeState(row.parentElement,row)}}
 function edgeState(w,row){
   const max=row.scrollWidth-row.clientWidth;
   w.classList.toggle('more-r',max>0.5&&row.scrollLeft<max-0.5);
@@ -5275,12 +5298,13 @@ const tk=(pl=tkHere())=>{const w=tkWin(pl).st;return w.tk||(w.tk={top:null,re:nu
    hidden from people who weren't invited (James, Dec 23: "Yes"); the topic itself is open to the whole group. */
 const tkLab=p=>{const c=p.titleId&&!p.re&&p.ch&&S.challenges.find(x=>x.id===p.ch);return c&&c.mode!=='personal'&&canSeeCh(c)?c:null};
 /* The labels offered for a new topic: the group lists you're in that have this book and haven't ended, the one whose window
-   you came from, and the one it already has. */
+   you came from, and the one it already has, even once its book is off that list, so it can be taken off. */
 const tkUnder=()=>tkCvOn()&&topDlg()!==chDlg?cv.id:'';
-const tkLabs=(tid,cur)=>S.challenges.filter(c=>tkIsList(c)&&(c.titleIds||[]).includes(tid)&&canSeeCh(c)&&(c.id===cur||isMine(c)&&(c.id===tkUnder()||!(c.end&&c.end<today()))));
-/* How far one reading has got, as a percentage: null when there's a place but no length to measure it by. */
-function tkPct(b){if(b.status==='finished')return 100;if(hasLen(b))return Math.min(99,pct(b));if(!(b.pos>0))return 0;
-  const n=b.format==='audio'?0:+(titleById(b.titleId)?.pages||0);return n>0?Math.min(99,Math.round(b.pos/n*100)):null}
+const tkLabs=(tid,cur)=>S.challenges.filter(c=>tkIsList(c)&&canSeeCh(c)&&(c.id===cur||(c.titleIds||[]).includes(tid)&&isMine(c)&&(c.id===tkUnder()||!(c.end&&c.end<today()))));
+/* How far one reading has got, as a percentage: null when there's a place but no length to measure it by.
+   Exact, not the whole percent shown elsewhere: in a long book one percent is a dozen pages (reader trial X1, Dec 23). */
+function tkPct(b){if(b.status==='finished')return 100;const at=n=>Math.min(99.9999,Math.round(b.pos/n*1e6)/1e4);if(hasLen(b))return at(b.total);if(!(b.pos>0))return 0;
+  const n=b.format==='audio'?0:+(titleById(b.titleId)?.pages||0);return n>0?at(n):null}
 /* What a reader has read of the book, on any read-through; and where a writer is now (a reread counts from its own place). */
 const tkRead=tid=>Math.max(0,...S.books.filter(b=>b.titleId===tid).map(b=>tkPct(b)||0));
 function tkNow(tid){const rs=S.books.filter(b=>b.titleId===tid),r=rs.find(b=>b.status==='reading'||b.status==='paused');
@@ -5339,16 +5363,17 @@ function tkUnnote(id){S.notifs=S.notifs.filter(n=>{if(n.link?.type!=='talk')retu
    each book with talk to the save before it, so any way of moving your place counts (Log Reading, Edit Reading, Edit Session,
    finishing). When posts open up, the note confirming that save adds "2 posts about Wool you can now read"; the You Finished
    window says it beside Talk About It. Not after Undo, nor when one save opens posts on several books (an import). */
-let tkPlace=null,tkUnl=null;
+let tkPlace=null,tkUnl=null,tkOpened=[];   /* tkOpened: the posts the last save opened */
 function tkPass(){if(!TALK()||S.settings.solo){tkPlace=null;return}const was=tkPlace,now={},got=[],ps=(S.talk||[]).filter(p=>p.titleId&&p.who!=='me');
   ps.forEach(p=>{if(!(p.titleId in now))now[p.titleId]=tkRead(p.titleId)});tkPlace=now;if(!was)return;
   ps.forEach(p=>{const w=was[p.titleId];if(w!==undefined&&now[p.titleId]>w&&tkNeed(p)>w&&tkNew(p))got.push(p)});
+  if(got.length)tkOpened=got.sort((a,b)=>a.ts-b.ts).map(p=>p.id);
   if(!got.length||got.some(p=>p.titleId!==got[0].titleId))return;
-  const u=tkUnl={tid:got[0].titleId,ids:got.sort((a,b)=>a.ts-b.ts).map(p=>p.id)};setTimeout(()=>{if(tkUnl===u)tkUnl=null},0)}
+  const u=tkUnl={tid:got[0].titleId,ids:tkOpened};setTimeout(()=>{if(tkUnl===u)tkUnl=null},0)}
 const tkUnlText=u=>`${u.ids.length} post${u.ids.length===1?'':'s'} about ${titleById(u.tid)?.title||'this book'} you can now read`;
 /* The line opens Book Talk at the first of them. The note comes along, so the save can still be undone. */
-function tkUnlGo(a){const p=tkGet(a.dataset.id),t=toastEl(),u=undoFn;a.remove();if(!p)return hideT(t);tkFrom({id:p.titleId,top:p.top,post:p.id});
-  if(!u)return hideT(t);if(undoFn!==u)return;const h=topDlg()||document.body;hideT(t);h.appendChild(t);showT(t);toastClear(t,h)}
+function tkUnlGo(a){const p=tkGet(a.dataset.id),t=toastEl(),u=undoFn;a.remove();if(!p){toastUp=false;return hideT(t)}tkFrom({id:p.titleId,top:p.top,post:p.id});
+  if(!u){toastUp=false;return hideT(t)}if(undoFn===u)toastMove()}
 /* Log Reading's Also Post to Book Talk: off unless ticked, so a note stays yours alone. Ticked, the note is a new topic as well,
    with the same spoiler ticks as the box in Book Talk, and your place after this save. The post and the note are then separate:
    changing one leaves the other. */
@@ -5417,7 +5442,9 @@ function tkForm(key,o){const d=tkDraft[key]||{text:o.text||'',sp:!!o.sp,sf:!!o.s
 const tkLbNote=id=>S.challenges.find(c=>c.id===id)?.inviteOnly?' Only people invited to the challenge will see its name on the topic.':'';
 const tkLabHtml=(p,link)=>{const c=tkLab(p);return !c?'':link?`<div class="tk-chl"><button type="button" class="link-btn" data-act="openCh" data-id="${c.id}">${ic('target')}${esc(c.name)}</button></div>`:`<span class="tk-chl">${ic('target')}<b>${esc(c.name)}</b></span>`};
 function tkLogLine(t,ps){const r=t&&S.books.find(b=>b.titleId===t.id&&(b.status==='reading'||b.status==='paused'));if(!r)return '';
-  const n=ps.filter(p=>tkHid(p)&&tkNeed(p)<100).length;return n?`<p class="tk-log"><button type="button" class="link-btn" data-act="bdLog" data-id="${r.id}">Log where you are</button> to see ${n} more post${n===1?'':'s'}.</p>`:''}
+  const n=ps.filter(p=>tkHid(p)&&tkNeed(p)<100).length,len=tkPct({...r,pos:1})!==null;   /* with no length to measure a place by, logging can't open anything until there is one (reader trial X2) */
+  return !n?'':len?`<p class="tk-log"><button type="button" class="link-btn" id="tkLogB" data-act="bdLog" data-id="${r.id}">Log where you are</button> to see ${n} more post${n===1?'':'s'}.</p>`
+    :`<p class="tk-log"><button type="button" class="link-btn" id="tkLogB" data-act="addLength" data-book="${r.id}">Add this book’s length</button> to see the posts up to your place.</p>`}
 function tkListView(pl){const t=titleById(pl),c=tkChOf(pl),k=tk(pl),tops=tkTopics(pl),flat=x=>esc(x.text.replace(/\s+/g,' ')),who=tops.length||!t?'':tkReaders(t),labs=t&&k.re==='new'?tkLabs(pl):[];
   const row=({p,rs,last})=>{const l=rs[rs.length-1],n=rs.length,nw=[p,...rs].filter(tkNew).length;
     return `<li><button type="button" class="tk-row" data-act="tkOpen" data-id="${p.id}">${tkAv(p.who)}<span class="tk-by"><b>${esc(nameOf(p.who))}</b> <span class="xs muted">${tkWhen(p.ts)}</span></span>${tkLabHtml(p)}<span class="tk-op${p.del||tkHid(p)?' tk-gone':''}">${p.del?tkGone(p):tkHid(p)?tkHidT(p):flat(p)}</span>
@@ -5446,7 +5473,7 @@ function tkTopicView(op){const pl=tkPl(op),t=titleById(pl),rs=tkIn(op.id),n=rs.f
   const seen=shut?rs.filter(p=>!tkHid(p)):rs,with0=shut?rs.filter(p=>tkHid(p)).length:0;
   /* where you left off: a line above the first new post. If a post you'd seen comes after it (you've since read far enough
      for an earlier one), each new post says New as well. */
-  const k=tk(pl),nw=[op,...seen].filter(p=>k.nw?.includes(p.id)&&!p.del),rest=[op,...seen],mix=nw.length&&rest.slice(rest.indexOf(nw[0])).some(p=>!nw.includes(p)&&p.who!=='me'&&!p.del&&!tkHid(p));
+  const k=tk(pl),nw=[op,...seen].filter(p=>k.nw?.includes(p.id)&&!p.del&&!(p.titleId&&tkHid(p))),rest=[op,...seen],mix=nw.length&&rest.slice(rest.indexOf(nw[0])).some(p=>!nw.includes(p)&&p.who!=='me'&&!p.del&&!tkHid(p));
   const one=p=>(p===nw[0]?`<li class="tk-nl" id="tkNl" tabindex="-1"><span>${nw.length} new since your last visit</span></li>`:'')+tkPostHtml(p,op,mix&&nw.includes(p));
   return `<button type="button" class="link-btn sm tk-back" data-act="tkBack">${ic('chevL')}Back to ${t?'Book':'Challenge'} Talk</button>
     <ul class="tk-posts">${one(op)}${with0?`<li class="tk-p"><span></span><div class="small muted">${with0} repl${with0===1?'y is':'ies are'} hidden with it.</div></li>`:''}${n&&!with0?`<li class="tk-n small muted">${n} Repl${n===1?'y':'ies'}</li>`:''}${seen.map(one).join('')}</ul>${tkLogLine(t,[op,...rs])}`}
@@ -5472,7 +5499,7 @@ function tkSave(){const pl=tkHere(),k=tk(pl),f=tkWin(pl).el.querySelector('.tk-f
 function tkDelete(id){const p=tkGet(id);if(!p||p.del||p.who!=='me'&&!isGroupAdmin())return;const snap=snapshot(),nm=nameOf(p.who),me=p.who==='me',pl=tkPl(p),k=tk(pl);
   p.del={by:'me',ts:Date.now()};p.text='';tkUnnote(id);{const gone=S.activity.filter(a=>a.talk===id);if(gone.length){S.activity=S.activity.filter(a=>!gone.includes(a));S.actGone=(S.actGone||[]).concat(gone.map(a=>({id:a.id,ts:Date.now()})))}}delete p.ed;if(k.re===id)k.re=null;k.rm=null;if(!save())return;
   const top=tkGet(p.top);if(!tkLives(top))k.top=null;tkDraw(k.top?'[data-act=tkBack]':'[data-act=tkNew]',false,pl);
-  const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&tkWin(pl).on){tk(pl).top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true,pl)}return ok})}
+  const u=restoreTo(snap);toast(me?'Deleted your post.':`Removed ${nm}’s post.`,()=>{const ok=u();if(ok!==false&&tkWin(pl).on){tk(pl).top=p.top;tkDraw(`#tk-${id} [data-act=tkReply]`,true,pl)}return ok});toastKey()}
 function tkCancel(){const pl=tkHere(),k=tk(pl),key=tkKey(pl),d=tkDraft[key],was={re:k.re,ed:k.ed},p=k.ed&&tkGet(k.ed),changed=d&&d.text.trim()&&!(p&&d.text===p.text&&d.sp===!!p.sp&&d.sf===!!p.sf&&(!p.titleId||d.lb===(p.ch||'')));delete tkDraft[key];k.re=k.ed=null;
   tkDraw(was.ed?`[data-act=tkEdit][data-id="${was.ed}"]`:was.re==='new'?'[data-act=tkNew]':`[data-act=tkReply][data-id="${was.re}"]`,false,pl);
   if(changed)toast(was.ed?'Kept the post as it was.':'Discarded what you wrote.',()=>{tkDraft[key]=d;if(tkWin(pl).on){Object.assign(tk(pl),was);tkDraw(TK_BOX,true,pl)}return true})}
@@ -5555,12 +5582,13 @@ function removeReadings(ids,titleId){
     // remember the cards on either side, so the ghost can return to its spot if the Library redraws (closing Book
     // Details and Edit Book does that a moment later)
     const near=el=>el?.querySelector('.lc-open')?.dataset.id||null,ghost=card.cloneNode(true);
-    rmGhost={node:ghost,prev:near(card.previousElementSibling),next:near(card.nextElementSibling)};card.replaceWith(ghost);
+    rmGhost={node:ghost,title:t.title,prev:near(card.previousElementSibling),next:near(card.nextElementSibling)};card.replaceWith(ghost);
     ghostCard(ghost,t.id,'',false,{label:'Removed',act:'rmUndo',done:()=>{rmGhost=null;rmUndo=null;render()}})}
   else{render();toast(`Removed ${t?t.title:'the book'} from My Books.`,restoreTo(snap))}return ''}
 let rmUndo=null,rmGhost=null;
 new MutationObserver(()=>{const g=rmGhost;if(!g||g.node.isConnected||view!=='library')return;const at=id=>id&&document.querySelector(`#libResults .lc-open[data-id="${CSS.escape(id)}"]`)?.closest('.lcard,.dc-card');
-  const p=at(g.prev),n=at(g.next);if(p)p.after(g.node);else if(n)n.before(g.node);else document.querySelector('#libResults .lib-grid')?.prepend(g.node)}).observe(document.body,{childList:true,subtree:true});
+  const p=at(g.prev),n=at(g.next);if(p)p.after(g.node);else if(n)n.before(g.node);else{const res=document.getElementById('libResults'),gr=res?.querySelector('.lib-grid');if(gr)gr.prepend(g.node);
+    else if(res){clearTimeout(ghostT);const u=rmUndo;rmGhost=rmUndo=null;toast(`Removed ${g.title} from My Books.`,u)}}}).observe(document.body,{childList:true,subtree:true});
 /* Rating on a My Books card: the star bar opens over the card (pointing at the rating on a computer, tapping it on a
    phone), with the same half-star stars as Book Details. Tapping the current rating again clears it. */
 function crOpen(btn){const card=btn.closest('.lcard');if(!card||card.querySelector('.cr-bar'))return;crClose();const r=book(btn.dataset.id);if(!r)return;
@@ -7018,6 +7046,7 @@ function renderCh(){
   if(!reordering&&c.type==='list'&&c.tpl==='series'&&c.tplArg&&c.creator==='me'&&st.k!=='ended')sec+=serChLine(c);
 
   if(!reordering&&c.mode!=='comp'&&(c.mode==='personal'||joined))sec+=planSec(c)+contribSection(c);
+  else if(!reordering&&c.mode==='coop'&&c.type==='list')sec+=chWall(c);   /* the books show before you join, and after you leave (James, Dec 23: "Show the books") */
   /* Challenge Talk: an open topic has the window to itself, under the challenge's name; the list of topics comes last. */
   const tkIn1=tkHasCh(c)&&tkTop('ch:'+c.id);if(tkIn1)tkVisit(tkIn1);else if(cv.tk)cv.tk.vis=null;
   const head=`<div class="dlg-h"><span class="chc-ic">${ic(CT[c.type].ic)}</span><div style="flex:1;min-width:0"><h2 id="chTitle">${esc(c.name)}</h2><div class="xs muted">${MODE_L[c.mode]} · ${CT[c.type].l}${fam?` · Started by ${esc(nameOf(c.creator))}`:''}</div><div class="xs muted">${dateRange(c)} · ${st.txt}</div></div><button type="button" class="icon-btn x" data-act="closeCh" aria-label="Close">${ic('x')}</button></div>`;
@@ -7084,7 +7113,7 @@ function chWall(c){if(c.type==='days'||c.type==='goaldays')return chCal(c);if(c.
       const t=titleById(id)||{title:'Book'};const rb=!done.has(id)&&S.books.find(b=>b.titleId===id&&(b.status==='reading'||b.status==='paused')),qn=!done.has(id)&&!rb?queuedNo(id):0,tag=done.has(id)?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${rb.status==='paused'?`Paused${hasLen(rb)?' '+pct(rb)+'%':''}`:hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'',nw=!draft&&tkIsList(c)?tkNewOn(id):0;   /* the book's own talk, the same count as its Activity tab */
       const cover=libCover(t,74)+tag+(nw?`<span class="cw-tag cw-new">${nw} new</span>`:'');
       if(draft)return `<button type="button" class="cw-reorder-tile" data-act="chOrderSelect" data-id="${esc(id)}" aria-pressed="${id===draft.selected}" aria-label="${esc(`${t.title}, position ${index+1} of ${ids.length}`)}">${cover}<span class="cw-grip" aria-hidden="true"><span>⠿</span></span></button>`;
-      return `<button type="button" class="cw-b ${done.has(id)||rb?'':'cw-faded'}${qn?' cw-queued':''}${nw?' cw-talk':''}" data-act="openTitle" data-id="${esc(id)}"${nw?' data-tab="activity"':''} aria-label="${esc(t.title)}${done.has(id)?', finished':rb?(rb.status==='paused'?', paused':', reading'):qn?`, number ${qn} in your Reading Queue`:''}${nw?`, ${tkNewN(nw)} in Book Talk`:''}">${cover}</button>`}).join('')}</div>`}
+      return `<button type="button" class="cw-b ${done.has(id)||rb||!isMine(c)?'':'cw-faded'}${qn?' cw-queued':''}${nw?' cw-talk':''}" data-act="openTitle" data-id="${esc(id)}"${nw?' data-tab="activity"':''} aria-label="${esc(t.title)}${done.has(id)?', finished':rb?(rb.status==='paused'?', paused':', reading'):qn?`, number ${qn} in your Reading Queue`:''}${nw?`, ${tkNewN(nw)} in Book Talk`:''}">${cover}</button>`}).join('')}</div>`}
   if(chEvery(c)&&c.mode==='personal'){const [a,b]=pubRange(c.ruleVal),m=everyYears(c,contrib(c).live),sel=cv.yr&&m.has(cv.yr)?cv.yr:null,ys=[];for(let y=a;y<=b&&ys.length<400;y++)ys.push(y);
     const pick=sel?`<div class="yt-pick" role="status"><b class="small">${sel}</b>${[...m.get(sel)].sort((x,y)=>x.date.localeCompare(y.date)).map(i=>`<button type="button" class="link-btn sm" data-act="openTitle" data-id="${i.titleId}" style="padding:0 2px">${esc(i.label)}</button>`).join('<span class="muted" aria-hidden="true"> · </span>')}</div>`:'';
     return `<h3 class="sec-h" style="margin-top:14px">Years <span class="muted small">${m.size} of ${ys.length}</span></h3><div class="yt-g">${ys.map(y=>m.has(y)?`<button type="button" class="yt yt-on" data-act="chYr" data-y="${y}" aria-pressed="${sel===y}" aria-label="${y}: ${m.get(y).length} book${m.get(y).length===1?'':'s'}">${y}</button>`:`<span class="yt" aria-label="${y}: no book yet">${y}</span>`).join('')}</div>${pick}${m.size&&!sel?'<p class="xs muted" style="margin:6px 0 0">Tap a filled year to see its books.</p>':''}`}
@@ -8061,7 +8090,7 @@ function renderHeader(){
   document.getElementById('meAvatar').textContent=avInit('me');
   document.getElementById('meAvatar').style.background=avBg('me');
   document.getElementById('meName').textContent=S.me.name;
-  const bc=document.getElementById('bellCount');const unread=S.notifs.filter(n=>!n.read).length;bc.textContent=unread;bc.hidden=!unread;
+  const bc=document.getElementById('bellCount');const unread=S.notifs.filter(n=>!n.read).length;bellSay(unread);
   document.getElementById('bellMenu').innerHTML=`<h3>Notifications</h3>${S.notifs.length?S.notifs.map(n=>`<div class="notif ${n.read&&!bellNew.has(n.id)?'read':''}"><button class="notif-go" ${n.link?`data-act="notifGo" data-id="${n.id}"`:'disabled'}><p>${esc(n.text)}</p>${(()=>{const r=n.req&&(S.loanReqs||[]).find(x=>x.id===n.req);const t=n.reply?r?.reply:r?.note;return t?`<p class="req-msg">“${esc(t)}”</p>`:''})()}<span class="xs muted">${ago(n.ts)}${n.link?' · Open':''}</span></button><button class="icon-btn x" data-act="dismiss" data-id="${n.id}" aria-label="Dismiss">${ic('x')}</button>${(()=>{const r=n.req&&(S.loanReqs||[]).find(x=>x.id===n.req);if(!r||r.status!=='pending')return '';const c=S.copies.find(x=>x.id===r.copyId),free=c&&copyFree(c);
       return `<div class="notif-req">${replyBtns(r,free,`<span class="xs muted" style="align-self:center">Waiting in line until your copy is back.</span>`)}</div>`})()}</div>`).join(''):'<p class="muted small" style="padding:4px 10px 10px;margin:0">You’re all caught up.</p>'}`;
   const th=S.settings.theme;
@@ -8355,7 +8384,7 @@ function calcLog(){
       else if(g.estimate&&span>0){const p=pace(b.id);if(p)parts.push(`About <b>${Math.round(span/p)} min</b> (estimated)`)}
     }
     if(hasLen(b)&&end>=b.total)parts.push(isPct(b)?`<b>That’s 100%.</b> Choose Finished if you’re done.`:`<b>That’s the end of the book!</b>`);
-  }else parts.push(isPct(b)?'Progress <b>—</b>':'Pages read <b>—</b>');
+  }else parts.push(audio||isPct(b)?'Progress <b>—</b>':'Pages read <b>—</b>');
   const mh=document.getElementById('minHint');if(mh)mh.textContent=minutes==null?'':isNaN(minutes)?'Try 90, 1:30, or 2h 30m':`= ${fmtMin(minutes)}`;
   const cu=logForm.cu?.checked;
   const dt=logForm.querySelector('[name=date]')?.value||today();const ts=cu?{mins:0,pages:0}:goalState(dt);
@@ -8609,7 +8638,14 @@ setInterval(()=>{if(S.timer&&!S.timer.stop){const v=fmtClock(tElapsed());documen
 /* ---------- events ---------- */
 let toastT,ghostT;const GHOST_MS=6000,GHOST_AFTER=2000;
 let undoFn=null;
-const snapshot=()=>JSON.stringify(S);
+/* What Undo goes back to. A save can bring in what another tab saved after the snapshot was taken; tabMerge lists each time that
+   happened, so Undo carries those changes over and takes back only its own action (reader trial AA1, Dec 23: it erased reading
+   logged in another tab). */
+let tabMerge={};
+const snapshot=()=>({s:JSON.stringify(S),at:tabMerge});
+/* This tab's data and what another tab has saved since, together. Throws when both changed the same thing. */
+function mergeTab(base,mine,remote){remote=JSON.parse(JSON.stringify(remote));const loc=JSON.parse(JSON.stringify(mine));for(const k of Object.keys(loc))if(SOFT_KEYS.test(k))remote[k]=loc[k];
+  if(loc.talkSeen&&remote.talkSeen)loc.talkSeen=remote.talkSeen=tkKeep(remote.talkSeen,loc.talkSeen);const next=mergeSaved(base,loc,remote);if(loc.seen&&remote.seen)next.seen=evKeep(remote.seen,loc.seen);return next}
 /* Download My Data and Restore from File (3c). The file is the member's own reading as JSON: books, readings,
    sessions, notes, goals, personal challenges, trophies, copies, and settings. The live beta leaves out other
    people's data (window.RR_EXPORT) and keeps the member's groups when restoring (window.RR_IMPORT). */
@@ -8650,13 +8686,13 @@ function dataApply(){const d=dataPick;if(!d)return;const dl=document.getElementB
   toast(`Restored from your file: ${n.books} book${n.books===1?'':'s'}, ${n.sessions} session${n.sessions===1?'':'s'}.`,restoreTo(snap),'Undo puts back what you had before.')}
 // Undo also redraws any open window (book, challenge, or battle details), since the message's Undo can be used there.
 /* Reconcile newer tab data before checking dependencies or applying the inverse. */
-const restoreTo=(snap,check)=>{const after=JSON.stringify(S);return ()=>{
+const restoreTo=(snap,check)=>{const after=JSON.stringify(S),till=tabMerge;return ()=>{
   let next;
-  try{const before=JSON.parse(snap),baseline=JSON.parse(after);let current=JSON.parse(JSON.stringify(S));const raw=localStorage.getItem(KEY);
-    if(raw!==savedRaw){if(!raw)throw new Error('Saved data was removed');current=mergeSaved(savedBase,current,JSON.parse(raw));}
+  try{let before=JSON.parse(snap.s);for(let m=snap.at;m!==till;m=m.next)before=mergeTab(m.base,before,m.remote);const baseline=JSON.parse(after);let current=JSON.parse(JSON.stringify(S));const raw=localStorage.getItem(KEY);
+    if(raw!==savedRaw){if(!raw)throw new Error('Saved data was removed');current=mergeTab(savedBase,current,JSON.parse(raw));}
     if(check&&!check(before,baseline,current))throw new Error('Undo has dependent data');next=mergeSaved(baseline,before,current);
   }catch(e){toast('Can’t undo that now: it has been changed since.');return false}
-  S=next;if(!save())return false;tkUnl=null;refreshLib();return true;   /* taking something back isn't reading further */
+  S=next;if(!save())return false;tkUnl=null;extraSub='';refreshLib();return true;   /* taking something back isn't reading further */
 }};
 const showT=t=>{if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}else t.hidden=false};
 const hideT=t=>{if(t.hidePopover){if(t.matches(':popover-open'))t.hidePopover()}else t.hidden=true};
@@ -8673,7 +8709,21 @@ function toast(m,undo,sub,cele,extra){if(saveFailed){showSaveFailure();return;}i
   // While a window is open, the browser blocks taps and clicks on everything outside it, so the message goes inside
   // that window, where its Undo still works.
   const host=topDlg()||document.body;if(t.parentNode!==host){hideT(t);host.appendChild(t)}
-  t.classList.toggle('cele',!!cele);t.innerHTML=`<span><span class="t-main">${esc(m)}</span>${sub?`<span class="t-sub">${esc(sub)}</span>`:''}${far?`<button class="toast-l" data-act="tkUnl" data-id="${far.ids[0]}">${esc(tkUnlText(far))}</button>`:''}</span>${extra?`<button class="toast-undo" data-act="${extra.act}">${esc(extra.label)}</button>`:''}${undo?'<button class="toast-undo" data-act="undo">Undo</button>':''}`;undoFn=undo||null;showT(t);toastClear(t,host);clearTimeout(toastT);toastT=setTimeout(()=>{hideT(t);undoFn=null},extra||far?9000:undo?6000:sub?4500:2800)}
+  t.classList.toggle('cele',!!cele);t.innerHTML=`<span><span class="t-main">${esc(m)}</span>${sub?`<span class="t-sub">${esc(sub)}</span>`:''}${far?`<button class="toast-l" data-act="tkUnl" data-id="${far.ids[0]}">${esc(tkUnlText(far))}</button>`:''}</span>${extra?`<button class="toast-undo" data-act="${extra.act}">${esc(extra.label)}</button>`:''}${undo?'<button class="toast-undo" data-act="undo">Undo</button>':''}`;undoFn=undo||null;showT(t);toastClear(t,host);toastFor(extra||far?9000:undo?6000:sub?4500:2800)}
+/* The message waits while the keyboard or a mouse pointer is on it, then stays two seconds more, like the note after Not for Me
+   (reader trial Z1, Dec 23: it left with the keyboard on Undo). */
+let toastUp=false,toastDue=0;
+const toastHeld=t=>t.contains(document.activeElement)||matchMedia('(hover: hover)').matches&&t.matches(':hover');
+function toastTick(){clearTimeout(toastT);if(!toastUp)return;const t=toastEl();if(toastHeld(t))return;const left=toastDue-Date.now();if(left>0){toastT=setTimeout(toastTick,left);return}toastUp=false;hideT(t);undoFn=null}
+function toastFor(ms){toastUp=true;toastDue=Date.now()+ms;const t=toastEl();
+  if(!t.dataset.wait){t.dataset.wait='1';const go=()=>setTimeout(()=>{if(toastUp&&!toastHeld(t)){toastDue=Math.max(toastDue,Date.now()+GHOST_AFTER);toastTick()}},0);t.addEventListener('focusout',go);t.addEventListener('mouseleave',go)}
+  toastTick()}
+/* Closing the window a message is in leaves it up, in the window beneath or on the page, for the rest of its time (trial Z2). */
+function toastMove(){const t=toastEl(),h=topDlg()||document.body;hideT(t);h.appendChild(t);showT(t);toastClear(t,h)}
+document.addEventListener('close',e=>{const d=e.target,t=document.getElementById('toast');if(toastUp&&t&&!d.open&&t.parentNode===d)toastMove()},true);
+/* After a delete by keyboard, focus goes to Undo: it's the last thing in the window, and the message doesn't stay long. */
+let byKey=false;addEventListener('keydown',()=>{byKey=true},true);addEventListener('pointerdown',()=>{byKey=false},true);
+const toastKey=()=>{if(byKey)toastEl().querySelector('[data-act=undo]')?.focus({preventScroll:true})};
 /* ---------- 3m. Preview What My Group Sees ----------
    On the live site the database answers as another member of the group would see you (its real access rules); here,
    on the test site, the same view is built from this device's data. Read-only. */
@@ -8743,6 +8793,10 @@ function acctPic(){const el=document.getElementById('acctPic');if(!el)return;con
     catch(e){document.getElementById('acctErr').textContent='That image couldn’t be opened. Try a different file.'}}}
 /* Notifications seen when the bell opened stay highlighted until it closes (they're already marked read). */
 let bellNew=new Set();
+function bellSay(n){const c=document.getElementById('bellCount');c.textContent=n;c.hidden=!n;document.getElementById('bellBtn').setAttribute('aria-label',`Notifications${n?`, ${n} new`:''}`)}
+/* The buttons say whether their menu is open, however it was opened or closed. */
+const MENUS={bellMenu:'bellBtn',meMenu:'meBtn',grpMenu:'grpBtn'};
+Object.entries(MENUS).forEach(([m,b])=>{const el=document.getElementById(m),say=()=>document.getElementById(b).setAttribute('aria-expanded',String(!el.hidden));say();new MutationObserver(say).observe(el,{attributes:true,attributeFilter:['hidden']})});
 function closeMenus(){['bellMenu','meMenu','grpMenu'].forEach(i=>document.getElementById(i).hidden=true);if(bellNew.size){bellNew=new Set();renderHeader?.()}}
 document.addEventListener('change',async e=>{
   if(e.target.id!=='heroUpload')return;
@@ -8763,7 +8817,7 @@ document.addEventListener('click',e=>{
     // The Library button always opens My Books (James, Dec 9: "I almost always want to be in My Books when I click Library"; it sits between the group's books and Discover). Links that open another tab set it themselves.
     if(view==='library'&&go.closest('.nav,.bnav')){lib.tab='mybooks';lib.only=null}if(go.dataset.ch)chTab=go.dataset.ch;wReset();document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenus();   /* going to another page closes every window, the ones beneath too (windows stack, Dec 17): See More in Discover from You Finished over a book */render();window.scrollTo(0,0);return}
   if(e.target.closest('#bellBtn')){const m=document.getElementById('bellMenu');const h=m.hidden;closeMenus();m.hidden=!h;
-    if(h){const un=S.notifs.filter(n=>!n.read);bellNew=new Set(un.map(n=>n.id));if(un.length){un.forEach(n=>n.read=true);save();const bc=document.getElementById('bellCount');bc.textContent=0;bc.hidden=true}}return}
+    if(h){const un=S.notifs.filter(n=>!n.read);bellNew=new Set(un.map(n=>n.id));if(un.length){un.forEach(n=>n.read=true);save();bellSay(0)}}return}
   if(e.target.closest('#grpBtn')){const m=document.getElementById('grpMenu');const h=m.hidden;closeMenus();m.hidden=!h;return}
   if(e.target.closest('#meBtn')){const m=document.getElementById('meMenu');const h=m.hidden;closeMenus();m.hidden=!h;return}
   const a=e.target.closest('[data-act]');
@@ -9292,7 +9346,7 @@ render();window.scrollTo(0,0);break;
     case 'resetTimer':resetTimer();break;
     case 'discardTimer':{const snap=snapshot();S.timer=null;save();render();toast('Timer discarded.',restoreTo(snap));break}
     case 'editBook':openEdit(id);break;
-    case 'addLength':openEdit(id);setTimeout(()=>{const t=editForm.querySelector('[name=total]');t?.focus();t?.scrollIntoView({block:'center'})},40);break;
+    case 'addLength':openEdit(id);setTimeout(()=>{const t=(logDlg.open?logForm:editForm).querySelector('[name=total]');for(let d=t?.closest('details');d;d=d.parentElement.closest('details'))d.open=true;t?.focus();t?.scrollIntoView({block:'center'})},40);break;   /* the length sits under Copy, Edition and Format, folded until now */
     case 'closeEdit':editDlg.close();break;
     case 'teOpen':openTitleEdit(a.dataset.id);if(a.dataset.focus)setTimeout(()=>titleForm.querySelector(`[name=${a.dataset.focus}]`)?.focus(),40);break;
     case 'teClose':titleDlg.close();break;
@@ -9386,7 +9440,7 @@ render();window.scrollTo(0,0);break;
     case 'dnf':{const snap=snapshot(),b=book(id);b.status='dnf';b.dnfOn=today();selBook=null;save();render();openDnf(b,restoreTo(snap));break}
     case 'pickup':{const b=book(id);if(b.format==='unknown'){drawLog(b,null,null,'reading');logDlg.showModal();break}b.status='reading';delete b.dnfOn;save();render();toast(`${b.title} is back in Currently Reading at ${b.format==='audio'?fmtPos(b.pos):'page '+b.pos}.`);break}
     case 'restart':{const b=book(id);b.status='reading';b.pos=0;b.started=today();delete b.dnfOn;save();render();toast(`Starting ${b.title} over from the beginning.`);break}
-    case 'undo':{const t=document.getElementById('toast'),run=undoFn;undoFn=null;hideT(t);if(run)run();break}
+    case 'undo':{const t=document.getElementById('toast'),run=undoFn;undoFn=null;toastUp=false;hideT(t);if(run)run();break}
     case 'resume':{const b=book(id);b.status='reading';postBook('resumed','picked up again',b);save();render();toast(`Resumed ${b.title} at ${b.format==='audio'?fmtPos(b.pos):'page '+b.pos}.`);break}
     case 'toggleAll':showAll=!showAll;render();break;
     case 'togglePaused':showPaused=!showPaused;render();break;
@@ -9408,7 +9462,7 @@ render();window.scrollTo(0,0);break;
     case 'share':S.settings.share=!S.settings.share;save();render();if(!document.getElementById('meMenu').hidden||a.closest('.menu'))document.getElementById('meMenu').hidden=false;toast(S.settings.share?'Your activity is now shared with your groups.':'Your activity is now private.');break;
     case 'talkReading':S.settings.talkReading=!S.settings.talkReading||undefined;save();renderHeader();document.getElementById('meMenu').hidden=false;document.querySelector('#meMenu [data-act=talkReading]')?.focus();toast(S.settings.talkReading?'The bell will tell you about new posts on books you’re reading.':'The bell will tell you only about replies to your posts.');break;
     case 'theme':S.settings.theme=a.dataset.v;save();renderHeader();document.getElementById('meMenu').hidden=false;break;
-    case 'notifGo':{const n=S.notifs.find(x=>x.id===a.dataset.id);n.read=true;save();closeMenus();const L=n.link;
+    case 'notifGo':{const n=S.notifs.find(x=>x.id===a.dataset.id);n.read=true;save();closeMenus();document.getElementById('bellBtn').focus({preventScroll:true});const L=n.link;
       if(L.type==='ch'){view='challenges';chTab='family';render();window.scrollTo(0,0);openCh(L.id)}
       else if(L.type==='battle'){view='challenges';chTab='battle';render();window.scrollTo(0,0);openBattle(L.id)}
       else if(L.type==='title'){openTitle(L.id,'copies')}
@@ -9417,14 +9471,15 @@ render();window.scrollTo(0,0);break;
       else if(L.type==='feedback'){window.RR_FEEDBACK?.openInbox?.()}
       else{view='library';lib.tab='discover';lib.rv='from';render();window.scrollTo(0,0)}
       break}
-    case 'dismiss':S.notifs=S.notifs.filter(n=>n.id!==a.dataset.id);save();renderHeader();document.getElementById('bellMenu').hidden=false;break;
+    case 'dismiss':{const i=S.notifs.findIndex(n=>n.id===a.dataset.id);S.notifs=S.notifs.filter(n=>n.id!==a.dataset.id);save();renderHeader();document.getElementById('bellMenu').hidden=false;
+      const ds=[...document.querySelectorAll('#bellMenu [data-act=dismiss]')];(ds[Math.min(i,ds.length-1)]||document.getElementById('bellBtn')).focus({preventScroll:true});break}
     case 'emptyDemo':{const keep=S.settings;S=seed();prepState();S.settings={...keep,gsHidden:false,protoView:'new'};S.copies=S.copies.filter(c=>c.owner!=='me');S.battles.forEach(b=>{delete b.readers.me;if(b.moderator==='me')b.moderator=null;if(b.winner==='me')delete b.winner});S.recsSent=[];S.upNext=[];S.books=[];S.sessions=[];S.challenges=[];S.trophies=[];S.activity=[];S.notifs=[];save();closeMenus();view='dashboard';render();toast('Showing the new-member view.');break}
     case 'resetDemo':{const th=S.settings.theme;S=seed();prepState();S.settings.theme=th;S.settings.protoView='sample';save();closeMenus();view='dashboard';render();setTimeout(coverFill,500);toast('Sample data restored.');break}
     case 'soon':toast(`${a.dataset.what} comes with the Library.`);break;
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeMenus();const pop=document.getElementById('morePop');if(pop)pop.hidden=true}
+  if(e.key==='Escape'){const m=Object.keys(MENUS).find(k=>!document.getElementById(k).hidden),a=document.activeElement;closeMenus();if(m&&!topDlg()&&(!a||a===document.body||a.closest('header')))document.getElementById(MENUS[m]).focus({preventScroll:true});const pop=document.getElementById('morePop');if(pop)pop.hidden=true}
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&document.activeElement?.closest('#crCard')&&!document.activeElement.closest('input,select,textarea')){e.preventDefault();stepBook(e.key==='ArrowLeft'?-1:1,e.key==='ArrowLeft'?'prevBook':'nextBook')}
 });
 let tx=null;
@@ -9743,11 +9798,6 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-bd-fold]
 bookDlg.addEventListener('close',()=>{bdOpenAll={}});
 {const _rbd=renderBD;renderBD=function(...a){const r=_rbd(...a);try{bdFold()}catch(e){}return r}}
 {const _ot=openTitle;openTitle=function(...a){const r=_ot(...a);try{bdFold()}catch(e){}return r}}   // the window is open by now: one green button from the first frame
-/* Closing a book window puts focus back on what opened it, even when the page has redrawn under it (reader trial E6, Dec 15). */
-let bdOpener=null;
-{const _ot=openTitle;openTitle=function(...a){const ae=document.activeElement;if(!bookDlg.open&&ae&&ae!==document.body&&!ae.closest('dialog')){const sel=ae.dataset?.act?`[data-act="${ae.dataset.act}"]${ae.dataset.id!=null?`[data-id="${CSS.escape(ae.dataset.id)}"]`:''}`:null;bdOpener={el:ae,sel,i:sel?[...document.querySelectorAll(sel)].indexOf(ae):-1}}return _ot(...a)}}
-bookDlg.addEventListener('close',()=>{const o=bdOpener;bdOpener=null;if(!o)return;setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const ae=document.activeElement;if(ae&&ae!==document.body)return;
-  const el=o.el.isConnected?o.el:o.sel?([...document.querySelectorAll(o.sel)][o.i]||document.querySelector(o.sel)):null;el?.focus({preventScroll:true})},0)});
 sessDlg.addEventListener('close',()=>{if(!logDlg.open||!logForm.dataset.one||logForm.dataset.mode!=='log')return;const b=findB(logForm.dataset.book);if(b)drawLog(b)});
 titleDlg.addEventListener('close',()=>{if(!logDlg.open||!logForm.dataset.one)return;const id=logForm.dataset.book,b=book(id);
   if(!b){logForm.dataset.done='1';logDlg.close();return}
