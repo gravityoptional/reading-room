@@ -964,7 +964,11 @@ main section.card .card-h .ico{display:none}
   .carousel .detail{grid-template-columns:1fr}.page-h{font-size:30px}.board{--row:216px;padding:16px 10px 0;border-width:8px 8px 14px}.spine{height:calc(var(--h) - 18px);margin-top:calc(var(--row) - var(--h) + 18px)}.tabs{gap:18px}}
 @media (prefers-reduced-motion:reduce){.flat{transition:none}}
 .brand{white-space:nowrap}
-@media (max-width:720px){.brand{font-size:19px}.top-in{gap:10px}.grp-btn svg:last-child{display:none}.grp-btn #grpName{max-width:96px}.hero2-goal{--sg:13px}.streak2 .streak-n{font-size:28px}}
+@media (max-width:720px){.brand{font-size:19px}.top-in{gap:10px}.grp-btn svg:last-child{display:none}.grp-btn #grpName{max-width:96px}.hero2-goal{--sg:13px}.streak2 .streak-n{font-size:28px}.streak2 .rd-c{display:none}.streak2 .rd{display:block}}
+/* Phones: the goal rings stack, with the streak to their right. Too narrow for that, the rings sit in a row with the streak centered below. */
+@media (max-width:500px){.hero2-goal{--sg:clamp(10px,5vw - 8px,22px);flex-wrap:nowrap;justify-content:center}.hero2-goal .rings{flex:none;flex-direction:column;gap:12px}.streak2{flex:none;gap:12px;align-self:stretch;align-content:center}.streak2 .streak-n{flex-wrap:wrap}}
+@media (max-width:389px){.hero2-goal .ring{width:104px!important;height:104px!important}.hero2-goal .ring svg{width:100%;height:100%}.hero2-goal .ring .big{font-size:24px!important}}
+@media (max-width:355px){.hero2-goal{flex-direction:column;gap:20px;clip-path:none}.hero2-goal .rings{flex-direction:row;gap:14px}.streak2{width:auto;max-width:100%;margin:0;padding:0;border:0;justify-items:center;text-align:center}.streak2 .streak-n{justify-content:center}}
 @media (max-width:400px){.brand svg.i{display:none}}
 /* Narrow phones: the group name gives up space first so the bell and account button stay on screen. */
 .top-in>*{flex-shrink:0}.top-in>.top-right{flex-shrink:1;min-width:0}.top-right>*{flex-shrink:0}.top-right>.grp-btn{flex-shrink:1;min-width:0}.grp-btn #grpName{min-width:0}
@@ -2248,7 +2252,7 @@ function cover(b,w){
 function ring(val,max,unit,size){
   const r=size/2-8,c=2*Math.PI*r,f=Math.min(1,max?val/max:0);
   return `<div class="ring" style="width:${size}px;height:${size}px" role="img" aria-label="${Math.round(val)} of ${max} ${unit}">
-  <svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="10"/>
+  <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="10"/>
   <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--primary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}"/></svg>
   <div class="lbl"><div class="big" style="font-size:${size>110?34:24}px">${Math.round(val)}</div><div class="unit">of ${max}<br>${unit}</div></div></div>`;
 }
@@ -2835,7 +2839,7 @@ function heroDash(){
     <div class="hero2-goal" data-tour="goal"><div class="rings">${rings}</div>
       <div class="streak2"><div class="streak-n">${ic('flame')}${sk}<span>day streak</span></div>
         <div><div class="dots">${dots}</div><div class="dlabels"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
-        <div class="xs muted">Read ${activeDays} of 7 days this week${allow?`, ${restLeft} rest day${restLeft===1?'':'s'} left`:''}</div></div></div>
+        <div class="xs muted">Read ${activeDays} of 7 days this week${allow?`<span class="rd-c">, </span><span class="rd">${restLeft} rest day${restLeft===1?'':'s'} left</span>`:''}</div></div></div>
     <div class="hero2-acts" data-tour="log">${S.timer?timerBox():`<button class="btn btn-primary btn-big" data-act="log">${ic('book')}Log Reading</button><button class="btn btn-ghost btn-big" data-act="startTimer">${ic('clock')}Start Timer</button>`}</div>
     <div class="hero2-quick" role="group" aria-label="Shortcuts"><button data-act="log" data-focus="end">${ic('book')}Log Pages</button><button data-act="log" data-focus="minutes">${ic('clock')}Log Time</button><button data-act="log" data-focus="audio">${ic('head')}Log Audiobook</button><button data-act="editGoal">${ic('pencil')}Edit Goal</button></div>
   </div>
