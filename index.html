@@ -825,8 +825,11 @@ main section.card .card-h .ico{display:none}
 .hero2-keep{display:flex;gap:6px;align-items:flex-start;margin:6px 0 14px;opacity:.92}.hero2-keep svg{flex:none;margin-top:2px;width:16px;height:16px}
 .hero2-sub{margin:10px 0 0;font-size:16px;color:var(--text-2);max-width:44ch}
 .hero2-sub.ok{color:var(--primary);font-weight:500}
-.hero2-goal{display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin-top:24px}
-.streak2{display:grid;gap:8px;padding-left:28px;border-left:1px solid var(--border)}
+/* The streak sits beside the goal rings when it fits and drops below them when it doesn't. --sg is the space on each side of
+   the line between them; below the rings, that line falls outside the clip, so the streak lines up with the rings' left edge. */
+.hero2-goal{--sg:28px;display:flex;flex-wrap:wrap;gap:20px calc(var(--sg)*2 + 1px);align-items:center;margin-top:24px;clip-path:inset(-12px -12px -12px -6px)}
+.streak2{display:grid;gap:8px;flex:1 1 auto;width:min-content;margin-left:calc(var(--sg)*-1 - 1px);padding-left:var(--sg);border-left:1px solid var(--border)}
+.streak2 .streak-n{white-space:nowrap}
 .streak2 .streak-n{font-size:34px}
 .streak2 .streak-n span{font-family:var(--sans);font-size:15px;font-weight:400;color:var(--text-2);margin-left:2px}
 .hero2-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
@@ -957,17 +960,16 @@ main section.card .card-h .ico{display:none}
 @media (max-width:720px){.board{--fw:104px}.face .cover .ct{font-size:12.5px;-webkit-line-clamp:5}}
 @media (max-width:1060px){.hero2-in{grid-template-columns:1fr}.hero2-img{min-height:160px}.pair{grid-template-columns:1fr}.pair>section.card+section.card{margin-top:36px}}
 @media (max-width:860px){.dgrid{grid-template-columns:1fr}.dside{border-left:0;padding-left:0;margin-top:36px}.dside section.card:first-child{border-top:1px solid var(--border);padding-top:22px}.lib-band{grid-template-columns:1fr}.lib-img{display:none}}
-@media (max-width:720px){.hero2{margin-top:-14px}.hero2-in{padding:24px 14px 22px;gap:18px}.hero2-img{display:none}.hero2-goal{gap:18px}.streak2{padding-left:18px}.hero2-acts .btn{flex:1;min-width:0}
+@media (max-width:720px){.hero2{margin-top:-14px}.hero2-in{padding:24px 14px 22px;gap:18px}.hero2-img{display:none}.hero2-acts .btn{flex:1;min-width:0}
   .carousel .detail{grid-template-columns:1fr}.page-h{font-size:30px}.board{--row:216px;padding:16px 10px 0;border-width:8px 8px 14px}.spine{height:calc(var(--h) - 18px);margin-top:calc(var(--row) - var(--h) + 18px)}.tabs{gap:18px}}
 @media (prefers-reduced-motion:reduce){.flat{transition:none}}
 .brand{white-space:nowrap}
-@media (max-width:720px){.brand{font-size:19px}.top-in{gap:10px}.grp-btn svg:last-child{display:none}.grp-btn #grpName{max-width:96px}.hero2-goal{flex-wrap:nowrap;gap:14px}.streak2{padding-left:14px}.streak2 .streak-n{font-size:28px}}
+@media (max-width:720px){.brand{font-size:19px}.top-in{gap:10px}.grp-btn svg:last-child{display:none}.grp-btn #grpName{max-width:96px}.hero2-goal{--sg:13px}.streak2 .streak-n{font-size:28px}}
 @media (max-width:400px){.brand svg.i{display:none}}
 /* Narrow phones: the group name gives up space first so the bell and account button stay on screen. */
 .top-in>*{flex-shrink:0}.top-in>.top-right{flex-shrink:1;min-width:0}.top-right>*{flex-shrink:0}.top-right>.grp-btn{flex-shrink:1;min-width:0}.grp-btn #grpName{min-width:0}
 @media (max-width:900px){.me-btn .nm{display:none}.grp-btn svg:last-child{display:none}}
 @media (max-width:359px),(min-width:721px) and (max-width:900px){.grp-btn #grpName{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:359px){.hero2-goal{flex-wrap:wrap}}
 @media (max-width:720px){.me-btn svg.i{display:none}}
 #meMenu{width:340px;max-width:calc(100vw - 24px)}@media (max-width:379px){#meMenu .row{flex-wrap:wrap;gap:4px 10px}#meMenu .row select{max-width:100%;min-width:0}}#meMenu .row label,#meMenu .row>.small{white-space:nowrap}#meMenu .row select{max-width:180px}.card-h .more svg.i{width:15px;height:15px;vertical-align:-3px;margin-right:4px}
 /* tabs: no stray scrollbar */
