@@ -853,6 +853,8 @@ main section.card .card-h .ico{display:none}
 .dside{border-left:1px solid var(--border);padding-left:32px}
 .dside section.card:first-child{border-top:0;padding-top:0}
 .dmain>section.card:first-child{border-top:0;padding-top:0}
+/* the section right under the top card has no line above it: it stuck out past the card's rounded corners (Dec 28) */
+main .hero2+section.card{border-top:0}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}
 .detail{border:0;background:none;padding:0;border-radius:0}
 .detail .cover{width:140px}
@@ -1251,7 +1253,9 @@ body:has(.menu:not([hidden])) .tour-offer{display:none}
   .hero-photo-btn{right:14px;bottom:12px}
 }
 /* Phones: the dashboard photo is set from the account menu, so the hero doesn't hold space for its button. */
-@media (max-width:720px){.hero-photo-btn{display:none}.hero2-in{padding-bottom:22px}}
+@media (max-width:720px){.hero-photo-btn{display:none}.hero2-in{padding-bottom:21px}
+  /* the picture stops 1px above the fade, or a faint line of it shows along the bottom edge (Dec 28) */
+  .hero2{padding-bottom:1px;background-clip:padding-box,content-box}}
 
 
 .plate{height:var(--row);display:flex;align-items:flex-end;padding:0 6px;scroll-margin-top:90px}
