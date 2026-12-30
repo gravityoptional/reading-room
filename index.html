@@ -1066,7 +1066,7 @@ main .hero2+section.card{border-top:0}
 .msh-btn.on,.st-by.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}.msh-btn-l{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msh-btn svg.i:last-child{width:14px;height:14px}
 @media (max-width:720px){.lib-tools:has(.msh-btn)>[data-act=libFilters],.lib-tools>.msh-btn,.lib-tools:has(.msh-btn)>.msh-grp{flex:1 1 calc(50% - 5px);min-width:0}.lib-tools .flt-grp [data-act=libFilters]{flex:1 1 auto}.lib-tools .flt-grp .flt-x{padding-left:8px;padding-right:8px}.lib-tools .flt-grp [data-act=libFilters]{padding-left:10px;padding-right:8px;gap:4px}.lib-tools .flt-grp [data-act=libFilters] svg.i{display:none}.lib-tools .msh-grp .msh-btn{flex:1 1 auto;padding-left:10px;padding-right:8px;gap:4px}.lib-tools .msh-grp .msh-btn svg.i:first-child{display:none}.lib-tools .msh-grp .msh-x{padding-left:8px;padding-right:8px}.lib-tools .msh-btn-l{max-width:none;min-width:0}.lib-tools:has(.msh-btn) .sortl{flex:1 1 auto}.lib-tools:has(.msh-btn) .sortl select{flex:1 1 auto;width:0;min-width:120px}}
 .msh-opts{display:grid;gap:8px}.msh-opts .bk-opt{min-height:44px}.msh-n{min-width:0;overflow-wrap:anywhere}.msh-c{display:inline-flex;align-items:center;gap:6px;flex:none}
-.msh-list{display:grid}.msh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-top:1px solid var(--border)}.msh-row:first-child{border-top:0}
+.ct-sub{display:block}.ct-row+.ct-row{border-top:1px solid var(--border)}.ct-note{margin:-2px 0 8px 35px}#ctDlg .form>div>.link-btn{padding-left:0}.ct-note .link-btn{display:inline;padding:0;min-height:0;font-size:inherit;line-height:inherit;font-weight:600}.msh-list{display:grid}.msh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-top:1px solid var(--border)}.msh-row:first-child{border-top:0}
 .msh-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .msh-addb{margin-left:auto}.msh-adnew{margin:6px 0 0}.msh-adnew .link-btn{padding:0;margin:0;font-size:inherit;vertical-align:baseline;min-height:0;line-height:inherit;font-weight:600}.msh-adnew .link-btn{display:inline-flex;align-items:center;gap:3px;vertical-align:bottom;margin-left:2px}.msh-adnew .link-btn svg.i{width:1em;height:1em;flex:none;margin:0}.msh-grp{display:inline-flex;min-width:0}.msh-grp .msh-btn,.flt-grp [data-act=libFilters]{border-top-right-radius:0;border-bottom-right-radius:0;min-width:0}.flt-grp [data-act=libFilters]{white-space:nowrap}.flt-x{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:10px;padding-right:10px}.flt-x svg.i{width:14px;height:14px}.msh-grp .msh-x{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:10px;padding-right:10px;border-color:var(--primary);background:var(--primary-light);color:var(--primary)}.msh-x svg.i{width:14px;height:14px}.msh-clr{margin-left:auto}.lib-count .msh-clr+.msh-addb{margin-left:0}.msh-empty-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.lib-count .msh-addb+.lib-sel-hint{margin-left:0}.msh-adl{display:grid;gap:8px;max-height:min(52vh,460px);overflow:auto;padding:2px}.msh-adl .selc.msh-have{cursor:default;opacity:.75}
 .msh-man{display:grid}.msh-mrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:6px 0;border-top:1px solid var(--border)}.msh-mrow:first-child{border-top:0}.msh-mt{display:grid;min-width:0}.msh-macts{display:inline-flex;align-items:center;gap:2px}.msh-macts .icon-btn{width:44px;height:44px}.msh-macts .icon-btn[disabled]{opacity:.35;cursor:default}.msh-macts .icon-btn[disabled]:hover{background:none;color:inherit}
@@ -4049,7 +4049,7 @@ function refreshLib(){
   if(bookDlg.open)renderBD();
   if(nextDlg.open)renderNextDlg();
   if(addDlg.open)renderAdd(true);
-  mshRefresh();
+  mshRefresh();if(document.getElementById('ctDlg')?.open)ctDraw();
   if(chDlg.open&&chMode==='battle')renderBattle();
   if(chDlg.open&&chMode==='ch')renderCh();
   {const yd=document.getElementById('yirDlg');if(yd?.open){const sc=yd.scrollTop;yirOpen(true);yd.scrollTop=sc}}
@@ -5223,6 +5223,7 @@ function renderBD0(){
   else prim=`<button class="btn btn-primary" data-act="toggleWant" data-id="${t.id}">${ic('plus')}Add to To Read</button>`;
   if(!S.settings.solo)prim+=`<button class="btn btn-ghost" data-act="bdRec" aria-expanded="${bd.rec}">${ic('send')}Recommend</button>`;
   if(mbStatus(t)){const n=mshOf(t.id).length;prim+=`<button class="btn btn-ghost${n?' on':''}" data-act="mshBook" data-id="${t.id}" aria-haspopup="dialog"${n?` title="${esc(mshNames(mshOf(t.id).map(s=>s.name)))}"`:''}>${ic(n?'check':'shelf')}${n?`On ${n} Shel${n===1?'f':'ves'}`:'Add to Shelf'}</button>`}   /* My Shelves on the main part of the window (James, Dec 21: "I think the obvious place is on the main part of the book window.") */
+  {const cs=ctList().filter(c=>chHolds(c,t.id)),n=cs.length;prim+=`<button class="btn btn-ghost${n?' on':''}" data-act="ctOpen" data-id="${t.id}" aria-haspopup="dialog"${n?` title="${esc(mshNames(cs.map(c=>c.name)))}"`:''}>${ic(n?'check':'target')}${n?`In ${n} Challenge${n===1?'':'s'}`:'Add to Challenge'}</button>`}   /* Add to Challenge (James, Dec 30) */
   if(canEditTitle(t)||inMyBooks(t.id))prim+=`<button class="btn btn-ghost" data-act="teOpen" data-id="${t.id}">${ic('pencil')}Edit Book</button>`;
   const tabs=[['about','About'],['copies',bd.tab==='copies'?`Copies (${cs.length})`:'Copies'],['mine','My Reading'],['activity',nNew?`Activity<span class="bd-nw"> · ${nNew} new</span>`:'Activity'],['notes','Notes']].filter(x=>!(S.settings.solo&&x[0]==='activity'));
   let body='';
@@ -7370,6 +7371,53 @@ function planSec(c){const ids=planIds(c);if(!ids.length)return '';
     tag=done?'<span class="cw-tag">✓</span>':rb?`<span class="cw-tag">${hasLen(rb)?pct(rb)+'%':'Reading'}</span>`:qn?`<span class="cw-tag cw-q">Queued #${qn}</span>`:'';
     return `<button type="button" class="cw-b ${done||rb?'':'cw-faded'}${qn?' cw-queued':''}" data-act="openTitle" data-id="${esc(id)}" aria-label="${esc(t.title)}${done?', read':rb?', reading':qn?`, number ${qn} in your Reading Queue`:''}">${libCover(t,74)}${tag}</button>`}).join('');
   return `<div class="cw-heading cw-plan"><h3 class="sec-h">My Plan <span class="muted small">${read.length} of ${ids.length} read</span></h3><div class="cw-actions">${qa?`<button type="button" class="btn btn-ghost sm" data-act="chQueue" data-k="plan" data-id="${esc(c.id)}">${queueFull()?'Reading Queue Full':`${ic('plus')}Add to Reading Queue (${qa})`}</button>`:''}${c.creator==='me'?`<button type="button" class="btn btn-ghost sm" data-act="chPlan" data-id="${esc(c.id)}">${ic('pencil')}Edit Plan</button>`:''}</div></div>${c.type==='books'&&+c.target>0?`<p class="xs muted cw-plan-n">${ids.length} book${ids.length===1?'':'s'} planned toward ${fmtV(c,c.target)}.</p>`:''}<div class="cw">${tiles}</div>`}
+/* ---------- Add to Challenge, in the book window (James, Dec 30: "a book could be added to a challenge from this window") ----------
+   A checklist of the challenges you can change that aren't finished: a personal goal takes the book into My Plan, a Book
+   List (yours, or a group one you started) onto its list. Group goals and competitions hold no books, and battles are left
+   alone. Create a Challenge opens the usual form on top with the book already in (cfBookPut). A form: it stays on a click
+   outside. Only rows you change are touched on Save Changes, with one Undo. */
+let ct=null;   // {id: title id, was:Set of challenge ids holding it when opened, pick:Set, made:Set created from here}
+const ctTakes=c=>c.creator==='me'&&(planOn(c)||c.type==='list'&&c.mode!=='comp');
+const ctList=()=>S.challenges.filter(c=>ctTakes(c)).map(c=>({c,k:chStatus(c,chProg(c)).k})).filter(x=>x.k==='active'||x.k==='up'||ct?.made.has(x.c.id)).sort(chOrder).map(x=>x.c);
+const ctOnly=(c,id)=>c.type==='list'&&(c.titleIds||[]).length===1&&c.titleIds[0]===id;   /* a Book List keeps at least one book, as in Edit Challenge */
+/* A book read before a list's dates: what we noticed, and Read It Again in place (Settled Decisions: notices never block) */
+function ctNote(c,id){if(c.type!=='list'||chPrior(c)||!c.start)return '';const L=S.books.filter(b=>b.titleId===id&&b.status==='finished');if(!L.length||L.some(b=>finInC(c,b)||(c.inc?.books||[]).includes(b.id)))return '';
+  if(rereadOn(id))return 'Counts when you finish this reread.';
+  const f=L.map(b=>b.finished).filter(Boolean).sort().pop();if(!f||f>=c.start)return '';
+  return `You read it ${f.slice(0,4)===c.start.slice(0,4)?`on ${fmtDate(f)}`:`in ${f.slice(0,4)}`}. <button type="button" class="link-btn sm" data-act="ctReread">Read It Again</button> to count a reread.`}
+function ctOpen(id){if(!titleById(id))return;ct={id,was:new Set(),pick:new Set(),made:new Set()};ctList().filter(c=>chHolds(c,id)).forEach(c=>{ct.was.add(c.id);ct.pick.add(c.id)});
+  const d=mshDlg('ctDlg');d.onclose=()=>{if(!d.open)ct=null};ctDraw();if(!d.open)d.showModal()}
+function ctDraw(){const d=document.getElementById('ctDlg');if(!d||!ct)return;const t=titleById(ct.id);if(!t)return d.close();
+  const L=ctList(),fo=document.activeElement&&d.contains(document.activeElement)?document.activeElement.dataset?.cttick:null;
+  [...ct.pick].forEach(id=>{if(!L.some(c=>c.id===id))ct.pick.delete(id)});
+  const row=c=>{const on=ct.pick.has(c.id),only=ctOnly(c,ct.id),list=c.type==='list',n=(list?c.titleIds||[]:planIds(c)).length,note=on?ctNote(c,ct.id):'';
+    return `<div class="ct-row"><label class="chk msh-row"><input type="checkbox" data-cttick="${esc(c.id)}" ${on?'checked':''} ${only?'disabled':''}><span class="msh-n">${esc(c.name)}<span class="xs muted ct-sub">${[list?(c.mode==='personal'?'Book List':'Group Book List'):'My Plan',only?'This is its only book':n?mshNum(n):'No books yet',c.start&&c.start>today()?`Starts ${fmtDateY(c.start)}`:''].filter(Boolean).join(' · ')}</span></span></label>${note?`<div class="xs muted ct-note">${note}</div>`:''}</div>`};
+  const mk=cls=>`<button type="button" class="${cls}" data-act="ctNew">${ic('plus')}Create a Challenge</button>`,grp=L.some(c=>c.mode!=='personal');
+  const h=`<div class="dlg">${mshHead('ctDlg','Add to Challenge',esc(t.title),'ctClose')}
+  <div class="form">${L.length?`<p class="xs muted" style="margin:0">Tick every challenge this book belongs in. It goes in My Plan for a goal, or on the list for a Book List.${grp?' A Group Book List changes for everyone in it.':''}</p><div class="msh-list ct-list" role="group" aria-label="My Challenges">${L.map(row).join('')}</div><div>${mk('link-btn sm')}</div>`
+    :`<p class="small" style="margin:0">You don’t have a current challenge that takes books. Create one, and this book goes in for you.</p>`}</div>
+  <div class="dlg-f"><button type="button" class="btn btn-ghost" data-act="ctClose">Cancel</button>${L.length?'<button type="button" class="btn btn-primary" data-act="ctGo">Save Changes</button>':mk('btn btn-primary')}</div></div>`;
+  const o=d.querySelector(':scope>.dlg');if(o)o.outerHTML=h;else d.innerHTML=h;   /* the message box beside it stays, with its Undo */
+  if(fo)d.querySelector(`[data-cttick="${CSS.escape(fo)}"]`)?.focus({preventScroll:true})}
+W.ctDlg={fresh:()=>ctDraw()};
+document.addEventListener('change',e=>{const id=e.target.dataset?.cttick;if(!id||!ct)return;if(e.target.checked)ct.pick.add(id);else ct.pick.delete(id);ctDraw()});
+function ctGo(){if(!ct)return;const d=document.getElementById('ctDlg'),id=ct.id,t=titleById(id);if(!t)return d?.close();
+  const snap=snapshot(),inn=[],out=[];let n=0;
+  ctList().forEach(c=>{const want=ct.pick.has(c.id),list=c.type==='list';if(want===ct.was.has(c.id)||want===chHolds(c,id)||!want&&ctOnly(c,id))return;
+    if(list){c.titleIds=want?[...listOrder(c),id]:c.titleIds.filter(x=>x!==id);if(c.tpl==='series')c.serSkip=serSkipOf(c)}   /* as Edit Challenge saves it */
+    else{const p=want?[...(c.plan||[]),id]:(c.plan||[]).filter(x=>x!==id);c.plan=p.length?p:undefined}
+    if(want){inn.push(c.name);if(!list||(c.participants||[]).includes('me'))n+=tbrAdd([id],c.id)}else out.push(c.name)});
+  if(!inn.length&&!out.length)return d?.close();
+  if(!save())return;d?.close();refreshLib();
+  toast(inn.length?`Added ${t.title} to ${mshNames(inn)}.`:`Took ${t.title} out of ${mshNames(out)}.`,restoreTo(snap),[inn.length&&out.length?`Took it out of ${mshNames(out)}.`:'',tbrSaid(n)].filter(Boolean).join(' '))}
+/* Create a Challenge from there: the book goes on the list or in My Plan, whichever the kind chosen has, until it's taken
+   out by hand. A series challenge holds only its series, and a kind with neither says the book won't be added. */
+function ctNew(){if(!ct)return;const id=ct.id;openChForm(null,'personal');cf.ct=cf.book=id;renderChForm()}
+const cfBookIn=()=>cf.type==='list'&&cf.mode!=='comp'?'list':cfPlanOn()?'plan':'';
+function cfBookPut(){if(!cf.book||cf.id||cfTpl.pick==='series'||!cfBookIn())return;const L=cfIds();if(!L.includes(cf.book))L.push(cf.book)}
+const cfBookOff=()=>{if(cf.book&&cfBookIn()&&!cfIds().includes(cf.book))cf.book=null};   /* taken out by hand: it stays out */
+function cfBookLine(){const t=cf.book&&!cf.id&&titleById(cf.book);if(!t)return '';const k=cfBookIn(),n=ti(t.title);
+  return `<p class="xs muted" style="margin:0" id="cfBook">${!k?`${cf.mode==='comp'?'A Group Competition':'A group goal'} doesn’t have a list of books, so ${n} won’t be added.`:cfIds().includes(cf.book)?`${n} goes ${k==='list'?'on this challenge’s list':'in My Plan'}.`:`${n} is added only if it’s in the series you choose.`}</p>`}
 /* create / edit challenge */
 /* Duplicate: a month in the name moves to the next month (December also moves the year), a year moves to the next year.
    A challenge that covered a whole calendar month covers the next one (or this month, if that one is already over);
@@ -7413,6 +7461,7 @@ const cfRow=(id,i,a,so)=>`<li data-id="${id}">${a.length>1?'<span class="cf-grip
 function renderChForm(){
   const types=cf.mode==='comp'?['days','goaldays']:cf.mode==='personal'?['books','pages','minutes','days','goaldays','list']:['books','pages','minutes','days','list'];   // Personal gets Goal Days too (James, Nov 27)
   if(!types.includes(cf.type))cf.type=types[0];
+  cfBookPut();
   const unit={books:'books',pages:'pages',minutes:'hours',days:'days',goaldays:'days'}[cf.type];
   const so=cf.type==='list'&&seriesOrder(cf.titleIds),inSo=so&&!cf.ordered;if(inSo)cf.titleIds=so;
   const listPick=cf.type==='list'?`<div class="f"><span class="fl" style="margin:0">Books <span class="sub">${cf.titleIds.length>1?'(in reading order)':''}</span></span>${cf.titleIds.length?`<ol class="cf-order">${cf.titleIds.map((id,i,a)=>cfRow(id,i,a,so)).join('')}</ol>`:'<span class="xs muted">No books yet.</span>'}${inSo?'<span class="xs muted">In series order, by book number. Move a book to set your own order.</span>':so&&cf.ordered?'<span class="xs muted">Your own order. <button type="button" class="link-btn sm" data-act="cfSeries">Use Series Order</button></span>':''}
@@ -7429,6 +7478,7 @@ function renderChForm(){
   <div class="form">
     ${modeH}
     ${tplOn?tplPanel():''}
+    ${cfBookLine()}
     ${tp?tplFold(typeL,CT[cf.type].l,typeH):`<div><span class="fl">${typeL}</span>${typeH}</div>`}
     <label class="f">Title<input class="inp" id="cfName" value="${esc(cf.name)}" maxlength="80" autocomplete="off"></label>
     ${tp&&!cf.desc.trim()?tplFold('Add a Description','',descH):descH}
@@ -7483,7 +7533,7 @@ function cfWarn(){if(cf.mode==='comp'||!cf.start||(cf.type==='list'&&cf.countPri
 /* Read It Again (James, Dec 20: "Yes"): a list book finished before the start date can be lined up to read again from the
    Create or Edit form's note, or from the challenge window: a To Read read-through, as Read Again → To Read makes, with Undo.
    Nothing is added until it's pressed. */
-function raRedraw(){if(!chDlg.open)return;if(chMode==='form'){const w=document.getElementById('cfWarn');if(w)w.innerHTML=cfWarn()}else if(chMode==='ch')renderCh()}
+function raRedraw(){if(document.getElementById('ctDlg')?.open)ctDraw();if(!chDlg.open)return;if(chMode==='form'){const w=document.getElementById('cfWarn');if(w)w.innerHTML=cfWarn()}else if(chMode==='ch')renderCh()}
 function readItAgain(ids){const snap=snapshot(),done=[];
   ids.forEach(id=>{const t=titleById(id);if(!t||!S.books.some(b=>b.titleId===id&&b.status==='finished')||S.books.some(b=>b.titleId===id&&['want','reading','paused'].includes(b.status)))return;
     S.books.push({id:'r'+uid(),titleId:t.id,title:t.title,author:t.author,format:'unknown',total:0,pos:0,status:'want',c:t.c,wantSince:today()});done.push(t)});
@@ -7667,7 +7717,7 @@ document.addEventListener('change',e=>{if(chMode!=='form'||!cfTpl.pick)return;co
   if(e.target.id==='tplYear'){captureCf();const y=+e.target.value,h=tplHave(t,y);if(h){cfTpl={pick:null,browse:false,have:{k:t.k,id:h.id,y},y,back:tplDraft()};renderChForm();document.querySelector('[data-act=tplView]')?.focus({preventScroll:true});return}
     tplSetYear(t,y);document.getElementById('tplYear')?.focus({preventScroll:true});return}
   const b=e.target.closest?.('[data-tplbook]');if(b){captureCf();const id=b.dataset.tplbook,box=document.querySelector('.tpl-books'),top=box?box.scrollTop:0;
-    cf.titleIds=b.checked?[...new Set([...cf.titleIds,id])]:cf.titleIds.filter(x=>x!==id);renderChForm();const nb=document.querySelector('.tpl-books');if(nb)nb.scrollTop=top;document.querySelector(`[data-tplbook="${id}"]`)?.focus({preventScroll:true})}});
+    cf.titleIds=b.checked?[...new Set([...cf.titleIds,id])]:cf.titleIds.filter(x=>x!==id);cfBookOff();renderChForm();const nb=document.querySelector('.tpl-books');if(nb)nb.scrollTop=top;document.querySelector(`[data-tplbook="${id}"]`)?.focus({preventScroll:true})}});
 /* Putting a book on a list you mean to read is the same intent as To Read: books that aren't in My Books yet (no
    reading, no copy of mine) go on To Read. Returns how many were added. */
 function tbrAdd(ids,chId){let n=0;[...new Set(ids)].forEach(id=>{const t=titleById(id);if(!t||myReading(id)||copiesOf(id).some(c=>c.owner==='me'))return;
@@ -7740,7 +7790,10 @@ function saveCf(){
   if(c.mode!=='personal'&&cf.who==='invite'){c.inviteOnly=true;c.invited=[...cf.invite]}
   S.challenges.push(c);const tbrN=c.type==='list'?tbrAdd(c.titleIds,c.id):c.plan?tbrAdd(c.plan,c.id):0,qd=!cf.toQueue?null:c.type==='list'?listToQueue(listOrder(c)):c.plan?listToQueue(c.plan):null;
   if(c.mode!=='personal'){if(c.inviteOnly)post('invite',`invited ${c.invited.map(nameOf).join(' and ')} to a challenge:`,c.name,null,c.id);else post('challenge','started a group challenge:',c.name,null,c.id)}
-  chTab=c.mode==='personal'?'mine':'family';save();chDlg.close();view='challenges';render();toast(`Created ${c.name}.`,null,[c.inviteOnly?`Invitations sent to ${c.invited.map(nameOf).join(' and ')}.`:c.mode!=='personal'?`Everyone in ${GN()} was notified.`:'',tbrSaid(tbrN),qd?listQueueSaid(qd,c.type!=='list'):''].filter(Boolean).join(' '));
+  const from=cf.ct&&ct&&document.getElementById('ctDlg')?.open?cf.ct:null,left=from&&cf.book&&!chHolds(c,from)?titleById(from)?.title:'';
+  if(from){save();if(chHolds(c,from)){ct.was.add(c.id);ct.pick.add(c.id);ct.made.add(c.id)}chDlg.close();refreshLib()}   /* from Add to Challenge: back to its list, with this one ticked */
+  else{chTab=c.mode==='personal'?'mine':'family';save();chDlg.close();view='challenges';render()}
+  toast(`Created ${c.name}.`,null,[left?`${left} wasn’t added to it.`:'',c.inviteOnly?`Invitations sent to ${c.invited.map(nameOf).join(' and ')}.`:c.mode!=='personal'?`Everyone in ${GN()} was notified.`:'',tbrSaid(tbrN),qd?listQueueSaid(qd,c.type!=='list'):''].filter(Boolean).join(' '));
 }
 /* battles */
 /* Battles record who started them. The sample battles were started by other members; any other battle without a creator was started by you before this was recorded. */
@@ -9008,12 +9061,12 @@ render();window.scrollTo(0,0);break;
     case 'tplNext':{const h=cfTpl.have,y=a.dataset.y?+a.dataset.y:h?.y+1;if(cfTpl.back&&cfTpl.back.tpl.y===y){tplRestore();break}if(h)tplAttach(TPL_BY[h.k],y,true);break}
     case 'tplBack':tplRestore();break;
     case 'tplAgeFrom':captureCf();cfTpl.from=a.dataset.v;tplAsk(true);document.querySelector(`[data-act=tplAgeFrom][data-v="${a.dataset.v}"]`)?.focus({preventScroll:true});break;
-    case 'tplTickAll':{captureCf();const ids=ownChoices().map(t=>t.id),all=ids.every(id=>cf.titleIds.includes(id));cf.titleIds=all?cf.titleIds.filter(id=>!ids.includes(id)):[...new Set([...cf.titleIds,...ids])];renderChForm();document.querySelector('[data-act=tplTickAll]')?.focus({preventScroll:true});break}
+    case 'tplTickAll':{captureCf();const ids=ownChoices().map(t=>t.id),all=ids.every(id=>cf.titleIds.includes(id));cf.titleIds=all?cf.titleIds.filter(id=>!ids.includes(id)):[...new Set([...cf.titleIds,...ids])];cfBookOff();renderChForm();document.querySelector('[data-act=tplTickAll]')?.focus({preventScroll:true});break}
     case 'serCh':{const sn=a.dataset.sn;openChForm(null,'personal');tplAttach(TPL_BY.series,0,true);tplSeriesSet(sn);break}   /* Make It a Challenge, from Series view */
     case 'tplTarget':captureCf();cf.target=+a.dataset.v;renderChForm();document.querySelector(`[data-act=tplTarget][data-v="${a.dataset.v}"]`)?.focus({preventScroll:true});break;
     case 'cfAddOL':{const x=cf.ol?.items[+a.dataset.i];if(!x)break;captureCf();const t=olTitleFrom(x);if(!cfIds().includes(t.id))cfIds().push(t.id);save();cfKeepSearch();break}
     case 'cfAdd':captureCf();if(!cfIds().includes(a.dataset.id))cfIds().push(a.dataset.id);cfKeepSearch();break;
-    case 'cfRm':captureCf();cfSetIds(cfIds().filter(x=>x!==a.dataset.id));renderChForm();break;
+    case 'cfRm':captureCf();cfSetIds(cfIds().filter(x=>x!==a.dataset.id));cfBookOff();renderChForm();break;
     case 'cfPlanQueue':{captureCf();const ids=cfIds();cfQueueNew().forEach(id=>ids.push(id));cf.planOpen=true;renderChForm();document.getElementById('cfQ')?.focus({preventScroll:true});break}   /* copies the queue once, in queue order */
     case 'chPlan':{openChForm(a.dataset.id);cf.planOpen=true;renderChForm();setTimeout(()=>{const f=document.querySelector('.cf-plan>summary');if(f){f.scrollIntoView({block:'start'});f.focus({preventScroll:true})}},40);break}
     case 'cfMove':{captureCf();const i=+a.dataset.i,j=i+(+a.dataset.d),t=cfIds();if(j<0||j>=t.length)break;[t[i],t[j]]=[t[j],t[i]];cfSetIds(t,true);renderChForm();setTimeout(()=>document.querySelector(`[data-act=cfMove][data-i="${j}"][data-d="${a.dataset.d}"]:not([disabled])`)?.focus()||document.querySelector(`[data-act=cfMove][data-i="${j}"]`)?.focus(),20);break}
@@ -9210,6 +9263,11 @@ render();window.scrollTo(0,0);break;
     case 'mshAdd':{const d=ad.detail;if(!d)break;adCaptureDetail();mshSetOpen({mode:'add',ids:[],pick:new Set(d.shelves||[])});break}
     case 'mshSetClose':document.getElementById('mshSetDlg')?.close();break;
     case 'mshSetGo':mshSetGo();break;
+    case 'ctOpen':ctOpen(a.dataset.id);break;
+    case 'ctClose':document.getElementById('ctDlg')?.close();break;
+    case 'ctGo':ctGo();break;
+    case 'ctNew':ctNew();break;
+    case 'ctReread':if(ct)readItAgain([ct.id]);break;
     case 'mshAdOpen':if(mshCur())mshAdOpen(mshCur().id);break;
     case 'mshAdClose':document.getElementById('mshAddDlg')?.close();break;
     case 'mshAdGo':mshAdGo();break;
