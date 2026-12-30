@@ -1063,7 +1063,7 @@ main .hero2+section.card{border-top:0}
 .nx-when{display:grid;gap:8px;margin:4px 0 12px}.nx-when .chips{gap:6px}.nx-my{display:flex;gap:8px;flex-wrap:wrap}.nx-my select{flex:1 1 140px;min-width:0}.nx-my input{flex:0 1 110px;min-width:0}.nx-fav{margin:0 0 10px}.nx-note{margin:0 0 12px}
 .imp-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}.imp-note>.small{flex:1 1 220px;min-width:0}.imp-note .icon-btn{width:32px;height:32px}
 .ser-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:2px 0 8px}
-.msh-btn.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}.msh-btn-l{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msh-btn svg.i:last-child{width:14px;height:14px}
+.msh-btn.on,.st-by.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}.msh-btn-l{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msh-btn svg.i:last-child{width:14px;height:14px}
 @media (max-width:720px){.lib-tools:has(.msh-btn)>[data-act=libFilters],.lib-tools>.msh-btn,.lib-tools:has(.msh-btn)>.msh-grp{flex:1 1 calc(50% - 5px);min-width:0}.lib-tools .flt-grp [data-act=libFilters]{flex:1 1 auto}.lib-tools .flt-grp .flt-x{padding-left:8px;padding-right:8px}.lib-tools .flt-grp [data-act=libFilters]{padding-left:10px;padding-right:8px;gap:4px}.lib-tools .flt-grp [data-act=libFilters] svg.i{display:none}.lib-tools .msh-grp .msh-btn{flex:1 1 auto;padding-left:10px;padding-right:8px;gap:4px}.lib-tools .msh-grp .msh-btn svg.i:first-child{display:none}.lib-tools .msh-grp .msh-x{padding-left:8px;padding-right:8px}.lib-tools .msh-btn-l{max-width:none;min-width:0}.lib-tools:has(.msh-btn) .sortl{flex:1 1 auto}.lib-tools:has(.msh-btn) .sortl select{flex:1 1 auto;width:0;min-width:120px}}
 .msh-opts{display:grid;gap:8px}.msh-opts .bk-opt{min-height:44px}.msh-n{min-width:0;overflow-wrap:anywhere}.msh-c{display:inline-flex;align-items:center;gap:6px;flex:none}
 .msh-list{display:grid}.msh-row{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-top:1px solid var(--border)}.msh-row:first-child{border-top:0}
@@ -3229,9 +3229,19 @@ function libTitles(){
   return list.sort(by[lib.sort]||by.title);
 }
 const MB=[['all','All'],['reading','Currently Reading'],['paused','Paused'],['want','To Read'],['finished','Finished'],['dnf','Did Not Finish'],['owned','Own but Not Started']];
-const MB_ORDER=['reading','paused','want','owned','finished','dnf'],MB_LABEL={reading:'Currently Reading',paused:'Paused',want:'To Read',owned:'Own but Not Started',finished:'Finished',dnf:'Did Not Finish'};
+const MB_ORDER=['reading','paused','want','finished','dnf','owned'],MB_LABEL={reading:'Currently Reading',paused:'Paused',want:'To Read',owned:'Own but Not Started',finished:'Finished',dnf:'Did Not Finish'};
 /* Own (every book I own a copy of, whatever its status) sits just before Own but Not Started (James, Nov 10). */
 const ownChip=base=>{const n=base.filter(t=>copiesOf(t.id).some(c=>c.owner==='me')).length;return n||lib.mb==='own'?`<button class="tab sm" aria-pressed="${lib.mb==='own'}" data-act="mbChip" data-v="own">Own <span class="cnt">${n}</span></button>`:''};
+/* Group by Status (James, Dec 30: "in either view, Currently Reading is grouped together, then Paused, then To Read, etc."): one
+   button on My Books' count line, in Grid and Shelf, with headings in the chips' order; each book once, under where it is now
+   (mbStatus), in the Sort order. It shows on the chips that mix statuses. Shelf view's Group by → Status is the same choice, so
+   the two always agree. Until the reader taps it (settings.libByStatus unset), each view looks as it did: Shelf by its Group by,
+   Grid ungrouped. */
+const stMix=()=>lib.tab==='mybooks'&&['all','own','owned','fav'].includes(lib.mb);
+const stOn=()=>stMix()&&(S.settings.libByStatus??(S.settings.libView==='shelf'&&lib.group==='status'));
+const libGroup=()=>stOn()?'status':stMix()&&lib.group==='status'?'alpha':lib.group;
+function stSet(on){S.settings.libByStatus=on;if(on)lib.group='status';else if(lib.group==='status')lib.group='alpha';save()}
+const stGroups=list=>MB_ORDER.map(k=>[k,list.filter(t=>mbStatus(t)===k)]).filter(([,ts])=>ts.length);
 function mbChips(){const base=baseList();return `<div class="chips mb-chips" role="group" aria-label="Filter by status">${MB.map(([k,l])=>{const n=k==='all'?base.length:k==='owned'?base.filter(ownNotStarted).length:k==='finished'?base.filter(everFinished).length:base.filter(t=>mbStatus(t)===k).length;return (k==='owned'?ownChip(base):'')+`<button class="tab sm" aria-pressed="${lib.mb===k}" data-act="mbChip" data-v="${k}">${l} <span class="cnt">${n}</span></button>`}).join('')}${(()=>{const n=base.filter(t=>isFav(t.id)).length;return n||lib.mb==='fav'?`<button class="tab sm" aria-pressed="${lib.mb==='fav'}" data-act="mbChip" data-v="fav"><span aria-hidden="true">♥ </span>Favorites <span class="cnt">${n}</span></button>`:''})()}${(()=>{const n=mySeries().length;return n?`<button class="tab sm" aria-pressed="${lib.mb==='series'}" data-act="mbChip" data-v="series">Series <span class="cnt">${n}</span></button>`:''})()}</div>`}
 /* Series (My Books → Series): every series with at least one of my books, in order, with how many I've finished,
    each book's status, and the next one to read. Books the group owns in the series are included; numbers no one
@@ -3631,15 +3641,16 @@ function shelfView(list,given){
   loadFont('Oswald:wght@500;600');
   if(!document.getElementById('gf-spine-italic')){const l=document.createElement('link');l.id='gf-spine-italic';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@1,8..60,600&display=swap';document.head.appendChild(l)}
   requestAnimationFrame(fitSpines);
-  const g=lib.group,groups={};
+  const g=libGroup(),groups={};
   let sets;
   if(given)sets=given;
   else if(PER[g])sets=periodGroups(list,g).map(([k,ts])=>[perLabel(g,k),ts]);
+  else if(g==='status')sets=stGroups(list).map(([k,ts])=>[MB_LABEL[k],ts]);
   else if(g==='shelves'&&lib.tab==='mybooks')sets=mshGroups(list);
   else{
     const rng=k=>{const c=(k[0]||'#').toUpperCase();return c<='C'?'A–C':c<='F'?'D–F':c<='I'?'G–I':c<='L'?'J–L':c<='O'?'M–O':c<='R'?'P–R':c<='U'?'S–U':'V–Z'};
-    list.forEach(t=>{const k=g==='status'?mbStatus(t):g==='genre'?(t.genre||'Other'):g==='author'?rng(lastName(t.author)):rng(sortKey(t.title));(groups[k]=groups[k]||[]).push(t)});
-    sets=Object.keys(groups).sort((a,b)=>g==='status'?MB_ORDER.indexOf(a)-MB_ORDER.indexOf(b):a.localeCompare(b)).map(k=>[g==='status'?MB_LABEL[k]:k,groups[k]]);
+    list.forEach(t=>{const k=g==='genre'?(t.genre||'Other'):g==='author'?rng(lastName(t.author)):rng(sortKey(t.title));(groups[k]=groups[k]||[]).push(t)});
+    sets=Object.keys(groups).sort((a,b)=>a.localeCompare(b)).map(k=>[k,groups[k]]);
   }
   const jump=sets.length>2?`<div class="jump" role="group" aria-label="Jump to a section of the shelf">${sets.map(([l],i)=>`<button class="tab sm" data-act="jumpShelf" data-v="sh${i}">${esc(l)}</button>`).join('')}</div>`:'';
   return jump+`<div class="board">${sets.map(([l,ts],i)=>plate('sh'+i,l,ts.length)+shelfItems(ts)).join('')}</div>`;
@@ -3992,16 +4003,17 @@ function libResults0(){
   const list=libTitles(),shelf=S.settings.libView==='shelf';
   const gs=(lib.tab==='mybooks'?[['status','Status'],['year','Year Finished'],['month','Month Finished'],['week','Week Finished']]:[]).concat([['alpha','Title'],['author','Author'],['genre','Genre']]).concat(lib.tab==='mybooks'&&mshAll().length?[['shelves','My Shelves']]:[]);
   if(lib.group==='shelves'&&!gs.some(x=>x[0]==='shelves'))lib.group=lib.tab==='mybooks'?'status':'alpha';
-  const fgrid=!shelf&&lib.tab==='mybooks'&&lib.sort==='finished';
+  const byS=stOn(),fgrid=!shelf&&lib.tab==='mybooks'&&lib.sort==='finished'&&!byS;
   if(lib.sel&&lib.tab==='mybooks'&&lib.mb!=='series')return bulkView(list);
   if(lib.gsel&&lib.tab==='family'&&!S.settings.solo)return groupSelView(list);
-  const head=`<div class="lib-count"><span class="small muted">${lib.tab==='mybooks'&&mshCur()?`<b class="msh-on">${esc(mshCur().name)}</b> · `:''}${list.length} book${list.length===1?'':'s'}</span>${lib.tab==='mybooks'&&(mshCur()||nFilters()||lib.q.trim())?`<button class="link-btn sm msh-clr" data-act="mshClearAll">Clear All</button>`:''}${lib.tab==='mybooks'&&mshCur()?`<button class="btn btn-ghost sm msh-addb" data-act="mshAdOpen">${ic('plus')}Add Books</button>`:''}${lib.tab==='mybooks'&&list.length?`<span class="lib-sel-hint"><span class="xs muted">Share or edit multiple books</span><button class="btn btn-ghost sm" data-act="shareSel">Select</button></span>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${lib.group===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
+  const head=`<div class="lib-count"><span class="small muted">${lib.tab==='mybooks'&&mshCur()?`<b class="msh-on">${esc(mshCur().name)}</b> · `:''}${list.length} book${list.length===1?'':'s'}</span>${stMix()&&list.length?`<button class="btn btn-ghost sm st-by${byS?' on':''}" data-act="libByStatus" aria-pressed="${byS}">Group by Status</button>`:''}${lib.tab==='mybooks'&&(mshCur()||nFilters()||lib.q.trim())?`<button class="link-btn sm msh-clr" data-act="mshClearAll">Clear All</button>`:''}${lib.tab==='mybooks'&&mshCur()?`<button class="btn btn-ghost sm msh-addb" data-act="mshAdOpen">${ic('plus')}Add Books</button>`:''}${lib.tab==='mybooks'&&list.length?`<span class="lib-sel-hint"><span class="xs muted">Share or edit multiple books</span><button class="btn btn-ghost sm" data-act="shareSel">Select</button></span>`:''}${lib.tab==='family'&&!S.settings.solo&&list.some(myShared)?`<button class="btn btn-ghost sm" data-act="gselOn">${ic('lock')}Keep My Books Private</button>`:''}${shelf&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="group">${gs.map(([v,l])=>`<option value="${v}" ${libGroup()===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}${fgrid&&list.length?`<label class="sortl"><span class="small muted">Group by</span><select class="inp sm" data-lsel="fgroup">${[['year','Year'],['month','Month'],['week','Week'],['none','None']].map(([v,l])=>`<option value="${v}" ${lib.fgroup===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>`;
   const upTop=lib.tab==='mybooks'&&lib.mb==='want'&&!lib.q.trim()&&!nFilters()?upNextPanel():'';
   if(!list.length)return upTop+head+libEmpty();
   if(lib.tab==='family'){const nd=shareNudge();if(nd)return nd+head+(shelf?shelfView(list):`<div class="lib-grid">${list.map(t=>lcard(t,'')).join('')}</div>`)}
   if(upTop&&!shelf)return upTop+head+`<div class="lib-grid">${list.map(mbCard).join('')}</div>`;
   const card=lib.tab==='mybooks'?mbCard:t=>lcard(t,lib.tab==='recs'?recExtra(t)+getLine(t):'');
-  if(fgrid&&lib.fgroup!=='none')return head+periodGroups(list,lib.fgroup).map(([k,ts])=>`<section class="shelf-g"><h3 class="shelf-l">${esc(perLabel(lib.fgroup,k))} <span class="count">(${ts.length} book${ts.length===1?'':'s'})</span></h3><div class="lib-grid">${ts.map(card).join('')}</div></section>`).join('');
+  const secs=byS&&!shelf?stGroups(list).map(([k,ts])=>[MB_LABEL[k],ts]):fgrid&&lib.fgroup!=='none'?periodGroups(list,lib.fgroup).map(([k,ts])=>[perLabel(lib.fgroup,k),ts]):null;
+  if(secs)return head+secs.map(([l,ts])=>`<section class="shelf-g"><h3 class="shelf-l">${esc(l)} <span class="count">(${ts.length} book${ts.length===1?'':'s'})</span></h3><div class="lib-grid">${ts.map(card).join('')}</div></section>`).join('');
   return head+(shelf?shelfView(list):`<div class="lib-grid">${list.map(card).join('')}</div>`);
 }
 function libraryView(){
@@ -6269,7 +6281,7 @@ document.addEventListener('change',e=>{
   if(e.target.dataset?.pref){S.settings[e.target.dataset.pref]=e.target.value;save();applyPrefs();toast('Appearance updated.');return}
   if(e.target.dataset?.cfrule!==undefined&&chMode==='form'){captureCf();renderChForm();return}
   const k=e.target.dataset?.lsel;if(!k)return;
-  if(k==='sort')lib.sort=e.target.value;else if(k==='group')lib.group=e.target.value;else if(k==='fgroup')lib.fgroup=e.target.value;else lib.f[k]=e.target.value;
+  if(k==='sort')lib.sort=e.target.value;else if(k==='group'){lib.group=e.target.value;if(stMix()&&(lib.group==='status'||S.settings.libByStatus))stSet(lib.group==='status')}else if(k==='fgroup')lib.fgroup=e.target.value;else lib.f[k]=e.target.value;
   refreshLib();
 });
 bookDlg.addEventListener('close',()=>{if(view==='library')refreshLib()});
@@ -9119,7 +9131,7 @@ render();window.scrollTo(0,0);break;
     case 'awSave':{const n=document.getElementById('awName').value.trim(),to=document.getElementById('awTo').value,note=document.getElementById('awNote').value.trim();if(!n){document.getElementById('awErr').textContent='Give the award a name.';break}
       if(to==='me'){S.trophies.push({id:'aw'+uid(),name:n,desc:note||'Special award',date:today(),tier:'trophy',icon:'trophy',hue:'purple'});post('award','added an award to their Trophy Wall:',n)}else{S.awardsGiven.push({id:uid(),to,name:n,note,date:today()});if(S.settings.share)S.activity.push({id:uid(),who:'me',kind:'award',text:`gave ${nameOf(to)} an award:`,book:n,ts:Date.now(),r:{}})}
       save();chDlg.close();toast(to==='me'?`Added ${n} to your Trophy Wall.`:`Gave ${nameOf(to)} the award ${n}.`);break}
-    case 'libTab':lib.tab=a.dataset.v;lib.gsel=null;lib.only=null;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha')lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
+    case 'libTab':lib.tab=a.dataset.v;lib.gsel=null;lib.only=null;if(lib.tab==='discover')lib.rv='disc';if(lib.tab!=='mybooks'){if(lib.sort==='finished'||lib.sort==='rating')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='alpha'}if(lib.tab==='mybooks'&&lib.group==='alpha'&&S.settings.libByStatus!==false)lib.group='status';if(lib.tab!=='mybooks'&&lib.group==='status')lib.group='alpha';render();break;
     case 'mbChip':lib.mb=lib.mb===a.dataset.v&&a.dataset.v!=='all'?'all':a.dataset.v;   // clicking the chip that's on turns it off (back to All)
       if(lib.mb==='finished'){if(lib.sort==='title')lib.sort='finished';if(lib.group==='status')lib.group='year'}else{if(lib.sort==='finished')lib.sort='title';if(['year','month','week'].includes(lib.group))lib.group='status'}refreshLib();break;
     case 'recView':lib.rv=a.dataset.v;render();window.scrollTo(0,0);break;
@@ -9204,6 +9216,7 @@ render();window.scrollTo(0,0);break;
     case 'mshClearAll':mshClearAll();break;
     case 'fltClear':{const was={...lib.f};lib.f={...LIB0};refreshLib();toast('Cleared the filters.',()=>{lib.f=was;refreshLib();return true});break}   /* the × beside Filters (James, Dec 21: "add the × to Filter too?" … "Yes") */
     case 'mshAdNew':{if(!mshAd)break;const q=mshAd.q.trim(),id=mshAd.id;openAdd();ad.shelf0=id;if(q){ad.q=q;const i=document.getElementById('adQ');if(i)i.value=q;olQueue();const r=document.getElementById('adRes');if(r)r.innerHTML=adResults()}break}
+    case 'libByStatus':stSet(!stOn());refreshLib();document.querySelector('[data-act=libByStatus]')?.focus({preventScroll:true});break;
     case 'libView':S.settings.libView=a.dataset.v;save();refreshLib();break;
     case 'openTitle':if(a.dataset.row)discMark(a.dataset.id,a.dataset.row);openTitle(a.dataset.id,a.dataset.tab||bdTabFor(a.dataset.id,a));break;
     case 'bdDescMore':bd.descOpen=!bd.descOpen;renderBD();break;
